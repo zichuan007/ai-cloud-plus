@@ -18,37 +18,54 @@ import lombok.Data;
 @Data
 public class BaseEntity {
 
-    /** 调用链追踪ID，用于全链路追踪 */
+    /**
+     * 调用链追踪ID，用于全链路追踪
+     */
     @TableField("trace_id")
     private String traceId;
 
-    /** 创建人ID */
+    /**
+     * 创建人ID
+     */
     @TableField("created_by")
     private Long createdBy;
 
-    /** 创建人名称 */
+    /**
+     * 创建人名称
+     */
     @TableField("created_name")
     private String createdName;
 
-    /** 创建时间 */
+    /**
+     * 创建时间
+     */
     @TableField(fill = FieldFill.INSERT)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdTime;
 
-    /** 更新人ID */
+    /**
+     * 更新人ID
+     */
     @TableField("updated_by")
     private Long updatedBy;
 
-    /** 更新人名称 */
+    /**
+     * 更新人名称
+     */
     @TableField("updated_name")
     private String updatedName;
 
-    /** 更新时间 */
+    /**
+     * 更新时间
+     */
     @TableField(fill = FieldFill.INSERT_UPDATE)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updatedTime;
 
-    /** 是否删除（逻辑删除） */
+    /**
+     * 是否删除（逻辑删除）
+     */
     @TableField(select = false)
     private Integer deleted;
+
 }
