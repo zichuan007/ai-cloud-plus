@@ -1,0 +1,12 @@
+com\ai\cloud\rbac\api\dto\LoginDto.class
+com\ai\cloud\rbac\api\dto\UpdatePasswordDto.class
+com\ai\cloud\rbac\api\client\IUserClient.class
+com\ai\cloud\rbac\api\dto\ForgotPasswordDto.class
+com\ai\cloud\rbac\api\dto\UserDto.class
+com\ai\cloud\rbac\api\client\IForgotPasswordClient.class
+com\ai\cloud\rbac\api\dto\RegisterDto.class
+com\ai\cloud\rbac\api\client\IAuthClient.class
+com\ai\cloud\rbac\api\dto\AuthResponseDto.class
+com\ai\cloud\rbac\api\dto\SendCodeDto.class
+com\ai\cloud\rbac\api\dto\AuthResponseDto$AuthResponseDtoBuilder.class
+com\ai\cloud\rbac\api\dto\RefreshTokenDto.class

@@ -1,0 +1,16 @@
+com\ai\cloud\workflow\dao\mapper\WfGroupMembersMapper.class
+com\ai\cloud\workflow\dao\entity\WfProcessApprovalRecords.class
+com\ai\cloud\workflow\dao\mapper\WfUserDynamicRolesMapper.class
+com\ai\cloud\workflow\dao\mapper\WfUserProcessStatsMapper.class
+com\ai\cloud\workflow\dao\mapper\WfProcessNodeGroupsMapper.class
+com\ai\cloud\workflow\dao\entity\WfProcessInstancesView.class
+com\ai\cloud\workflow\dao\entity\WfUserDynamicRoles.class
+com\ai\cloud\workflow\dao\entity\WfPermissionIntegration.class
+com\ai\cloud\workflow\dao\mapper\WfProcessInstancesViewMapper.class
+com\ai\cloud\workflow\dao\entity\WfApprovalGroup.class
+com\ai\cloud\workflow\dao\entity\WfProcessNodeGroups.class
+com\ai\cloud\workflow\dao\mapper\WfPermissionIntegrationMapper.class
+com\ai\cloud\workflow\dao\mapper\WfApprovalGroupMapper.class
+com\ai\cloud\workflow\dao\mapper\WfProcessApprovalRecordsMapper.class
+com\ai\cloud\workflow\dao\entity\WfUserProcessStats.class
+com\ai\cloud\workflow\dao\entity\WfGroupMembers.class

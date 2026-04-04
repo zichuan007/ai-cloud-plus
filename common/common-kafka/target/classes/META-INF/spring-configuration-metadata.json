@@ -1,0 +1,277 @@
+{
+  "groups": [
+    {
+      "name": "ai.cloud.kafka",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties"
+    },
+    {
+      "name": "ai.cloud.kafka.audit",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$AuditProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getAudit()"
+    },
+    {
+      "name": "ai.cloud.kafka.consumer",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getConsumer()"
+    },
+    {
+      "name": "ai.cloud.kafka.dlq",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$DlqProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getDlq()"
+    },
+    {
+      "name": "ai.cloud.kafka.listener",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$ListenerProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getListener()"
+    },
+    {
+      "name": "ai.cloud.kafka.metrics",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$MetricsProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getMetrics()"
+    },
+    {
+      "name": "ai.cloud.kafka.producer",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getProducer()"
+    },
+    {
+      "name": "ai.cloud.kafka.retry",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$RetryProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getRetry()"
+    },
+    {
+      "name": "ai.cloud.kafka.topic",
+      "type": "com.ai.cloud.common.kafka.config.KafkaProperties$TopicProperties",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "sourceMethod": "getTopic()"
+    }
+  ],
+  "properties": [
+    {
+      "name": "ai.cloud.kafka.audit.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用审计日志",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$AuditProperties",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.cloud.kafka.audit.log-topic",
+      "type": "java.lang.String",
+      "description": "审计日志Topic",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$AuditProperties",
+      "defaultValue": "kafka-audit"
+    },
+    {
+      "name": "ai.cloud.kafka.bootstrap-servers",
+      "type": "java.lang.String",
+      "description": "Kafka集群地址",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "defaultValue": "localhost:9092"
+    },
+    {
+      "name": "ai.cloud.kafka.consumer.auto-offset-reset",
+      "type": "java.lang.String",
+      "description": "自动偏移量重置策略",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "defaultValue": "latest"
+    },
+    {
+      "name": "ai.cloud.kafka.consumer.default-value-type",
+      "type": "java.lang.String",
+      "description": "默认值类型",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "defaultValue": "com.ai.cloud.common.kafka.event.DomainEvent"
+    },
+    {
+      "name": "ai.cloud.kafka.consumer.enable-auto-commit",
+      "type": "java.lang.Boolean",
+      "description": "是否自动提交",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "defaultValue": false
+    },
+    {
+      "name": "ai.cloud.kafka.consumer.group-id",
+      "type": "java.lang.String",
+      "description": "消费者组ID",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "defaultValue": "${spring.application.name}-group"
+    },
+    {
+      "name": "ai.cloud.kafka.consumer.max-poll-records",
+      "type": "java.lang.Integer",
+      "description": "最大拉取记录数",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "defaultValue": 500
+    },
+    {
+      "name": "ai.cloud.kafka.consumer.trusted-packages",
+      "type": "java.lang.String",
+      "description": "信任的包路径",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ConsumerProperties",
+      "defaultValue": "com.ai.cloud.*"
+    },
+    {
+      "name": "ai.cloud.kafka.dlq.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用死信队列",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$DlqProperties",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.cloud.kafka.dlq.max-retry-before-dlq",
+      "type": "java.lang.Integer",
+      "description": "进入死信队列前的最大重试次数",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$DlqProperties",
+      "defaultValue": 3
+    },
+    {
+      "name": "ai.cloud.kafka.dlq.suffix",
+      "type": "java.lang.String",
+      "description": "死信队列Topic后缀",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$DlqProperties",
+      "defaultValue": ".DLQ"
+    },
+    {
+      "name": "ai.cloud.kafka.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用Kafka自动配置",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties",
+      "defaultValue": false
+    },
+    {
+      "name": "ai.cloud.kafka.listener.concurrency",
+      "type": "java.lang.Integer",
+      "description": "并发消费者数量",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ListenerProperties",
+      "defaultValue": 3
+    },
+    {
+      "name": "ai.cloud.kafka.listener.poll-timeout",
+      "type": "java.lang.Integer",
+      "description": "轮询超时时间 (毫秒)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ListenerProperties",
+      "defaultValue": 1000
+    },
+    {
+      "name": "ai.cloud.kafka.metrics.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用指标采集",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$MetricsProperties",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.cloud.kafka.metrics.export-interval",
+      "type": "java.lang.Integer",
+      "description": "导出间隔 (秒)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$MetricsProperties",
+      "defaultValue": 60
+    },
+    {
+      "name": "ai.cloud.kafka.producer.acks",
+      "type": "java.lang.String",
+      "description": "确认机制: 0, 1, all",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "defaultValue": "all"
+    },
+    {
+      "name": "ai.cloud.kafka.producer.batch-size",
+      "type": "java.lang.Integer",
+      "description": "批次大小 (字节)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "defaultValue": 16384
+    },
+    {
+      "name": "ai.cloud.kafka.producer.buffer-memory",
+      "type": "java.lang.Long",
+      "description": "缓冲区大小 (字节)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "defaultValue": 33554432
+    },
+    {
+      "name": "ai.cloud.kafka.producer.compression-type",
+      "type": "java.lang.String",
+      "description": "压缩类型: none, gzip, snappy, lz4, zstd",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "defaultValue": "snappy"
+    },
+    {
+      "name": "ai.cloud.kafka.producer.linger-ms",
+      "type": "java.lang.Integer",
+      "description": "延迟发送 (毫秒)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "defaultValue": 1
+    },
+    {
+      "name": "ai.cloud.kafka.producer.retries",
+      "type": "java.lang.Integer",
+      "description": "重试次数",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$ProducerProperties",
+      "defaultValue": 3
+    },
+    {
+      "name": "ai.cloud.kafka.retry.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否启用重试",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$RetryProperties",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.cloud.kafka.retry.initial-interval",
+      "type": "java.lang.Long",
+      "description": "初始间隔 (毫秒)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$RetryProperties",
+      "defaultValue": 1000
+    },
+    {
+      "name": "ai.cloud.kafka.retry.max-attempts",
+      "type": "java.lang.Integer",
+      "description": "最大重试次数",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$RetryProperties",
+      "defaultValue": 3
+    },
+    {
+      "name": "ai.cloud.kafka.retry.max-interval",
+      "type": "java.lang.Long",
+      "description": "最大间隔 (毫秒)",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$RetryProperties",
+      "defaultValue": 10000
+    },
+    {
+      "name": "ai.cloud.kafka.retry.multiplier",
+      "type": "java.lang.Double",
+      "description": "间隔倍数",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$RetryProperties",
+      "defaultValue": 2
+    },
+    {
+      "name": "ai.cloud.kafka.topic.auto-create",
+      "type": "java.lang.Boolean",
+      "description": "是否自动创建Topic",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$TopicProperties",
+      "defaultValue": true
+    },
+    {
+      "name": "ai.cloud.kafka.topic.default-partitions",
+      "type": "java.lang.Integer",
+      "description": "默认分区数",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$TopicProperties",
+      "defaultValue": 3
+    },
+    {
+      "name": "ai.cloud.kafka.topic.default-replication-factor",
+      "type": "java.lang.Integer",
+      "description": "默认副本因子",
+      "sourceType": "com.ai.cloud.common.kafka.config.KafkaProperties$TopicProperties",
+      "defaultValue": 1
+    }
+  ],
+  "hints": []
+}

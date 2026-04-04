@@ -1,0 +1,3 @@
+com\ai\cloud\gateway\resolver\IpKeyResolver.class
+com\ai\cloud\gateway\config\GatewayConfig.class
+com\ai\cloud\gateway\GatewayApplication.class

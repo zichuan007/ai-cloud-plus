@@ -1,0 +1,12 @@
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\pagination\Page.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\controller\BaseController.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\response\Result.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\entity\BaseEntity.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\util\TraceIdUtil.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\constants\Constants.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\exception\BusinessException.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\response\MultiResponse.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\annotation\FrontendPageCompatible.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\entity\UserInfo.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\response\SingleResponse.java
+F:\giteeProject\ai-cloud-plus\common\common-core\src\main\java\com\ai\cloud\common\core\exception\DataAccessException.java

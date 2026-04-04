@@ -1,0 +1,82 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: rbac-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:public}
+        enabled: ${NACOS_DISCOVERY_ENABLED:false}
+  datasource:
+    url: jdbc:mysql://localhost:3306/rbac_system?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: 0
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+  mail:
+    host: smtp.qq.com
+    port: 587
+    username: 1429497268@qq.com # 替换为你的QQ邮箱
+    password: ybroczwtdbnehchg # 替换为你的QQ邮箱授权码
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            enable: true
+    default-encoding: UTF-8
+
+# MyBatis-Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# JWT配置
+jwt:
+  secret: ai-cloud-plus-jwt-secret-key-2023
+  expire: 7200 # 2小时
+
+# 日志配置
+logging:
+  level:
+    com.ai.cloud.rbac: debug
+    org.springframework.security: debug
+
+# 自定义配置
+app:
+  password-history:
+    max-count: 5
+    check-count: 3
+  forgot-password:
+    expire-minutes: 5
+  async:
+    core-pool-size: 4
+    max-pool-size: 8
+    queue-capacity: 100

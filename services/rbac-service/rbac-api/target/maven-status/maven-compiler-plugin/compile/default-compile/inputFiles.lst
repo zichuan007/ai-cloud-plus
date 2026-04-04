@@ -1,0 +1,11 @@
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\UserDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\client\IUserClient.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\ForgotPasswordDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\LoginDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\RegisterDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\client\IForgotPasswordClient.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\RefreshTokenDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\client\IAuthClient.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\SendCodeDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\UpdatePasswordDto.java
+F:\giteeProject\ai-cloud-plus\services\rbac-service\rbac-api\src\main\java\com\ai\cloud\rbac\api\dto\AuthResponseDto.java

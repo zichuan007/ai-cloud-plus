@@ -1,0 +1,87 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: workflow-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:public}
+        enabled: ${NACOS_DISCOVERY_ENABLED:false}
+  datasource:
+    url: jdbc:mysql://localhost:3306/flowable?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    database: 0
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 20
+        max-idle: 10
+        min-idle: 5
+
+# MyBatis-Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# Flowable配置
+flowable:
+  # 禁用App引擎，只启用Process引擎
+  app.enabled: false
+  # 禁用Event Registry引擎
+  eventregistry.enabled: false
+  # 禁用IDM引擎
+  idm.enabled: false
+  # 关闭定时任务
+  async-executor-activate: false
+  # 流程定义位置
+  process-definition-location-prefix: classpath*:/processes/
+  process-definition-location-suffixes:
+    - .bpmn20.xml
+    - .bpmn
+  # 数据库表前缀
+  database-table-prefix: act_
+  # 数据库类型
+  database-type: mysql
+  # 强制创建数据库表（首次运行时使用true，之后可以改为true）
+  database-schema-update: true
+  # 启用数据库表创建
+  db-history-used: true
+  # 历史级别
+  history-level: full
+  # 作业执行器激活
+  job-executor-activate: false
+
+# 日志配置
+logging:
+  level:
+    com.ai.cloud.workflow: debug
+    org.flowable: info
+
+# 自定义配置
+app:
+  workflow:
+    approval-group:
+      max-assignees: 5
+      min-assignees: 1
+    task:
+      default-timeout: 7200 # 2小时
