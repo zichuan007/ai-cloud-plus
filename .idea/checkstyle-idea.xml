@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="CheckStyle-IDEA" serialisationVersion="2">
-    <checkstyleVersion>10.14.0</checkstyleVersion>
+    <checkstyleVersion>10.26.0</checkstyleVersion>
     <scanScope>JavaOnly</scanScope>
     <copyLibs>true</copyLibs>
     <option name="thirdPartyClasspath" />
     <option name="activeLocationIds">
-      <option value="b5187c65-4fc2-4609-b8dc-b82c43234720" />
+      <option value="a55d4237-e5a8-4ba0-a6db-1451e4e2c777" />
     </option>
     <option name="locations">
       <list>
         <ConfigurationLocation id="bundled-sun-checks" type="BUNDLED" scope="All" description="Sun Checks">(bundled)</ConfigurationLocation>
         <ConfigurationLocation id="bundled-google-checks" type="BUNDLED" scope="All" description="Google Checks">(bundled)</ConfigurationLocation>
-        <ConfigurationLocation id="b5187c65-4fc2-4609-b8dc-b82c43234720" type="LOCAL_FILE" scope="All" description="focusMedia">F:/idea配置/idea代码规范/checkstyle.xml</ConfigurationLocation>
+        <ConfigurationLocation id="b5187c65-4fc2-4609-b8dc-b82c43234720" type="LOCAL_FILE" scope="All" description="focusMedia">$PROJECT_DIR$/../../idea配置/idea代码规范/checkstyle.xml</ConfigurationLocation>
+        <ConfigurationLocation id="a55d4237-e5a8-4ba0-a6db-1451e4e2c777" type="LOCAL_FILE" scope="All" description="selfChecStyle">$USER_HOME$/.config/opencode/checkstyle-fused.xml</ConfigurationLocation>
       </list>
     </option>
   </component>

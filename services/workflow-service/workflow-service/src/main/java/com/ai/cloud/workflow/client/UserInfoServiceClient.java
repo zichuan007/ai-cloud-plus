@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.api.client.IUserClient;
 import com.ai.cloud.rbac.api.dto.UserDto;
 
@@ -38,7 +38,7 @@ public class UserInfoServiceClient {
         log.debug("调用用户服务获取用户信息: userId={}", userId);
 
         try {
-            SingleResponse<UserDto> response = userClient.getUserById(userId);
+            EnhancedResult<UserDto> response = userClient.getUserById(userId);
             if (response != null && response.getData() != null) {
                 return response.getData();
             } else {

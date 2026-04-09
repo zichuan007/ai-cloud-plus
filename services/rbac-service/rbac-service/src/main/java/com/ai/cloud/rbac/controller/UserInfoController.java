@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.dao.entity.UserInfo;
 import com.ai.cloud.rbac.utils.UserContextHolder;
 
@@ -21,40 +21,37 @@ import com.ai.cloud.rbac.utils.UserContextHolder;
 public class UserInfoController extends BaseController {
 
     @GetMapping("/current")
-    public SingleResponse<UserInfo> getCurrentUserInfo() {
+    public EnhancedResult<UserInfo> getCurrentUserInfo() {
 
         UserInfo userInfo = UserContextHolder.getUserInfo();
-        // 如果用户未登录，这里返回空值，错误处理由全局异常处理器处理
-        return SingleResponse.success(userInfo);
+        return EnhancedResult.success(userInfo);
     }
 
     @GetMapping("/has-admin-role")
-    public SingleResponse<Boolean> hasAdminRole() {
+    public EnhancedResult<Boolean> hasAdminRole() {
 
         boolean isAdmin = UserContextHolder.isAdmin();
-        return SingleResponse.success(isAdmin);
+        return EnhancedResult.success(isAdmin);
     }
 
     @GetMapping("/has-role")
-    public SingleResponse<Boolean> hasRole(String roleCode) {
+    public EnhancedResult<Boolean> hasRole(String roleCode) {
 
         boolean hasRole = UserContextHolder.hasRole(roleCode);
-        return SingleResponse.success(hasRole);
+        return EnhancedResult.success(hasRole);
     }
 
     @GetMapping("/current-id")
-    public SingleResponse<Long> getCurrentUserId() {
+    public EnhancedResult<Long> getCurrentUserId() {
 
         Long userId = UserContextHolder.getUserId();
-        // 如果用户未登录，这里返回空值，错误处理由全局异常处理器处理
-        return SingleResponse.success(userId);
+        return EnhancedResult.success(userId);
     }
 
     @GetMapping("/current-username")
-    public SingleResponse<String> getCurrentUsername() {
+    public EnhancedResult<String> getCurrentUsername() {
 
         String username = UserContextHolder.getUsername();
-        // 如果用户未登录，这里返回空值，错误处理由全局异常处理器处理
-        return SingleResponse.success(username);
+        return EnhancedResult.success(username);
     }
 }

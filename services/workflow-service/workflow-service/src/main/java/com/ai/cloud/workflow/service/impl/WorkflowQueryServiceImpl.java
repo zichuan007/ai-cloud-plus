@@ -178,7 +178,7 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                             record.setProcessInstanceId(task.getProcessInstanceId());
                             record.setApproverId(request.getUserId());
                             record.setCurrentTaskStatus(task.getName());
-                            record.setCreatedTime(convertToLocalDateTime(task.getCreateTime()));
+                            record.setCreateTime(convertToLocalDateTime(task.getCreateTime()));
                             return record;
                         })
                 .collect(Collectors.toList());
@@ -523,5 +523,46 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             return null;
         }
         return java.util.Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant());
+    }
+
+    /**
+     * 获取任务表单数据 获取指定任务的表单数据（如果流程定义了表单）
+     *
+     * @param taskId 任务ID
+     * @return 表单数据
+     */
+    @Override
+    public Object getTaskFormData(String taskId) {
+        log.debug("获取任务表单数据: 任务ID={}", taskId);
+
+        // 查询任务是否存在
+        Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
+        HistoricTaskInstance historicTask = null;
+
+        if (task == null) {
+            // 可能是历史任务
+            historicTask =
+                    historyService.createHistoricTaskInstanceQuery().taskId(taskId).singleResult();
+            if (historicTask == null) {
+                throw new RuntimeException("任务不存在: " + taskId);
+            }
+        }
+
+        // 获取表单属性（如果流程定义了表单）
+        // Flowable 支持多种方式定义表单，这里返回基本的任务信息作为表单数据
+        Map<String, Object> formData = new java.util.HashMap<>();
+        formData.put("taskId", taskId);
+        formData.put("taskName", task != null ? task.getName() : historicTask.getName());
+        formData.put(
+                "taskDefinitionKey",
+                task != null ? task.getTaskDefinitionKey() : historicTask.getTaskDefinitionKey());
+        formData.put(
+                "processInstanceId",
+                task != null ? task.getProcessInstanceId() : historicTask.getProcessInstanceId());
+
+        // 如果有表单属性，可以进一步获取
+        // List<FormProperty> formProperties = formService.getTaskFormData(taskId);
+
+        return formData;
     }
 }

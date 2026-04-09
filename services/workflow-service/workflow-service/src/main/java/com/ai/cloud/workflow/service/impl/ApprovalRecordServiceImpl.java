@@ -57,7 +57,8 @@ public class ApprovalRecordServiceImpl
         record.setCurrentTaskStatus(context.getCurrentTaskStatus());
         record.setBusinessDataSnapshot(context.getBusinessDataSnapshot());
         record.setTenantId(context.getTenantId());
-        record.setCreatedBy(context.getApproverId());
+        record.setCreateUserId(
+                context.getApproverId() != null ? context.getApproverId().toString() : null);
 
         approvalRecordsMapper.insert(record);
 
@@ -113,7 +114,7 @@ public class ApprovalRecordServiceImpl
         LambdaQueryWrapper<WfProcessApprovalRecords> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(WfProcessApprovalRecords::getApproverId, approverId)
                 .in(WfProcessApprovalRecords::getCurrentTaskStatus, "ASSIGNED", "CREATED")
-                .orderByDesc(WfProcessApprovalRecords::getCreatedTime);
+                .orderByDesc(WfProcessApprovalRecords::getCreateTime);
         return approvalRecordsMapper.selectList(wrapper);
     }
 

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.exception.DataAccessException;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.exception.ValidationException;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
 import com.ai.cloud.rbac.api.dto.ForgotPasswordDto;
@@ -45,7 +45,7 @@ public class ForgotPasswordController extends BaseController {
 
     /** 请求发送忘记密码验证码 */
     @PostMapping("/send-code")
-    public SingleResponse<String> sendForgotPasswordCode(@RequestBody SendCodeDto sendCodeDto) {
+    public EnhancedResult<String> sendForgotPasswordCode(@RequestBody SendCodeDto sendCodeDto) {
 
         String email = sendCodeDto.getEmail();
 
@@ -64,21 +64,21 @@ public class ForgotPasswordController extends BaseController {
         // 发送验证码邮件
         mailService.sendForgotPasswordCode(email, code);
 
-        return SingleResponse.success("验证码已发送至您的邮箱，请注意查收");
+        return EnhancedResult.success("验证码已发送至您的邮箱，请注意查收");
     }
 
     /** 验证验证码 */
     @PostMapping("/verify-code")
-    public SingleResponse<String> verifyCode(
+    public EnhancedResult<String> verifyCode(
             @RequestParam String email, @RequestParam String code) {
 
         verificationCodeService.validateCode(email, "FORGOT_PASSWORD", code);
-        return SingleResponse.success("验证码验证通过");
+        return EnhancedResult.success("验证码验证通过");
     }
 
     /** 重置密码 */
     @PostMapping("/reset-password")
-    public SingleResponse<String> resetPassword(
+    public EnhancedResult<String> resetPassword(
             @Valid @RequestBody ForgotPasswordDto forgotPasswordDto) {
 
         // 验证两次密码是否一致
@@ -127,7 +127,7 @@ public class ForgotPasswordController extends BaseController {
 
             // 发送密码重置成功通知
             mailService.sendPasswordResetSuccess(forgotPasswordDto.getEmail(), user.getUsername());
-            return SingleResponse.success("密码重置成功");
+            return EnhancedResult.success("密码重置成功");
         } else {
             throw new DataAccessException("密码重置失败");
         }

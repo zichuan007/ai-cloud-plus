@@ -101,4 +101,12 @@ public interface WorkflowCoreService {
      * @param context 更新上下文
      */
     void updateProcessInstanceView(String processInstanceId, ProcessInstanceUpdateContext context);
+
+    /**
+     * 转办任务 将任务转办给其他用户处理
+     *
+     * @param taskId 任务ID
+     * @param targetUserId 目标用户ID
+     */
+    void transferTask(String taskId, Long targetUserId);
 }

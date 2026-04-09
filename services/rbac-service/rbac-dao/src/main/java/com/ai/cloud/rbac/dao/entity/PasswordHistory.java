@@ -1,7 +1,5 @@
 package com.ai.cloud.rbac.dao.entity;
 
-import java.time.LocalDateTime;
-
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -31,7 +29,4 @@ public class PasswordHistory extends BaseEntity {
 
     /** 加密后的密码 */
     private String password;
-
-    /** 创建时间 */
-    private LocalDateTime createTime;
 }

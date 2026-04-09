@@ -2,7 +2,7 @@ package com.ai.cloud.workflow.service;
 
 import java.util.List;
 
-import com.ai.cloud.common.core.response.MultiResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.workflow.api.vo.ApprovalLogVO;
 import com.ai.cloud.workflow.api.vo.ApprovalQueryRequest;
 import com.ai.cloud.workflow.api.vo.ApprovedCountRequest;
@@ -31,7 +31,7 @@ public interface PersonalProcessQueryService {
      * @param request 查询请求
      * @return 流程实例列表
      */
-    MultiResponse<ProcessInstanceVO> queryInitiatedProcesses(
+    EnhancedResult<List<ProcessInstanceVO>> queryInitiatedProcesses(
             Long userId, ProcessQueryRequest request);
 
     /**
@@ -41,7 +41,7 @@ public interface PersonalProcessQueryService {
      * @param request 查询请求
      * @return 待审批列表
      */
-    MultiResponse<PendingApprovalVO> queryPendingApprovals(
+    EnhancedResult<List<PendingApprovalVO>> queryPendingApprovals(
             Long userId, ApprovalQueryRequest request);
 
     /**
@@ -51,7 +51,8 @@ public interface PersonalProcessQueryService {
      * @param request 查询请求
      * @return 已审批记录列表
      */
-    MultiResponse<ApprovedRecordVO> queryApprovedRecords(Long userId, ApprovedQueryRequest request);
+    EnhancedResult<List<ApprovedRecordVO>> queryApprovedRecords(
+            Long userId, ApprovedQueryRequest request);
 
     /**
      * 统计待审批数量

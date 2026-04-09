@@ -1,6 +1,7 @@
 package com.ai.cloud.rbac.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,8 +18,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.MultiResponse;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.dao.entity.Role;
 import com.ai.cloud.rbac.service.IRoleService;
 
@@ -40,7 +40,7 @@ public class RoleController extends BaseController {
 
     /** 分页查询角色列表 */
     @GetMapping("/page")
-    public MultiResponse<Role> getRoleList(
+    public EnhancedResult<List<Role>> getRoleList(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String roleName,
@@ -63,8 +63,7 @@ public class RoleController extends BaseController {
 
         IPage<Role> result = roleService.page(pageObj, wrapper);
 
-        // 直接从IPage获取数据并创建MultiResponse，不使用任何工具类转换
-        return MultiResponse.success(
+        return EnhancedResult.successPage(
                 result.getRecords(),
                 result.getTotal(),
                 (int) result.getSize(),
@@ -73,62 +72,95 @@ public class RoleController extends BaseController {
 
     /** 查询角色详情 */
     @GetMapping("/{id}")
-    public SingleResponse<Role> getRoleById(@PathVariable Long id) {
+    public EnhancedResult<Role> getRoleById(@PathVariable Long id) {
 
         Role role = roleService.getById(id);
         if (role == null) {
-            // 这里仍然返回空数据，错误处理由全局异常处理器处理
-            return SingleResponse.empty();
+            return EnhancedResult.notFound("角色不存在");
         }
-        return SingleResponse.success(role);
+        return EnhancedResult.success(role);
     }
 
     /** 新增角色 */
     @PostMapping
-    public SingleResponse<String> addRole(@RequestBody Role role) {
+    public EnhancedResult<String> addRole(@RequestBody Role role) {
 
         boolean result = roleService.save(role);
         if (result) {
-            return SingleResponse.success("新增角色成功");
+            return EnhancedResult.success("新增角色成功");
         } else {
-            return SingleResponse.success("新增角色失败");
+            return EnhancedResult.error("新增角色失败");
         }
     }
 
     /** 修改角色 */
     @PutMapping("/{id}")
-    public SingleResponse<String> updateRole(@PathVariable Long id, @RequestBody Role role) {
+    public EnhancedResult<String> updateRole(@PathVariable Long id, @RequestBody Role role) {
 
         role.setId(id);
         boolean result = roleService.updateById(role);
         if (result) {
-            return SingleResponse.success("修改角色成功");
+            return EnhancedResult.success("修改角色成功");
         } else {
-            return SingleResponse.success("修改角色失败");
+            return EnhancedResult.error("修改角色失败");
         }
     }
 
     /** 删除角色 */
     @DeleteMapping("/{id}")
-    public SingleResponse<String> deleteRole(@PathVariable Long id) {
+    public EnhancedResult<String> deleteRole(@PathVariable Long id) {
 
         boolean result = roleService.removeById(id);
         if (result) {
-            return SingleResponse.success("删除角色成功");
+            return EnhancedResult.success("删除角色成功");
         } else {
-            return SingleResponse.success("删除角色失败");
+            return EnhancedResult.error("删除角色失败");
         }
     }
 
     /** 批量删除角色 */
     @PostMapping("/batch-delete")
-    public SingleResponse<String> batchDeleteRoles(@RequestBody List<Long> ids) {
+    public EnhancedResult<String> batchDeleteRoles(@RequestBody List<Long> ids) {
 
         boolean result = roleService.removeBatchByIds(ids);
         if (result) {
-            return SingleResponse.success("批量删除角色成功");
+            return EnhancedResult.success("批量删除角色成功");
         } else {
-            return SingleResponse.success("批量删除角色失败");
+            return EnhancedResult.error("批量删除角色失败");
         }
+    }
+
+    /** 分配角色权限 */
+    @PutMapping("/{id}/permissions")
+    public EnhancedResult<String> assignRolePermissions(
+            @PathVariable Long id, @RequestBody Map<String, List<Long>> permissionData) {
+
+        Role role = roleService.getById(id);
+        if (role == null) {
+            return EnhancedResult.notFound("角色不存在");
+        }
+
+        // TODO: 实现角色权限关联表逻辑，这里简化处理
+        List<Long> menuIds = permissionData.get("menuIds");
+        // 实际应该保存到 role_menu 关联表
+
+        return EnhancedResult.success("分配权限成功（待实现关联表）");
+    }
+
+    /** 分配角色用户 */
+    @PutMapping("/{id}/users")
+    public EnhancedResult<String> assignRoleUsers(
+            @PathVariable Long id, @RequestBody Map<String, List<Long>> userData) {
+
+        Role role = roleService.getById(id);
+        if (role == null) {
+            return EnhancedResult.notFound("角色不存在");
+        }
+
+        // TODO: 实现用户角色关联表逻辑，这里简化处理
+        List<Long> userIds = userData.get("userIds");
+        // 实际应该更新 user 表的 role_ids 字段
+
+        return EnhancedResult.success("分配用户成功（待实现关联逻辑）");
     }
 }

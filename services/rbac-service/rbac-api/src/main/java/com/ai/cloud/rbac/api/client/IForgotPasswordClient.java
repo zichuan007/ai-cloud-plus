@@ -4,7 +4,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.api.dto.ForgotPasswordDto;
 import com.ai.cloud.rbac.api.dto.SendCodeDto;
 
@@ -19,8 +19,8 @@ import com.ai.cloud.rbac.api.dto.SendCodeDto;
 public interface IForgotPasswordClient {
 
     @PostMapping("/send-code")
-    SingleResponse<Boolean> sendCode(@RequestBody SendCodeDto sendCodeDto);
+    EnhancedResult<Boolean> sendCode(@RequestBody SendCodeDto sendCodeDto);
 
     @PostMapping("/reset")
-    SingleResponse<Boolean> resetPassword(@RequestBody ForgotPasswordDto forgotPasswordDto);
+    EnhancedResult<Boolean> resetPassword(@RequestBody ForgotPasswordDto forgotPasswordDto);
 }

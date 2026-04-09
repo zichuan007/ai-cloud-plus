@@ -56,13 +56,14 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements IM
         List<Menu> result = new java.util.ArrayList<>();
 
         for (Menu menu : menus) {
-            if (menu.getParentId().equals(parentId)) {
+            Long menuParentId = menu.getParentId() != null ? menu.getParentId() : 0L;
+            if (menuParentId.equals(parentId)) {
                 Menu menuNode = new Menu();
                 // 复制菜单信息
                 menuNode.setId(menu.getId());
-                menuNode.setMenuName(menu.getMenuName());
+                menuNode.setName(menu.getName());
                 menuNode.setParentId(menu.getParentId());
-                menuNode.setMenuType(menu.getMenuType());
+                menuNode.setType(menu.getType());
                 menuNode.setPath(menu.getPath());
                 menuNode.setComponent(menu.getComponent());
                 menuNode.setPermission(menu.getPermission());
@@ -81,5 +82,13 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements IM
         }
 
         return result;
+    }
+
+    @Override
+    public List<Menu> getUserMenuTree(Long userId) {
+        // 获取用户菜单列表
+        List<Menu> menus = findMenusByUserId(userId);
+        // 构建树形结构
+        return buildRouterTree(menus);
     }
 }

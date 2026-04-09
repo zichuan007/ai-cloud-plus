@@ -791,4 +791,27 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         // 简单实现：假设都可以回退
         return true;
     }
+
+    /**
+     * 转办任务 将任务转办给其他用户处理
+     *
+     * @param taskId 任务ID
+     * @param targetUserId 目标用户ID
+     */
+    @Override
+    @Transactional
+    public void transferTask(String taskId, Long targetUserId) {
+        log.info("转办任务: 任务ID={}, 目标用户ID={}", taskId, targetUserId);
+
+        // 查询任务是否存在
+        Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
+        if (task == null) {
+            throw new RuntimeException("任务不存在: " + taskId);
+        }
+
+        // 设置新的任务办理人
+        taskService.setAssignee(taskId, targetUserId.toString());
+
+        log.info("任务转办成功: 任务ID={}, 新办理人={}", taskId, targetUserId);
+    }
 }

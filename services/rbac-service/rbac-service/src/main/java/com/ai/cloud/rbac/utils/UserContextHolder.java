@@ -60,6 +60,17 @@ public class UserContextHolder {
             return userInfo;
         }
 
+        // 检查 common-security 的 UserContextHolder
+        com.ai.cloud.common.core.entity.UserInfo commonUserInfo =
+                com.ai.cloud.common.security.util.UserContextHolder.getUserInfo();
+        if (commonUserInfo != null) {
+            // 转换为 rbac 的 UserInfo
+            UserInfo rbacUserInfo = new UserInfo();
+            rbacUserInfo.setId(commonUserInfo.getId());
+            rbacUserInfo.setUsername(commonUserInfo.getUsername());
+            return rbacUserInfo;
+        }
+
         // 如果ThreadLocal为空，尝试从请求上下文获取（适用于同步请求）
         return getUserInfoFromRequest();
     }
@@ -109,6 +120,13 @@ public class UserContextHolder {
         UserInfo userInfo = USER_CONTEXT.get();
         if (userInfo != null) {
             return userInfo.getId();
+        }
+
+        // 尝试从 common-security 的 UserContextHolder 获取（JWT Filter 设置的）
+        com.ai.cloud.common.core.entity.UserInfo commonUserInfo =
+                com.ai.cloud.common.security.util.UserContextHolder.getUserInfo();
+        if (commonUserInfo != null) {
+            return commonUserInfo.getId();
         }
 
         // 尝试从请求上下文获取

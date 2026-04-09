@@ -1,14 +1,18 @@
 package com.ai.cloud.common.security.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -22,18 +26,24 @@ import com.ai.cloud.common.security.filter.UnifiedJwtFilter;
 import com.ai.cloud.common.security.handler.AccessDeniedHandlerImpl;
 import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 
-import lombok.RequiredArgsConstructor;
-
 /** 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略 */
 @Configuration
 @EnableWebSecurity
 @EnableGlobalMethodSecurity(prePostEnabled = true)
-@RequiredArgsConstructor
 public class SecurityConfig {
 
     private final UnifiedJwtFilter unifiedJwtFilter;
     private final AuthenticationEntryPointHandler authenticationEntryPointHandler;
     private final AccessDeniedHandlerImpl accessDeniedHandler;
+
+    public SecurityConfig(
+            @Lazy UnifiedJwtFilter unifiedJwtFilter,
+            AuthenticationEntryPointHandler authenticationEntryPointHandler,
+            AccessDeniedHandlerImpl accessDeniedHandler) {
+        this.unifiedJwtFilter = unifiedJwtFilter;
+        this.authenticationEntryPointHandler = authenticationEntryPointHandler;
+        this.accessDeniedHandler = accessDeniedHandler;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -90,12 +100,21 @@ public class SecurityConfig {
         return source;
     }
 
-    /** UserDetailsService Bean - 用于 JWT 过滤器验证用户 这个 Bean 需要由具体的微服务实现提供 */
+    /** UserDetailsService Bean - 用于 JWT 过滤器验证用户 */
     @Bean
+    @ConditionalOnMissingBean
     public UserDetailsService userDetailsService() {
-        // 这里应该由具体的服务实现提供用户详情服务
-        // 在 RBAC 服务中需要实现 UserDetailsService 接口
-        throw new UnsupportedOperationException(
-                "UserDetailsService must be implemented by the specific service");
+        // 默认实现：仅用于开发/测试启动，允许应用在没有具体实现时正常启动
+        // 生产环境应由具体业务服务覆盖此 Bean
+        PasswordEncoder encoder = passwordEncoder();
+        return username -> {
+            if ("admin".equals(username)) {
+                return User.withUsername("admin")
+                        .password(encoder.encode("admin"))
+                        .roles("ADMIN")
+                        .build();
+            }
+            throw new UsernameNotFoundException("User not found: " + username);
+        };
     }
 }

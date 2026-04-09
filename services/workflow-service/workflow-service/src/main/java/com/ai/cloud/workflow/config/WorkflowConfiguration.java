@@ -5,10 +5,10 @@ import org.flowable.spring.SpringProcessEngineConfiguration;
 import org.flowable.spring.boot.EngineConfigurationConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 
 import com.ai.cloud.workflow.service.WorkflowEventListener;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -20,10 +20,13 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Configuration
-@RequiredArgsConstructor
 public class WorkflowConfiguration {
 
     private final WorkflowEventListener workflowEventListener;
+
+    public WorkflowConfiguration(@Lazy WorkflowEventListener workflowEventListener) {
+        this.workflowEventListener = workflowEventListener;
+    }
 
     /**
      * 配置Flowable引擎事件监听器 注册自定义的工作流事件监听器

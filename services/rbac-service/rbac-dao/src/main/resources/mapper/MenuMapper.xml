@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.cloud.rbac.dao.mapper.MenuMapper">
+
+    <!-- 菜单结果映射 -->
+    <resultMap id="MenuResultMap" type="com.ai.cloud.rbac.dao.entity.Menu">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="type" property="type"/>
+        <result column="icon" property="icon"/>
+        <result column="path" property="path"/>
+        <result column="component" property="component"/>
+        <result column="permission" property="permission"/>
+        <result column="sort" property="sort"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <!-- 根据角色ID查询菜单列表 -->
+    <select id="selectMenusByRoleId" resultMap="MenuResultMap">
+        SELECT m.id, m.name, m.parent_id, m.type, m.icon, m.path, m.component,
+               m.permission, m.sort, m.status
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId}
+          AND m.delete_flag = 0
+          AND m.valid_status = 1
+          AND m.status = 1
+        ORDER BY m.sort ASC
+    </select>
+
+    <!-- 根据用户ID查询菜单列表 -->
+    <select id="selectMenusByUserId" resultMap="MenuResultMap">
+        SELECT DISTINCT m.id, m.name, m.parent_id, m.type, m.icon, m.path, m.component,
+               m.permission, m.sort, m.status
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND m.delete_flag = 0
+          AND m.valid_status = 1
+          AND m.status = 1
+        ORDER BY m.sort ASC
+    </select>
+
+</mapper>

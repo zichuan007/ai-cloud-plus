@@ -38,4 +38,12 @@ public interface IMenuService extends IService<Menu> {
      * @return 路由树
      */
     List<Menu> buildRouterTree(List<Menu> menus);
+
+    /**
+     * 获取用户菜单树 根据用户ID获取其权限范围内的菜单，并构建树形结构
+     *
+     * @param userId 用户ID
+     * @return 菜单树
+     */
+    List<Menu> getUserMenuTree(Long userId);
 }

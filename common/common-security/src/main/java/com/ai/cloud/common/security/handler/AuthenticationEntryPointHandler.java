@@ -11,8 +11,10 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
-import com.ai.cloud.common.core.response.Result;
+import com.ai.cloud.common.core.response.EnhancedResult;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,7 +23,14 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AuthenticationEntryPointHandler implements AuthenticationEntryPoint {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
+
+    public AuthenticationEntryPointHandler() {
+        this.objectMapper = new ObjectMapper();
+        // 注册 Java 8 时间模块
+        this.objectMapper.registerModule(new JavaTimeModule());
+        this.objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+    }
 
     @Override
     public void commence(
@@ -36,7 +45,7 @@ public class AuthenticationEntryPointHandler implements AuthenticationEntryPoint
         response.setCharacterEncoding("UTF-8");
 
         // 构建错误响应
-        Result<String> result = Result.error(401, "访问被拒绝：请先进行身份认证");
+        EnhancedResult<String> result = EnhancedResult.error(401, "访问被拒绝：请先进行身份认证");
 
         // 写入响应体
         response.getWriter().write(objectMapper.writeValueAsString(result));

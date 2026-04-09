@@ -1,6 +1,8 @@
 package com.ai.cloud.rbac.controller;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,11 +19,11 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.MultiResponse;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.dao.entity.Dept;
 import com.ai.cloud.rbac.service.IDeptService;
 
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -40,7 +42,7 @@ public class DeptController extends BaseController {
 
     /** 分页查询部门列表 */
     @GetMapping("/page")
-    public MultiResponse<Dept> getDeptList(
+    public EnhancedResult<List<Dept>> getDeptList(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String deptName,
@@ -59,8 +61,7 @@ public class DeptController extends BaseController {
 
         IPage<Dept> result = deptService.page(pageObj, wrapper);
 
-        // 直接从IPage获取数据并创建MultiResponse，不使用任何工具类转换
-        return MultiResponse.success(
+        return EnhancedResult.successPage(
                 result.getRecords(),
                 result.getTotal(),
                 (int) result.getSize(),
@@ -69,78 +70,113 @@ public class DeptController extends BaseController {
 
     /** 查询部门详情 */
     @GetMapping("/{id}")
-    public SingleResponse<Dept> getDeptById(@PathVariable Long id) {
+    public EnhancedResult<Dept> getDeptById(@PathVariable Long id) {
 
         Dept dept = deptService.getById(id);
         if (dept == null) {
-            // 这里仍然返回空数据，错误处理由全局异常处理器处理
-            return SingleResponse.empty();
+            return EnhancedResult.notFound("部门不存在");
         }
-        return SingleResponse.success(dept);
+        return EnhancedResult.success(dept);
     }
 
     /** 新增部门 */
     @PostMapping
-    public SingleResponse<String> addDept(@RequestBody Dept dept) {
+    public EnhancedResult<String> addDept(@RequestBody Dept dept) {
 
         boolean result = deptService.save(dept);
         if (result) {
-            return SingleResponse.success("新增部门成功");
+            return EnhancedResult.success("新增部门成功");
         } else {
-            return SingleResponse.success("新增部门失败");
+            return EnhancedResult.error("新增部门失败");
         }
     }
 
     /** 修改部门 */
     @PutMapping("/{id}")
-    public SingleResponse<String> updateDept(@PathVariable Long id, @RequestBody Dept dept) {
+    public EnhancedResult<String> updateDept(@PathVariable Long id, @RequestBody Dept dept) {
 
         dept.setId(id);
         boolean result = deptService.updateById(dept);
         if (result) {
-            return SingleResponse.success("修改部门成功");
+            return EnhancedResult.success("修改部门成功");
         } else {
-            return SingleResponse.success("修改部门失败");
+            return EnhancedResult.error("修改部门失败");
         }
     }
 
     /** 删除部门 */
     @DeleteMapping("/{id}")
-    public SingleResponse<String> deleteDept(@PathVariable Long id) {
+    public EnhancedResult<String> deleteDept(@PathVariable Long id) {
 
         boolean result = deptService.removeById(id);
         if (result) {
-            return SingleResponse.success("删除部门成功");
+            return EnhancedResult.success("删除部门成功");
         } else {
-            return SingleResponse.success("删除部门失败");
-        }
-    }
-
-    /** 批量删除部门 */
-    @PostMapping("/batch-delete")
-    public SingleResponse<String> batchDeleteDepts(@RequestBody List<Long> ids) {
-
-        boolean result = deptService.removeBatchByIds(ids);
-        if (result) {
-            return SingleResponse.success("批量删除部门成功");
-        } else {
-            return SingleResponse.success("批量删除部门失败");
+            return EnhancedResult.error("删除部门失败");
         }
     }
 
     /** 获取部门树 */
     @GetMapping("/tree")
-    public SingleResponse<Object> getDeptTree() {
+    public EnhancedResult<List<DeptTreeNode>> getDeptTree() {
 
         List<Dept> depts = deptService.list();
         // 构建部门树形结构
-        Object tree = buildDeptTree(depts, 0L);
-        return SingleResponse.success(tree);
+        List<DeptTreeNode> tree = buildDeptTree(depts, 0L);
+        return EnhancedResult.success(tree);
+    }
+
+    /** 批量删除部门 */
+    @PostMapping("/batch-delete")
+    public EnhancedResult<String> batchDeleteDepts(@RequestBody List<Long> ids) {
+
+        boolean result = deptService.removeBatchByIds(ids);
+        if (result) {
+            return EnhancedResult.success("批量删除部门成功");
+        } else {
+            return EnhancedResult.error("批量删除部门失败");
+        }
+    }
+
+    /** 部门树节点 */
+    @Data
+    public static class DeptTreeNode {
+        private Long id;
+        private String deptName;
+        private Long parentId;
+        private Integer sort;
+        private Integer status;
+        private List<DeptTreeNode> children;
+
+        public DeptTreeNode() {
+            this.children = new ArrayList<>();
+        }
+
+        public static DeptTreeNode fromDept(Dept dept) {
+            DeptTreeNode node = new DeptTreeNode();
+            node.setId(dept.getId());
+            node.setDeptName(dept.getDeptName());
+            node.setParentId(dept.getParentId());
+            node.setSort(dept.getSort());
+            node.setStatus(dept.getStatus());
+            return node;
+        }
     }
 
     /** 递归构建部门树 */
-    private Object buildDeptTree(List<Dept> depts, Long parentId) {
-        // 实现具体的树形构建逻辑
-        return null;
+    private List<DeptTreeNode> buildDeptTree(List<Dept> depts, Long parentId) {
+        if (depts == null || depts.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        return depts.stream()
+                .filter(dept -> dept.getParentId() != null && dept.getParentId().equals(parentId))
+                .map(DeptTreeNode::fromDept)
+                .peek(
+                        node -> {
+                            List<DeptTreeNode> children = buildDeptTree(depts, node.getId());
+                            node.setChildren(children.isEmpty() ? null : children);
+                        })
+                .collect(Collectors.toList());
     }
 }

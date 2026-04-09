@@ -122,4 +122,12 @@ public interface WorkflowQueryService {
      * @return 活跃节点列表
      */
     List<String> getActiveNodes(String processInstanceId);
+
+    /**
+     * 获取任务表单数据 获取指定任务的表单数据（如果流程定义了表单）
+     *
+     * @param taskId 任务ID
+     * @return 表单数据
+     */
+    Object getTaskFormData(String taskId);
 }

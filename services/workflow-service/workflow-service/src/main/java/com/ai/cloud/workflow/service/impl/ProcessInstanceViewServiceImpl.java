@@ -44,7 +44,7 @@ public class ProcessInstanceViewServiceImpl implements ProcessInstanceViewServic
         if (status != null) {
             wrapper.eq(WfProcessInstancesView::getStatus, status);
         }
-        wrapper.orderByDesc(WfProcessInstancesView::getCreatedTime);
+        wrapper.orderByDesc(WfProcessInstancesView::getCreateTime);
         return processInstanceViewMapper.selectList(wrapper);
     }
 
@@ -120,7 +120,7 @@ public class ProcessInstanceViewServiceImpl implements ProcessInstanceViewServic
         LambdaQueryWrapper<WfProcessInstancesView> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(WfProcessInstancesView::getInitiatorId, initiatorId)
                 .eq(WfProcessInstancesView::getTenantId, tenantId)
-                .orderByDesc(WfProcessInstancesView::getCreatedTime);
+                .orderByDesc(WfProcessInstancesView::getCreateTime);
         return processInstanceViewMapper.selectList(wrapper);
     }
 
@@ -132,7 +132,7 @@ public class ProcessInstanceViewServiceImpl implements ProcessInstanceViewServic
         wrapper.like(WfProcessInstancesView::getCurrentAssigneeIds, approverId.toString())
                 .eq(WfProcessInstancesView::getTenantId, tenantId)
                 .eq(WfProcessInstancesView::getStatus, "RUNNING")
-                .orderByDesc(WfProcessInstancesView::getCreatedTime);
+                .orderByDesc(WfProcessInstancesView::getCreateTime);
         return processInstanceViewMapper.selectList(wrapper);
     }
 

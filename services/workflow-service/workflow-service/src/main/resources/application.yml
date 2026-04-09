@@ -9,7 +9,7 @@ spring:
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
         namespace: ${NACOS_NAMESPACE:public}
-        enabled: ${NACOS_DISCOVERY_ENABLED:false}
+        enabled: ${NACOS_DISCOVERY_ENABLED:true}
   datasource:
     url: jdbc:mysql://localhost:3306/flowable?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
     username: root
@@ -39,7 +39,7 @@ mybatis-plus:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
-      logic-delete-field: deleted
+      logic-delete-field: deleteFlag
       logic-delete-value: 1
       logic-not-delete-value: 0
 
@@ -76,6 +76,11 @@ logging:
   level:
     com.ai.cloud.workflow: debug
     org.flowable: info
+
+# JWT配置 (必须与 rbac-service 保持一致)
+jwt:
+  secret: ai-cloud-plus-jwt-secret-key-must-be-at-least-64-characters-long-for-hs512-algorithm-security
+  expire: 7200 # 2小时
 
 # 自定义配置
 app:

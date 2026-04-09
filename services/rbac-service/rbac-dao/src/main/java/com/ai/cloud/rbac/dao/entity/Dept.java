@@ -39,4 +39,8 @@ public class Dept extends BaseEntity {
 
     /** 描述 */
     private String description;
+
+    /** 子部门列表 (非数据库字段，用于树形结构返回) */
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
+    private java.util.List<Dept> children;
 }

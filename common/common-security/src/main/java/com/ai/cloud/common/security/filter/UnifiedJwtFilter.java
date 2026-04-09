@@ -43,9 +43,16 @@ public class UnifiedJwtFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(token)) {
                 // 验证token是否有效
-                if (jwtUtil.validateToken(token)) {
+                boolean valid = jwtUtil.validateToken(token);
+                log.debug(
+                        "Token验证结果: {}, Token: {}",
+                        valid,
+                        token.substring(0, Math.min(20, token.length())));
+
+                if (valid) {
                     // 解析token中的用户信息
                     String username = jwtUtil.getUsernameFromToken(token);
+                    log.debug("解析出用户名: {}", username);
 
                     // 检查Spring Security上下文是否已有认证信息，避免重复处理
                     if (SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -80,6 +87,7 @@ public class UnifiedJwtFilter extends OncePerRequestFilter {
                 }
             } else {
                 // 没有token时清除用户上下文
+                log.debug("请求中无Token");
                 UserContextHolder.clear();
             }
 
@@ -87,6 +95,7 @@ public class UnifiedJwtFilter extends OncePerRequestFilter {
         } catch (Exception e) {
             // JWT解析或用户信息获取过程中出现异常
             log.error("JWT过滤器处理异常 [Token: {}]: {}", getToken(request), e.getMessage(), e);
+            e.printStackTrace();
             handleInvalidToken(response);
             return;
         } finally {

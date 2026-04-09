@@ -233,4 +233,33 @@ public interface WorkflowProcessService {
     String importBpmnFile(
             String bpmnContent,
             com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest request);
+
+    /**
+     * 获取流程图 获取指定流程定义的流程图（PNG格式）
+     *
+     * @param processDefinitionId 流程定义ID
+     * @return 流程图输入流
+     */
+    java.io.InputStream getProcessDiagram(String processDefinitionId);
+
+    /**
+     * 激活流程定义 激活指定流程定义，使其可以启动新流程
+     *
+     * @param processDefinitionId 流程定义ID
+     */
+    void activateProcessDefinition(String processDefinitionId);
+
+    /**
+     * 挂起流程定义 挂起指定流程定义，使其不能启动新流程
+     *
+     * @param processDefinitionId 流程定义ID
+     */
+    void suspendProcessDefinition(String processDefinitionId);
+
+    /**
+     * 删除流程定义 删除指定流程定义及其相关部署信息
+     *
+     * @param processDefinitionId 流程定义ID
+     */
+    void deleteProcessDefinition(String processDefinitionId);
 }

@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.api.dto.RegisterDto;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
 import com.ai.cloud.rbac.api.dto.UserDto;
@@ -23,19 +23,19 @@ import com.ai.cloud.rbac.api.dto.UserDto;
 public interface IUserClient {
 
     @PostMapping("/register")
-    SingleResponse<UserDto> register(@RequestBody RegisterDto registerDto);
+    EnhancedResult<UserDto> register(@RequestBody RegisterDto registerDto);
 
     @PostMapping("/update-password")
-    SingleResponse<Boolean> updatePassword(@RequestBody UpdatePasswordDto updatePasswordDto);
+    EnhancedResult<Boolean> updatePassword(@RequestBody UpdatePasswordDto updatePasswordDto);
 
     @GetMapping("/{id}")
-    SingleResponse<UserDto> getUserById(@PathVariable("id") Long id);
+    EnhancedResult<UserDto> getUserById(@PathVariable("id") Long id);
 
     @GetMapping("/username/{username}")
-    SingleResponse<UserDto> getUserByUsername(@PathVariable("username") String username);
+    EnhancedResult<UserDto> getUserByUsername(@PathVariable("username") String username);
 
     @GetMapping("/exists")
-    SingleResponse<Boolean> checkUserExists(
+    EnhancedResult<Boolean> checkUserExists(
             @RequestParam("username") String username,
             @RequestParam(value = "email", required = false) String email);
 }

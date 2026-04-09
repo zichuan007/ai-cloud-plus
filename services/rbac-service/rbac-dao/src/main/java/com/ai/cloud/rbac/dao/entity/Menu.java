@@ -27,13 +27,13 @@ public class Menu extends BaseEntity {
     private Long id;
 
     /** 菜单名称 */
-    private String menuName;
+    private String name;
 
     /** 父级ID */
     private Long parentId;
 
     /** 菜单类型：0-目录，1-菜单，2-按钮 */
-    private Integer menuType;
+    private Integer type;
 
     /** 路由地址 */
     private String path;
@@ -54,6 +54,7 @@ public class Menu extends BaseEntity {
     private Integer status;
 
     /** 是否外链：0-否，1-是 */
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
     private Integer isExternalLink;
 
     /** 子菜单列表 */

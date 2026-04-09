@@ -56,7 +56,8 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
         group.setStatus(request.getStatus());
         group.setDescription(request.getDescription());
         group.setTenantId(request.getTenantId());
-        group.setCreatedBy(request.getCreatorId());
+        group.setCreateUserId(
+                request.getCreatorId() != null ? request.getCreatorId().toString() : null);
 
         approvalGroupMapper.insert(group);
 
@@ -72,7 +73,8 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
                 member.setWeight(memberRequest.getWeight());
                 member.setStatus(memberRequest.getStatus());
                 member.setTenantId(request.getTenantId());
-                member.setCreatedBy(request.getCreatorId());
+                member.setCreateUserId(
+                        request.getCreatorId() != null ? request.getCreatorId().toString() : null);
 
                 groupMemberMapper.insert(member);
             }

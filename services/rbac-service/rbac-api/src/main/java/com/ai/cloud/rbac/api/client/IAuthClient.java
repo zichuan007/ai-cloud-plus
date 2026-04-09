@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
 import com.ai.cloud.rbac.api.dto.RefreshTokenDto;
@@ -21,11 +21,11 @@ import com.ai.cloud.rbac.api.dto.RefreshTokenDto;
 public interface IAuthClient {
 
     @PostMapping("/login")
-    SingleResponse<AuthResponseDto> login(@RequestBody LoginDto loginDto);
+    EnhancedResult<AuthResponseDto> login(@RequestBody LoginDto loginDto);
 
     @PostMapping("/refresh")
-    SingleResponse<AuthResponseDto> refresh(@RequestBody RefreshTokenDto refreshTokenDto);
+    EnhancedResult<AuthResponseDto> refresh(@RequestBody RefreshTokenDto refreshTokenDto);
 
     @PostMapping("/logout")
-    SingleResponse<Boolean> logout(@RequestHeader("Authorization") String token);
+    EnhancedResult<Boolean> logout(@RequestHeader("Authorization") String token);
 }

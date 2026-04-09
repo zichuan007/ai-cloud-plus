@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import com.ai.cloud.common.core.response.Result;
+import com.ai.cloud.common.core.response.EnhancedResult;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,7 +36,7 @@ public class AccessDeniedHandlerImpl implements AccessDeniedHandler {
         response.setCharacterEncoding("UTF-8");
 
         // 构建错误响应
-        Result<String> result = Result.error(403, "访问被拒绝：您没有权限执行此操作");
+        EnhancedResult<String> result = EnhancedResult.error(403, "访问被拒绝：您没有权限执行此操作");
 
         // 写入响应体
         response.getWriter().write(objectMapper.writeValueAsString(result));

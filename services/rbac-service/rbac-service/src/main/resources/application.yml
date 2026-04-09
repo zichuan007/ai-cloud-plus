@@ -58,9 +58,9 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
 
-# JWT配置
+# JWT配置 (HS512 需要至少 64 字符/512 位)
 jwt:
-  secret: ai-cloud-plus-jwt-secret-key-2023
+  secret: ai-cloud-plus-jwt-secret-key-must-be-at-least-64-characters-long-for-hs512-algorithm-security
   expire: 7200 # 2小时
 
 # 日志配置

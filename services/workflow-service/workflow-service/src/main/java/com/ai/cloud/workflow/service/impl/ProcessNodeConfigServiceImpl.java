@@ -48,7 +48,8 @@ public class ProcessNodeConfigServiceImpl implements ProcessNodeConfigService {
             existingConfig.setAutoApproveThreshold(request.getAutoApproveThreshold());
             existingConfig.setTimeoutMinutes(request.getTimeoutMinutes());
             existingConfig.setEscalationGroupId(request.getEscalationGroupId());
-            existingConfig.setUpdatedBy(request.getCreatedBy());
+            existingConfig.setUpdateUserId(
+                    request.getCreatedBy() != null ? request.getCreatedBy().toString() : null);
 
             return processNodeGroupsMapper.updateById(existingConfig) > 0;
         } else {
@@ -65,7 +66,8 @@ public class ProcessNodeConfigServiceImpl implements ProcessNodeConfigService {
             config.setTimeoutMinutes(request.getTimeoutMinutes());
             config.setEscalationGroupId(request.getEscalationGroupId());
             config.setTenantId(request.getTenantId());
-            config.setCreatedBy(request.getCreatedBy());
+            config.setCreateUserId(
+                    request.getCreatedBy() != null ? request.getCreatedBy().toString() : null);
 
             return processNodeGroupsMapper.insert(config) > 0;
         }

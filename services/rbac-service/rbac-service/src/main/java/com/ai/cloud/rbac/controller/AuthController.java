@@ -1,5 +1,7 @@
 package com.ai.cloud.rbac.controller;
 
+import java.util.List;
+
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 
@@ -11,13 +13,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
 import com.ai.cloud.rbac.api.dto.RefreshTokenDto;
+import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.dao.entity.User;
+import com.ai.cloud.rbac.service.IMenuService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.JwtBlacklistService;
 
@@ -35,18 +39,23 @@ public class AuthController extends BaseController {
     private final IUserService userService;
     private final JwtUtil jwtUtil;
     private final JwtBlacklistService jwtBlacklistService;
+    private final IMenuService menuService;
 
     public AuthController(
-            IUserService userService, JwtUtil jwtUtil, JwtBlacklistService jwtBlacklistService) {
+            IUserService userService,
+            JwtUtil jwtUtil,
+            JwtBlacklistService jwtBlacklistService,
+            IMenuService menuService) {
 
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.jwtBlacklistService = jwtBlacklistService;
+        this.menuService = menuService;
     }
 
     /** 用户登录 */
     @PostMapping("/login")
-    public SingleResponse<AuthResponseDto> login(@Valid @RequestBody LoginDto loginDto) {
+    public EnhancedResult<AuthResponseDto> login(@Valid @RequestBody LoginDto loginDto) {
 
         // 登录并获取访问令牌
         String accessToken = userService.login(loginDto.getUsername(), loginDto.getPassword());
@@ -66,12 +75,12 @@ public class AuthController extends BaseController {
             response.setUsername(user.getUsername());
         }
 
-        return SingleResponse.success(response);
+        return EnhancedResult.success(response);
     }
 
     /** 用户登出 */
     @PostMapping("/logout")
-    public SingleResponse<String> logout(HttpServletRequest request) {
+    public EnhancedResult<String> logout(HttpServletRequest request) {
         // 从请求头中获取JWT令牌
         String authHeader = request.getHeader("Authorization");
 
@@ -83,31 +92,31 @@ public class AuthController extends BaseController {
             boolean addedToBlacklist = jwtBlacklistService.addToBlacklist(token);
 
             if (addedToBlacklist) {
-                return SingleResponse.success("登出成功，令牌已失效");
+                return EnhancedResult.success("登出成功，令牌已失效");
             } else {
                 // 即使加入黑名单失败，也返回成功，因为可能是令牌已经过期等情况
-                return SingleResponse.success("登出成功");
+                return EnhancedResult.success("登出成功");
             }
         } else {
-            return SingleResponse.success("登出成功");
+            return EnhancedResult.success("登出成功");
         }
     }
 
     /** 获取当前用户信息 */
     @GetMapping("/info")
-    public SingleResponse<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
+    public EnhancedResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
         // 移除Bearer前缀
         if (token.startsWith("Bearer ")) {
             token = token.substring(7);
         }
 
         User user = userService.getCurrentUser(token);
-        return SingleResponse.success(user);
+        return EnhancedResult.success(user);
     }
 
     /** 刷新令牌 */
     @PostMapping("/refresh")
-    public SingleResponse<AuthResponseDto> refreshToken(
+    public EnhancedResult<AuthResponseDto> refreshToken(
             @Valid @RequestBody RefreshTokenDto refreshTokenDto) {
 
         // 验证当前令牌是否有效且即将过期
@@ -125,10 +134,30 @@ public class AuthController extends BaseController {
                             .expiresIn(expiresIn)
                             .build();
 
-            return SingleResponse.success(response);
+            return EnhancedResult.success(response);
         } else {
             // 这里会抛出异常，由全局异常处理器处理
             throw new TokenAuthenticationException("无效的令牌，无法刷新");
         }
+    }
+
+    /** 获取用户权限菜单树 */
+    @GetMapping("/permissions")
+    public EnhancedResult<List<Menu>> getUserPermissions(
+            @RequestHeader("Authorization") String token) {
+        // 移除Bearer前缀
+        if (token.startsWith("Bearer ")) {
+            token = token.substring(7);
+        }
+
+        // 获取当前用户
+        User user = userService.getCurrentUser(token);
+        if (user == null) {
+            throw new TokenAuthenticationException("用户未登录或令牌已过期");
+        }
+
+        // 获取用户菜单权限树
+        List<Menu> menuTree = menuService.getUserMenuTree(user.getId());
+        return EnhancedResult.success(menuTree);
     }
 }

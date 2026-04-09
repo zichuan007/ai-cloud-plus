@@ -111,4 +111,12 @@ public interface IUserService extends IService<User>, UserDetailsService {
      * @return 是否成功
      */
     boolean addPasswordToHistory(Long userId, String hashedPassword);
+
+    /**
+     * 加密密码 使用 BCrypt 对明文密码进行加密
+     *
+     * @param rawPassword 明文密码
+     * @return 加密后的密码
+     */
+    String encodePassword(String rawPassword);
 }

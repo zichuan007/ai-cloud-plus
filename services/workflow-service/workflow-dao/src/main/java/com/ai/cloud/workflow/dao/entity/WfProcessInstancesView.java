@@ -4,34 +4,29 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import com.ai.cloud.common.core.entity.BaseEntity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 /**
- * 工作流流程实例查询视图实体类 对应数据库表 wf_process_instances_view，提供流程实例的综合查询视图
+ * 工作流流程实例查询视图实体类. 对应数据库表 wf_process_instances_view，提供流程实例的综合查询视图.
  *
  * @author libin
  * @version V1.0
  * @since 2026-04-02 01:20
  */
 @Data
-@EqualsAndHashCode(callSuper = false)
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @TableName("wf_process_instances_view")
-public class WfProcessInstancesView implements Serializable {
+public class WfProcessInstancesView extends BaseEntity implements Serializable {
 
     private static final long serialVersionUID = 1L;
-
-    /** 主键ID */
-    @TableId(value = "id", type = IdType.AUTO)
-    private Long id;
 
     /** 流程实例ID */
     @TableField("process_instance_id")
@@ -104,22 +99,6 @@ public class WfProcessInstancesView implements Serializable {
     /** 流程变量快照（JSON） */
     @TableField("variables_snapshot")
     private String variablesSnapshot;
-
-    /** 创建人ID */
-    @TableField("created_by")
-    private Long createdBy;
-
-    /** 创建时间 */
-    @TableField(value = "created_time", fill = FieldFill.INSERT)
-    private LocalDateTime createdTime;
-
-    /** 更新人ID */
-    @TableField("updated_by")
-    private Long updatedBy;
-
-    /** 更新时间 */
-    @TableField(value = "updated_time", fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updatedTime;
 
     /** 租户ID */
     @TableField("tenant_id")

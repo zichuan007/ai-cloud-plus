@@ -19,7 +19,8 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret:ai-cloud-plus-jwt-secret-key-2023}")
+    @Value(
+            "${jwt.secret:ai-cloud-plus-jwt-secret-key-must-be-at-least-64-characters-long-for-hs512-algorithm-security}")
     private String jwtSecret;
 
     @Value("${jwt.expiration:7200000}") // 默认2小时（毫秒）

@@ -19,6 +19,9 @@ public class UserDto {
     /** 主键ID */
     private Long id;
 
+    /** 工号 */
+    private String userNo;
+
     /** 用户名 */
     private String username;
 
@@ -44,7 +47,7 @@ public class UserDto {
     private Integer status;
 
     /** 部门ID */
-    private Long deptId;
+    private Long departmentId;
 
     /** 角色ID（逗号分隔多个角色） */
     private String roleIds;
@@ -55,6 +58,6 @@ public class UserDto {
     /** 更新时间 */
     private LocalDateTime updateTime;
 
-    /** 是否删除 */
-    private Integer deleted;
+    /** 逻辑删除标识 */
+    private Integer deleteFlag;
 }

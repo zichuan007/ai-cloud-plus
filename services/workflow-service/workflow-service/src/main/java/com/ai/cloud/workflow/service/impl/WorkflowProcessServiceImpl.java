@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.service.impl;
 
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -1127,5 +1128,113 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                     e);
             throw new RuntimeException("BPMN文件导入失败: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * 获取流程图 获取指定流程定义的流程图（PNG格式）
+     *
+     * @param processDefinitionId 流程定义ID
+     * @return 流程图输入流
+     */
+    @Override
+    public InputStream getProcessDiagram(String processDefinitionId) {
+        log.info("获取流程图: 流程定义ID={}", processDefinitionId);
+
+        ProcessDefinition processDefinition =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionId(processDefinitionId)
+                        .singleResult();
+
+        if (processDefinition == null) {
+            throw new RuntimeException("流程定义不存在: " + processDefinitionId);
+        }
+
+        // 检查是否已生成流程图
+        List<String> resourceNames =
+                repositoryService.getDeploymentResourceNames(processDefinition.getDeploymentId());
+
+        String diagramResourceName = null;
+        for (String name : resourceNames) {
+            if (name.endsWith(".png") || name.endsWith(".jpg")) {
+                diagramResourceName = name;
+                break;
+            }
+        }
+
+        if (diagramResourceName == null) {
+            // 如果没有生成流程图，尝试自动生成
+            return repositoryService.getProcessDiagram(processDefinitionId);
+        }
+
+        return repositoryService.getResourceAsStream(
+                processDefinition.getDeploymentId(), diagramResourceName);
+    }
+
+    /**
+     * 激活流程定义 激活指定流程定义，使其可以启动新流程
+     *
+     * @param processDefinitionId 流程定义ID
+     */
+    @Override
+    @Transactional
+    public void activateProcessDefinition(String processDefinitionId) {
+        log.info("激活流程定义: {}", processDefinitionId);
+
+        repositoryService.activateProcessDefinitionById(processDefinitionId, true, null);
+
+        log.info("流程定义激活成功: {}", processDefinitionId);
+    }
+
+    /**
+     * 挂起流程定义 挂起指定流程定义，使其不能启动新流程
+     *
+     * @param processDefinitionId 流程定义ID
+     */
+    @Override
+    @Transactional
+    public void suspendProcessDefinition(String processDefinitionId) {
+        log.info("挂起流程定义: {}", processDefinitionId);
+
+        repositoryService.suspendProcessDefinitionById(processDefinitionId, true, null);
+
+        log.info("流程定义挂起成功: {}", processDefinitionId);
+    }
+
+    /**
+     * 删除流程定义 删除指定流程定义及其相关部署信息
+     *
+     * @param processDefinitionId 流程定义ID
+     */
+    @Override
+    @Transactional
+    public void deleteProcessDefinition(String processDefinitionId) {
+        log.info("删除流程定义: {}", processDefinitionId);
+
+        ProcessDefinition processDefinition =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionId(processDefinitionId)
+                        .singleResult();
+
+        if (processDefinition == null) {
+            throw new RuntimeException("流程定义不存在: " + processDefinitionId);
+        }
+
+        // 检查是否有运行中的流程实例
+        long runningCount =
+                runtimeService
+                        .createProcessInstanceQuery()
+                        .processDefinitionId(processDefinitionId)
+                        .count();
+
+        if (runningCount > 0) {
+            throw new RuntimeException("存在运行中的流程实例，无法删除流程定义: " + processDefinitionId);
+        }
+
+        // 删除部署（级联删除流程定义）
+        repositoryService.deleteDeployment(processDefinition.getDeploymentId(), true);
+
+        log.info("流程定义删除成功: {}", processDefinitionId);
     }
 }

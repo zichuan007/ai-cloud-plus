@@ -1,14 +1,14 @@
 package com.ai.cloud.workflow.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import javax.validation.Valid;
 
 import org.springframework.web.bind.annotation.*;
 
 import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.MultiResponse;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
@@ -18,6 +18,8 @@ import com.ai.cloud.workflow.service.PersonalProcessQueryService;
 import com.ai.cloud.workflow.service.WorkflowCoreService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * 任务管理控制器 提供待办、已办、任务审批等统一接口
  *
@@ -25,6 +27,7 @@ import com.ai.cloud.workflow.service.WorkflowQueryService;
  * @version V1.0
  * @since 2026-04-03
  */
+@Slf4j
 @RestController
 @RequestMapping("/workflow/tasks")
 public class TaskController extends BaseController {
@@ -42,33 +45,33 @@ public class TaskController extends BaseController {
         this.personalProcessQueryService = personalProcessQueryService;
     }
 
-    /** 审批任务 - 同意 处理用户对任务的同意操作 */
+    /** 审批任务 - 同意 */
     @PostMapping("/{taskId}/approve")
-    public SingleResponse<Void> approveTask(
+    public EnhancedResult<Void> approveTask(
             @PathVariable String taskId, @RequestBody @Valid ApproveTaskRequest request) {
         request.setTaskId(taskId);
         request.setApproverId(UserContextHolder.getCurrentUserId());
         request.setApproverName(UserContextHolder.getCurrentUsername());
 
         workflowCoreService.approveTask(request);
-        return SingleResponse.success(null);
+        return EnhancedResult.success(null);
     }
 
-    /** 审批任务 - 拒绝 处理用户对任务的拒绝操作 */
+    /** 审批任务 - 拒绝 */
     @PostMapping("/{taskId}/reject")
-    public SingleResponse<Void> rejectTask(
+    public EnhancedResult<Void> rejectTask(
             @PathVariable String taskId, @RequestBody @Valid RejectTaskRequest request) {
         request.setTaskId(taskId);
         request.setApproverId(UserContextHolder.getCurrentUserId());
         request.setApproverName(UserContextHolder.getCurrentUsername());
 
         workflowCoreService.rejectTask(request);
-        return SingleResponse.success(null);
+        return EnhancedResult.success(null);
     }
 
-    /** 会签审批 处理多人同时审批同一任务的情况 */
+    /** 会签审批 */
     @PostMapping("/{taskId}/cosign")
-    public SingleResponse<Void> cosignTask(
+    public EnhancedResult<Void> cosignTask(
             @PathVariable String taskId, @RequestBody @Valid ApproveTaskRequest request) {
         request.setTaskId(taskId);
         request.setApproverId(UserContextHolder.getCurrentUserId());
@@ -76,12 +79,12 @@ public class TaskController extends BaseController {
         request.setCosignature(true);
 
         workflowCoreService.cosignTask(request);
-        return SingleResponse.success(null);
+        return EnhancedResult.success(null);
     }
 
-    /** 查询待办任务 统一接口，通过processDefinitionKey筛选不同模型的任务 */
+    /** 查询待办任务 */
     @GetMapping("/pending")
-    public MultiResponse<WfProcessApprovalRecords> listPendingTasks(
+    public EnhancedResult<List<WfProcessApprovalRecords>> listPendingTasks(
             @RequestParam(required = false) String processDefinitionKey,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") Long tenantId) {
@@ -96,12 +99,12 @@ public class TaskController extends BaseController {
                         .build();
 
         List<WfProcessApprovalRecords> tasks = workflowQueryService.queryUserTasks(request);
-        return MultiResponse.success(tasks, (long) tasks.size(), 1, 10);
+        return EnhancedResult.successPage(tasks, (long) tasks.size(), 1, 10);
     }
 
-    /** 查询已办任务 统一接口，通过processDefinitionKey筛选不同模型的任务 */
+    /** 查询已办任务 */
     @GetMapping("/completed")
-    public MultiResponse<WfProcessApprovalRecords> listCompletedTasks(
+    public EnhancedResult<List<WfProcessApprovalRecords>> listCompletedTasks(
             @RequestParam(required = false) String processDefinitionKey,
             @RequestParam(required = false) String approvalAction,
             @RequestParam(defaultValue = "1") Long tenantId) {
@@ -109,12 +112,12 @@ public class TaskController extends BaseController {
         Long userId = UserContextHolder.getCurrentUserId();
 
         // 使用PersonalProcessQueryService查询已办记录
-        var request = new com.ai.cloud.workflow.api.vo.ApprovedQueryRequest();
-        request.setProcessDefinitionKey(processDefinitionKey);
-        request.setApprovalAction(approvalAction);
-        request.setTenantId(tenantId);
+        var req = new com.ai.cloud.workflow.api.vo.ApprovedQueryRequest();
+        req.setProcessDefinitionKey(processDefinitionKey);
+        req.setApprovalAction(approvalAction);
+        req.setTenantId(tenantId);
 
-        var result = personalProcessQueryService.queryApprovedRecords(userId, request);
+        var result = personalProcessQueryService.queryApprovedRecords(userId, req);
         // 转换结果
         List<WfProcessApprovalRecords> records =
                 result.getData() != null
@@ -132,15 +135,45 @@ public class TaskController extends BaseController {
                                 .collect(java.util.stream.Collectors.toList())
                         : java.util.Collections.emptyList();
 
-        return MultiResponse.success(
-                records, result.getTotal(), result.getSize(), result.getCurrent());
+        return EnhancedResult.successPage(records, (long) records.size(), 1, 10);
     }
 
-    /** 待办任务数量 获取当前用户的待办任务数量 */
+    /** 待办任务数量 */
     @GetMapping("/pending/count")
-    public SingleResponse<Long> countPendingTasks(@RequestParam(defaultValue = "1") Long tenantId) {
+    public EnhancedResult<Long> countPendingTasks(@RequestParam(defaultValue = "1") Long tenantId) {
         Long userId = UserContextHolder.getCurrentUserId();
         Long count = workflowQueryService.countPendingTasks(userId, tenantId);
-        return SingleResponse.success(count);
+        return EnhancedResult.success(count);
+    }
+
+    /** 转办任务 */
+    @PostMapping("/{taskId}/transfer")
+    public EnhancedResult<Void> transferTask(
+            @PathVariable String taskId, @RequestBody Map<String, Long> transferData) {
+        try {
+            Long targetUserId = transferData.get("targetUserId");
+            if (targetUserId == null) {
+                return EnhancedResult.error("目标用户ID不能为空");
+            }
+
+            workflowCoreService.transferTask(taskId, targetUserId);
+            return EnhancedResult.success(null);
+        } catch (Exception e) {
+            log.error("转办任务失败", e);
+            return EnhancedResult.error("转办任务失败: " + e.getMessage());
+        }
+    }
+
+    /** 获取任务表单 */
+    @GetMapping("/{taskId}/form")
+    public EnhancedResult<Object> getTaskForm(@PathVariable String taskId) {
+        try {
+            // 从 Flowable 获取表单数据
+            Object formData = workflowQueryService.getTaskFormData(taskId);
+            return EnhancedResult.success(formData);
+        } catch (Exception e) {
+            log.error("获取任务表单失败", e);
+            return EnhancedResult.error("获取任务表单失败: " + e.getMessage());
+        }
     }
 }

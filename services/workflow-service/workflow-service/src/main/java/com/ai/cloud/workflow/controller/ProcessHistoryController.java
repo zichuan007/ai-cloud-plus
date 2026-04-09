@@ -11,8 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.MultiResponse;
-import com.ai.cloud.common.core.response.SingleResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.workflow.api.vo.ApprovalLogVO;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceDetailVO;
@@ -45,9 +44,9 @@ public class ProcessHistoryController extends BaseController {
         this.workflowQueryService = workflowQueryService;
     }
 
-    /** 我发起的流程 查询当前用户发起的所有流程实例 */
+    /** 我发起的流程 */
     @GetMapping("/instances")
-    public MultiResponse<ProcessInstanceVO> listMyInitiatedProcesses(
+    public EnhancedResult<List<ProcessInstanceVO>> listMyInitiatedProcesses(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String processDefinitionKey,
@@ -73,31 +72,31 @@ public class ProcessHistoryController extends BaseController {
         return personalProcessQueryService.queryInitiatedProcesses(userId, request);
     }
 
-    /** 查询审批历史 查询指定流程实例的审批历史记录 */
+    /** 查询审批历史 */
     @GetMapping("/{instanceId}")
-    public MultiResponse<ApprovalLogVO> listApprovalHistory(
+    public EnhancedResult<List<ApprovalLogVO>> listApprovalHistory(
             @PathVariable String instanceId, @RequestParam(defaultValue = "1") Long tenantId) {
 
         List<ApprovalLogVO> approvalLogs =
                 personalProcessQueryService.getApprovalLogs(instanceId, tenantId);
-        return MultiResponse.success(approvalLogs, (long) approvalLogs.size(), 1, 10);
+        return EnhancedResult.successPage(approvalLogs, (long) approvalLogs.size(), 1, 10);
     }
 
-    /** 用户流程统计 获取当前用户的流程统计数据 */
+    /** 用户流程统计 */
     @GetMapping("/statistics/user")
-    public SingleResponse<UserProcessStatsVO> getUserProcessStats(
+    public EnhancedResult<UserProcessStatsVO> getUserProcessStats(
             @RequestParam(required = false) String monthYear,
             @RequestParam(defaultValue = "1") Long tenantId) {
 
         Long userId = UserContextHolder.getCurrentUserId();
         UserProcessStatsVO stats =
                 personalProcessQueryService.getUserProcessStats(userId, monthYear, tenantId);
-        return SingleResponse.success(stats);
+        return EnhancedResult.success(stats);
     }
 
-    /** 查询流程实例详情（历史） 获取指定流程实例的详细信息 */
+    /** 查询流程实例详情（历史） */
     @GetMapping("/instance/{processInstanceId}")
-    public SingleResponse<ProcessInstanceDetailVO> getProcessInstanceDetail(
+    public EnhancedResult<ProcessInstanceDetailVO> getProcessInstanceDetail(
             @PathVariable String processInstanceId,
             @RequestParam(defaultValue = "1") Long tenantId) {
 
@@ -105,18 +104,18 @@ public class ProcessHistoryController extends BaseController {
         ProcessInstanceDetailVO detail =
                 personalProcessQueryService.getProcessInstanceDetail(
                         processInstanceId, userId, tenantId);
-        return SingleResponse.success(detail);
+        return EnhancedResult.success(detail);
     }
 
-    /** 查询审批历史记录（简化版） 返回审批记录列表 */
+    /** 查询审批历史记录（简化版） */
     @GetMapping("/instance/{processInstanceId}/records")
-    public MultiResponse<WfProcessApprovalRecords> listApprovalRecords(
+    public EnhancedResult<List<WfProcessApprovalRecords>> listApprovalRecords(
             @PathVariable String processInstanceId,
             @RequestParam(defaultValue = "1") Long tenantId) {
 
         List<WfProcessApprovalRecords> approvalHistory =
                 workflowQueryService.queryApprovalHistory(processInstanceId, tenantId);
 
-        return MultiResponse.success(approvalHistory, (long) approvalHistory.size(), 1, 10);
+        return EnhancedResult.successPage(approvalHistory, (long) approvalHistory.size(), 1, 10);
     }
 }

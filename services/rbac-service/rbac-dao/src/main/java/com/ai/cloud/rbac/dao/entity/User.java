@@ -10,7 +10,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 /**
- * 用户实体类 对应数据库表 sys_user
+ * 用户实体类. 对应数据库表 sys_user，存储系统用户基本信息.
  *
  * @author libin
  * @version V1.0
@@ -24,6 +24,9 @@ public class User extends BaseEntity {
     /** 主键ID */
     @TableId(type = IdType.AUTO)
     private Long id;
+
+    /** 工号（自动生成：EMP+年月+4位序号，如EMP2026040001） */
+    private String userNo;
 
     /** 用户名 */
     private String username;
@@ -50,8 +53,9 @@ public class User extends BaseEntity {
     private Integer status;
 
     /** 部门ID */
-    private Long deptId;
+    private Long departmentId;
 
     /** 角色ID（逗号分隔多个角色） */
+    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
     private String roleIds;
 }

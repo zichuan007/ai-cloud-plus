@@ -12,26 +12,61 @@ spring:
     gateway:
       discovery:
         locator:
-          enabled: true
-          lowerCaseServiceId: true
+          enabled: false # 禁用服务发现，改用直接路由
       routes:
-        # RBAC 服务路由
-        - id: rbac-service
-          uri: lb://rbac-service
+        # RBAC 认证路由 (/api/auth/** -> rbac-service/auth/**)
+        - id: rbac-auth
+          uri: http://localhost:8081
           predicates:
-            - Path=/auth/**
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=1
+
+        # RBAC API 路由 (/api/users/** -> /users/**)
+        - id: rbac-api-users
+          uri: http://localhost:8081
+          predicates:
             - Path=/api/users/**
+          filters:
+            - StripPrefix=1
+
+        # RBAC API 角色路由 (/api/roles/** -> /roles/**)
+        - id: rbac-api-roles
+          uri: http://localhost:8081
+          predicates:
             - Path=/api/roles/**
+          filters:
+            - StripPrefix=1
+
+        # RBAC API 部门路由 (/api/depts/** -> /depts/**)
+        - id: rbac-api-depts
+          uri: http://localhost:8081
+          predicates:
             - Path=/api/depts/**
+          filters:
+            - StripPrefix=1
+
+        # RBAC API 菜单路由 (/api/menus/** -> /menus/**)
+        - id: rbac-api-menus
+          uri: http://localhost:8081
+          predicates:
             - Path=/api/menus/**
           filters:
             - StripPrefix=1
-        # 工作流服务路由
-        - id: workflow-service
-          uri: lb://workflow-service
+
+        # 工作流 API 路由 (/api/workflow/** -> /workflow/**)
+        - id: workflow-api
+          uri: http://localhost:8082
           predicates:
-            - Path=/workflow/**
             - Path=/api/workflow/**
+          filters:
+            - StripPrefix=1
+
+        # 默认路由 - 将其他请求转发到 rbac-service
+        - id: default-route
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/**
           filters:
             - StripPrefix=1
       default-filters:

@@ -41,7 +41,4 @@ public class VerificationCode extends BaseEntity {
 
     /** 过期时间 */
     private LocalDateTime expireTime;
-
-    /** 创建时间 */
-    private LocalDateTime createTime;
 }

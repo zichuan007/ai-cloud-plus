@@ -2,30 +2,30 @@ package com.ai.cloud.workflow.dao.entity;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import com.ai.cloud.common.core.entity.BaseEntity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 /**
- * 工作流用户流程统计实体类 对应数据库表 wf_user_process_stats，用于存储用户的流程统计数据
+ * 工作流用户流程统计实体类. 对应数据库表 wf_user_process_stats，用于存储用户的流程统计数据.
  *
  * @author libin
  * @version V1.0
  * @since 2026-04-02 01:20
  */
 @Data
-@EqualsAndHashCode(callSuper = false)
+@EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 @TableName("wf_user_process_stats")
-public class WfUserProcessStats implements Serializable {
+public class WfUserProcessStats extends BaseEntity implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -68,14 +68,6 @@ public class WfUserProcessStats implements Serializable {
     /** 效率评分 */
     @TableField("efficiency_score")
     private BigDecimal efficiencyScore;
-
-    /** 最后更新时间 */
-    @TableField(value = "last_updated", fill = FieldFill.UPDATE)
-    private LocalDateTime lastUpdated;
-
-    /** 创建时间 */
-    @TableField(value = "created_time", fill = FieldFill.INSERT)
-    private LocalDateTime createdTime;
 
     /** 租户ID */
     @TableField("tenant_id")

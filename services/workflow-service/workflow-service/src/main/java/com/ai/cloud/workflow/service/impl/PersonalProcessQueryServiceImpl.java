@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import com.ai.cloud.common.core.response.MultiResponse;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext;
 import com.ai.cloud.workflow.api.vo.ApprovalLogVO;
 import com.ai.cloud.workflow.api.vo.ApprovalQueryRequest;
@@ -60,7 +60,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
     private final RepositoryService repositoryService;
 
     @Override
-    public MultiResponse<ProcessInstanceVO> queryInitiatedProcesses(
+    public EnhancedResult<List<ProcessInstanceVO>> queryInitiatedProcesses(
             Long userId, ProcessQueryRequest request) {
 
         log.debug("查询我发起的流程: 用户ID={}, 租户ID={}", userId, request.getTenantId());
@@ -76,7 +76,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
             } else if ("RUNNING".equals(request.getStatus())) {
                 // 查询运行中的
                 List<ProcessInstanceVO> runningResults = queryRunningProcesses(userId, request);
-                return MultiResponse.success(
+                return EnhancedResult.successPage(
                         runningResults,
                         runningResults.size(),
                         (int) request.getPageSize(),
@@ -117,7 +117,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
         List<ProcessInstanceVO> allResults = new ArrayList<>(runningResults);
         allResults.addAll(processInstanceVOs);
 
-        return MultiResponse.success(
+        return EnhancedResult.successPage(
                 allResults,
                 total + runningResults.size(),
                 (int) request.getPageSize(),
@@ -147,7 +147,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
     }
 
     @Override
-    public MultiResponse<PendingApprovalVO> queryPendingApprovals(
+    public EnhancedResult<List<PendingApprovalVO>> queryPendingApprovals(
             Long userId, ApprovalQueryRequest request) {
 
         log.debug("查询待审批: 用户ID={}, 租户ID={}", userId, request.getTenantId());
@@ -177,12 +177,12 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
                         .map(this::convertTaskToPendingApprovalVO)
                         .collect(Collectors.toList());
 
-        return MultiResponse.success(
+        return EnhancedResult.successPage(
                 pendingApprovals, total, (int) request.getPageSize(), (int) request.getPageNum());
     }
 
     @Override
-    public MultiResponse<ApprovedRecordVO> queryApprovedRecords(
+    public EnhancedResult<List<ApprovedRecordVO>> queryApprovedRecords(
             Long userId, ApprovedQueryRequest request) {
 
         log.debug("查询已审批记录: 用户ID={}, 租户ID={}", userId, request.getTenantId());
@@ -231,7 +231,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
                         .map(this::convertToApprovedRecordVO)
                         .collect(Collectors.toList());
 
-        return MultiResponse.success(
+        return EnhancedResult.successPage(
                 approvedRecords,
                 resultPage.getTotal(),
                 (int) resultPage.getSize(),
@@ -406,7 +406,8 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
         view.setStartTime(LocalDateTime.now());
         view.setPriority(request.getPriority());
         view.setTenantId(request.getTenantId());
-        view.setCreatedBy(request.getInitiatorId());
+        view.setCreateUserId(
+                request.getInitiatorId() != null ? request.getInitiatorId().toString() : null);
 
         processInstanceViewMapper.insert(view);
     }

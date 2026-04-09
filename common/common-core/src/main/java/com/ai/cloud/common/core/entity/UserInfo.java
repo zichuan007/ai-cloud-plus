@@ -7,7 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 通用用户信息实体 用于在不同服务间传递用户信息，避免循环依赖 */
+/** 通用用户信息实体. 用于在不同服务间传递用户信息，避免循环依赖 */
 @Data
 @Builder
 @NoArgsConstructor

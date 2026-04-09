@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Primary;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -38,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026-04-02 01:20
  */
 @Service
+@Primary
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 @Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
@@ -355,5 +357,10 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         addPasswordToHistory(user.getId(), user.getPassword());
 
         return user;
+    }
+
+    @Override
+    public String encodePassword(String rawPassword) {
+        return BCrypt.hashpw(rawPassword, BCrypt.gensalt());
     }
 }
