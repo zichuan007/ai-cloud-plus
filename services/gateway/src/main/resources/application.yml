@@ -22,6 +22,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # RBAC 认证路由 (兼容直接路径 /auth/** -> rbac-service/auth/**)
+        - id: rbac-auth-direct
+          uri: http://localhost:8081
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=0
+
         # RBAC API 路由 (/api/users/** -> /users/**)
         - id: rbac-api-users
           uri: http://localhost:8081
@@ -29,6 +37,14 @@ spring:
             - Path=/api/users/**
           filters:
             - StripPrefix=1
+
+        # RBAC API 路由 (兼容直接路径 /users/** -> /users/**)
+        - id: rbac-api-users-direct
+          uri: http://localhost:8081
+          predicates:
+            - Path=/users/**
+          filters:
+            - StripPrefix=0
 
         # RBAC API 角色路由 (/api/roles/** -> /roles/**)
         - id: rbac-api-roles
@@ -38,6 +54,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # RBAC API 角色路由 (兼容直接路径 /roles/** -> /roles/**)
+        - id: rbac-api-roles-direct
+          uri: http://localhost:8081
+          predicates:
+            - Path=/roles/**
+          filters:
+            - StripPrefix=0
+
         # RBAC API 部门路由 (/api/depts/** -> /depts/**)
         - id: rbac-api-depts
           uri: http://localhost:8081
@@ -45,6 +69,14 @@ spring:
             - Path=/api/depts/**
           filters:
             - StripPrefix=1
+
+        # RBAC API 部门路由 (兼容直接路径 /depts/** -> /depts/**)
+        - id: rbac-api-depts-direct
+          uri: http://localhost:8081
+          predicates:
+            - Path=/depts/**
+          filters:
+            - StripPrefix=0
 
         # RBAC API 菜单路由 (/api/menus/** -> /menus/**)
         - id: rbac-api-menus
@@ -54,6 +86,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # RBAC API 菜单路由 (兼容直接路径 /menus/** -> /menus/**)
+        - id: rbac-api-menus-direct
+          uri: http://localhost:8081
+          predicates:
+            - Path=/menus/**
+          filters:
+            - StripPrefix=0
+
         # 工作流 API 路由 (/api/workflow/** -> /workflow/**)
         - id: workflow-api
           uri: http://localhost:8082
@@ -62,6 +102,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # 工作流 API 路由 (兼容直接路径 /workflow/** -> /workflow/**)
+        - id: workflow-api-direct
+          uri: http://localhost:8082
+          predicates:
+            - Path=/workflow/**
+          filters:
+            - StripPrefix=0
+
         # 默认路由 - 将其他请求转发到 rbac-service
         - id: default-route
           uri: http://localhost:8081
@@ -69,8 +117,21 @@ spring:
             - Path=/api/**
           filters:
             - StripPrefix=1
+
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+        - name: RequestRateLimiter
+          args:
+            key-resolver: "#{@ipKeyResolver}"
+            redis-rate-limiter.replenishRate: 10
+            redis-rate-limiter.burstCapacity: 20
+      globalcors:
+        cors-configurations:
+          "[/**]":
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
 
 logging:
   level:

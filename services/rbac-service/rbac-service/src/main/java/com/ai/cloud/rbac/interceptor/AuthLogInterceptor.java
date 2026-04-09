@@ -8,7 +8,9 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.ai.cloud.common.core.constants.Constants;
+import com.ai.cloud.common.core.entity.UserInfo;
 import com.ai.cloud.common.security.util.JwtUtil;
+import com.ai.cloud.common.security.util.UserContextHolder;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -34,18 +36,43 @@ public class AuthLogInterceptor implements HandlerInterceptor {
             log.info("认证请求: {} {}", request.getMethod(), requestUri);
         }
 
-        // 对于需要认证的请求，记录访问用户
+        // 对于需要认证的请求，记录访问用户并设置用户上下文
         if (requiresAuth(requestUri) && !isAuthEndpoint(requestUri)) {
             String token = extractToken(request);
             if (StringUtils.hasText(token)) {
                 if (jwtUtil.validateToken(token)) {
                     String username = jwtUtil.getUsernameFromToken(token);
-                    log.debug("用户 {} 访问: {} {}", username, request.getMethod(), requestUri);
+                    Long userId = jwtUtil.getUserIdFromToken(token);
+
+                    // 设置用户信息到上下文，供业务逻辑使用
+                    UserInfo userInfo = new UserInfo();
+                    userInfo.setId(userId);
+                    userInfo.setUsername(username);
+                    UserContextHolder.setUserInfo(userInfo);
+
+                    log.debug(
+                            "用户 {} (ID: {}) 访问: {} {}",
+                            username,
+                            userId,
+                            request.getMethod(),
+                            requestUri);
+                } else {
+                    log.warn("无效的JWT令牌: {}", requestUri);
                 }
+            } else {
+                log.debug("未在请求头中找到JWT令牌: {}", requestUri);
             }
         }
 
         return true;
+    }
+
+    @Override
+    public void afterCompletion(
+            HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex)
+            throws Exception {
+        // 请求完成后清理用户上下文，防止内存泄漏
+        UserContextHolder.clear();
     }
 
     /** 检查是否是需要认证的端点 */

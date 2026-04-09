@@ -17,15 +17,11 @@ import brave.propagation.ExtraFieldPropagation;
 import zipkin2.Span;
 import zipkin2.reporter.Reporter;
 
-/**
- * 分布式链路追踪配置 配置 Brave Tracing 以实现服务间的调用链追踪
- */
+/** 分布式链路追踪配置 配置 Brave Tracing 以实现服务间的调用链追踪 */
 @Configuration
 public class TraceConfig {
 
-    /**
-     * 配置 Tracing 实例
-     */
+    /** 配置 Tracing 实例 */
     @Bean
     public Tracing tracing() {
 
@@ -38,9 +34,7 @@ public class TraceConfig {
                 .build();
     }
 
-    /**
-     * Span 上报器，可以配置上报到 Zipkin 等 APM 系统
-     */
+    /** Span 上报器，可以配置上报到 Zipkin 等 APM 系统 */
     @Bean
     public Reporter<Span> spanReporter() {
         // 在实际部署中，这里应该配置真实的 Zipkin 服务器地址
@@ -49,18 +43,14 @@ public class TraceConfig {
         return new LoggingReporter(); // 临时实现，仅用于日志输出
     }
 
-    /**
-     * HTTP 调用追踪配置
-     */
+    /** HTTP 调用追踪配置 */
     @Bean
     public HttpTracing httpTracing(Tracing tracing) {
 
         return HttpTracing.create(tracing);
     }
 
-    /**
-     * 创建追踪过滤器
-     */
+    /** 创建追踪过滤器 */
     @Bean
     public FilterRegistrationBean<TracingFilter> tracingFilter(HttpTracing httpTracing) {
 
@@ -72,18 +62,14 @@ public class TraceConfig {
         return filterRegistrationBean;
     }
 
-    /**
-     * Span 定制器，用于添加自定义标签
-     */
+    /** Span 定制器，用于添加自定义标签 */
     @Bean
     public SpanCustomizer spanCustomizer(Tracing tracing) {
 
         return CurrentSpanCustomizer.create(tracing);
     }
 
-    /**
-     * 日志上报器 - 临时实现，实际部署时应替换成真正的 APM 系统
-     */
+    /** 日志上报器 - 临时实现，实际部署时应替换成真正的 APM 系统 */
     private static class LoggingReporter implements Reporter<Span> {
 
         @Override
@@ -91,7 +77,5 @@ public class TraceConfig {
             // 实际项目中，这里应该将 Span 数据发送到 APM 系统，如 Zipkin
             System.out.println("Reporting span: " + span);
         }
-
     }
-
 }
