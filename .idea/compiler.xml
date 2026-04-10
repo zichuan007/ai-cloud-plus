@@ -10,16 +10,33 @@
         <outputRelativeToContentRoot value="true" />
         <module name="rbac-dao" />
         <module name="common-security" />
-        <module name="rbac-service" />
         <module name="common-util" />
+        <module name="rbac-api" />
+        <module name="common-http" />
+        <module name="common-log" />
+        <module name="common-crypto" />
+        <module name="common-api" />
+        <module name="rbac-service" />
+        <module name="common-validation" />
+        <module name="common-id" />
         <module name="common-kafka" />
         <module name="workflow-dao" />
         <module name="common-config" />
-        <module name="rbac-api" />
         <module name="workflow-service" />
+        <module name="common-limit" />
         <module name="workflow-api" />
         <module name="gateway" />
         <module name="common-core" />
+        <module name="common-cache" />
+      </profile>
+      <profile name="Annotation profile for AI Cloud Plus Root Project" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$PROJECT_DIR$/../../MavenRespotion/org/projectlombok/lombok/1.18.28/lombok-1.18.28.jar" />
+        </processorPath>
+        <module name="common-file" />
       </profile>
     </annotationProcessing>
   </component>

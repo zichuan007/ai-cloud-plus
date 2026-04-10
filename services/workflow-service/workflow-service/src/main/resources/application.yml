@@ -9,7 +9,7 @@ spring:
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
         namespace: ${NACOS_NAMESPACE:public}
-        enabled: ${NACOS_DISCOVERY_ENABLED:true}
+        enabled: true
   datasource:
     url: jdbc:mysql://localhost:3306/flowable?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
     username: root
@@ -79,7 +79,7 @@ logging:
 
 # JWT配置 (必须与 rbac-service 保持一致)
 jwt:
-  secret: ai-cloud-plus-jwt-secret-key-must-be-at-least-64-characters-long-for-hs512-algorithm-security
+  secret: 022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b
   expire: 7200 # 2小时
 
 # 自定义配置

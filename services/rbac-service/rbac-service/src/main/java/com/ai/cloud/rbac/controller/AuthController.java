@@ -1,5 +1,6 @@
 package com.ai.cloud.rbac.controller;
 
+import java.time.Duration;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
@@ -12,8 +13,12 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.api.result.ApiResult;
+import com.ai.cloud.common.cache.RedisUtil;
+import com.ai.cloud.common.cache.lock.DistributedLock;
+import com.ai.cloud.common.id.snowflake.IdGenerator;
+import com.ai.cloud.common.limit.annotation.RateLimit;
+import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.rbac.api.dto.AuthResponseDto;
@@ -26,7 +31,7 @@ import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.JwtBlacklistService;
 
 /**
- * 认证控制器 提供登录、注册、Token刷新等认证相关API接口
+ * 认证控制器 提供登录、注册、Token刷新等认证相关API接口 (已集成新通用组件)
  *
  * @author libin
  * @version V1.0
@@ -34,97 +39,142 @@ import com.ai.cloud.rbac.service.JwtBlacklistService;
  */
 @RestController
 @RequestMapping("/auth")
-public class AuthController extends BaseController {
+public class AuthController {
 
     private final IUserService userService;
     private final JwtUtil jwtUtil;
     private final JwtBlacklistService jwtBlacklistService;
     private final IMenuService menuService;
 
+    private static final String LOGIN_LOCK_PREFIX = "login:lock:";
+    private static final int MAX_LOGIN_ATTEMPTS = 5;
+    private static final Duration LOGIN_LOCK_DURATION = Duration.ofMinutes(30);
+
     public AuthController(
             IUserService userService,
             JwtUtil jwtUtil,
             JwtBlacklistService jwtBlacklistService,
             IMenuService menuService) {
-
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.jwtBlacklistService = jwtBlacklistService;
         this.menuService = menuService;
     }
 
-    /** 用户登录 */
+    /** 用户登录 (限流 + 分布式锁防并发) */
     @PostMapping("/login")
-    public EnhancedResult<AuthResponseDto> login(@Valid @RequestBody LoginDto loginDto) {
+    @RateLimit(key = "auth:login", limit = 20, period = 60)
+    @OperationLog(
+            module = "认证管理",
+            type = OperationLog.OperationType.LOGIN,
+            description = "用户登录",
+            recordParams = true)
+    public ApiResult<AuthResponseDto> login(
+            @Valid @RequestBody LoginDto loginDto, HttpServletRequest request) {
 
-        // 登录并获取访问令牌
-        String accessToken = userService.login(loginDto.getUsername(), loginDto.getPassword());
+        String lockKey = LOGIN_LOCK_PREFIX + loginDto.getUsername();
+        String requestId = IdGenerator.nextIdStr();
 
-        // 这里我们返回访问令牌和用户信息
-        AuthResponseDto response =
-                AuthResponseDto.builder()
-                        .accessToken(accessToken)
-                        .tokenType("Bearer")
-                        .expiresIn(jwtUtil.getTokenRemainingTime(accessToken) / 1000) // 计算剩余时间（秒）
-                        .build();
-
-        // 获取用户信息
-        User user = userService.findByUsername(loginDto.getUsername());
-        if (user != null) {
-            response.setUserId(user.getId());
-            response.setUsername(user.getUsername());
+        if (!DistributedLock.tryLock(lockKey, requestId, Duration.ofSeconds(5))) {
+            return ApiResult.error("登录请求过于频繁，请稍后再试");
         }
 
-        return EnhancedResult.success(response);
+        try {
+            String failKey = "login:fail:" + loginDto.getUsername();
+            Object failCount = RedisUtil.get(failKey);
+
+            if (failCount != null && (Long) failCount >= MAX_LOGIN_ATTEMPTS) {
+                return ApiResult.error("登录失败次数过多，账号已锁定30分钟");
+            }
+
+            String accessToken = userService.login(loginDto.getUsername(), loginDto.getPassword());
+
+            RedisUtil.delete(failKey);
+
+            AuthResponseDto response =
+                    AuthResponseDto.builder()
+                            .accessToken(accessToken)
+                            .tokenType("Bearer")
+                            .expiresIn(jwtUtil.getTokenRemainingTime(accessToken) / 1000)
+                            .build();
+
+            User user = userService.findByUsername(loginDto.getUsername());
+            if (user != null) {
+                response.setUserId(user.getId());
+                response.setUsername(user.getUsername());
+
+                String userInfoKey = "user:info:" + user.getId();
+                RedisUtil.set(userInfoKey, user, Duration.ofMinutes(30));
+            }
+
+            return ApiResult.success(response);
+
+        } catch (Exception e) {
+            String failKey = "login:fail:" + loginDto.getUsername();
+            RedisUtil.increment(failKey);
+            RedisUtil.expire(failKey, Duration.ofHours(1));
+            throw e;
+        } finally {
+            DistributedLock.unlock(lockKey, requestId);
+        }
     }
 
-    /** 用户登出 */
+    /** 用户登出 (操作日志) */
     @PostMapping("/logout")
-    public EnhancedResult<String> logout(HttpServletRequest request) {
-        // 从请求头中获取JWT令牌
+    @OperationLog(module = "认证管理", type = OperationLog.OperationType.LOGOUT, description = "用户登出")
+    public ApiResult<String> logout(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            // 提取令牌（去掉Bearer前缀）
             String token = authHeader.substring(7);
 
-            // 将令牌加入黑名单，防止在有效期内继续使用
             boolean addedToBlacklist = jwtBlacklistService.addToBlacklist(token);
 
             if (addedToBlacklist) {
-                return EnhancedResult.success("登出成功，令牌已失效");
+                return ApiResult.success("登出成功，令牌已失效");
             } else {
-                // 即使加入黑名单失败，也返回成功，因为可能是令牌已经过期等情况
-                return EnhancedResult.success("登出成功");
+                return ApiResult.success("登出成功");
             }
         } else {
-            return EnhancedResult.success("登出成功");
+            return ApiResult.success("登出成功");
         }
     }
 
-    /** 获取当前用户信息 */
+    /** 获取当前用户信息 (Redis 缓存) */
     @GetMapping("/info")
-    public EnhancedResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
-        // 移除Bearer前缀
+    @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
+    public ApiResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
         if (token.startsWith("Bearer ")) {
             token = token.substring(7);
         }
 
+        String userIdStr =
+                jwtUtil.getUserIdFromToken(token) != null
+                        ? String.valueOf(jwtUtil.getUserIdFromToken(token))
+                        : null;
+        if (userIdStr != null) {
+            Long userId = Long.parseLong(userIdStr);
+            String userInfoKey = "user:info:" + userId;
+
+            User cachedUser = RedisUtil.get(userInfoKey, User.class);
+            if (cachedUser != null) {
+                return ApiResult.success(cachedUser);
+            }
+        }
+
         User user = userService.getCurrentUser(token);
-        return EnhancedResult.success(user);
+        return ApiResult.success(user);
     }
 
     /** 刷新令牌 */
     @PostMapping("/refresh")
-    public EnhancedResult<AuthResponseDto> refreshToken(
+    @RateLimit(key = "auth:refresh", limit = 10, period = 60)
+    public ApiResult<AuthResponseDto> refreshToken(
             @Valid @RequestBody RefreshTokenDto refreshTokenDto) {
 
-        // 验证当前令牌是否有效且即将过期
         if (userService.isTokenValidForRefresh(refreshTokenDto.getToken())) {
-            // 重新生成新令牌
             String newToken = userService.refreshToken(refreshTokenDto.getToken());
 
-            // 计算过期时间（秒）
             Long expiresIn = jwtUtil.getTokenRemainingTime(newToken) / 1000;
 
             AuthResponseDto response =
@@ -134,30 +184,33 @@ public class AuthController extends BaseController {
                             .expiresIn(expiresIn)
                             .build();
 
-            return EnhancedResult.success(response);
+            return ApiResult.success(response);
         } else {
-            // 这里会抛出异常，由全局异常处理器处理
             throw new TokenAuthenticationException("无效的令牌，无法刷新");
         }
     }
 
     /** 获取用户权限菜单树 */
     @GetMapping("/permissions")
-    public EnhancedResult<List<Menu>> getUserPermissions(
-            @RequestHeader("Authorization") String token) {
-        // 移除Bearer前缀
+    public ApiResult<List<Menu>> getUserPermissions(@RequestHeader("Authorization") String token) {
         if (token.startsWith("Bearer ")) {
             token = token.substring(7);
         }
 
-        // 获取当前用户
         User user = userService.getCurrentUser(token);
         if (user == null) {
             throw new TokenAuthenticationException("用户未登录或令牌已过期");
         }
 
-        // 获取用户菜单权限树
+        String cacheKey = "user:menus:" + user.getId();
+        List<Menu> cachedMenus = RedisUtil.get(cacheKey, List.class);
+        if (cachedMenus != null) {
+            return ApiResult.success(cachedMenus);
+        }
+
         List<Menu> menuTree = menuService.getUserMenuTree(user.getId());
-        return EnhancedResult.success(menuTree);
+        RedisUtil.set(cacheKey, menuTree, Duration.ofMinutes(30));
+
+        return ApiResult.success(menuTree);
     }
 }

@@ -76,6 +76,11 @@ public class SecurityConfig {
                                                 new AntPathRequestMatcher("/auth/register", "POST"))
                                         .permitAll()
                                         .requestMatchers(
+                                                new AntPathRequestMatcher("/init-admin", "POST"))
+                                        .permitAll()
+                                        .requestMatchers(new AntPathRequestMatcher("/actuator/**"))
+                                        .permitAll()
+                                        .requestMatchers(
                                                 new AntPathRequestMatcher("/auth/refresh", "POST"))
                                         .authenticated()
                                         .requestMatchers(

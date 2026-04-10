@@ -8,8 +8,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
+import com.ai.cloud.common.id.snowflake.SnowflakeIdGenerator;
+
 /**
- * 网关配置类 配置 CORS、限流、路由等网关相关功能
+ * 网关配置类 配置 CORS、限流、路由等网关相关功能 (已集成新通用组件)
  *
  * @author libin
  * @version V1.0
@@ -23,13 +25,12 @@ public class GatewayConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // 生产环境应具体指定域名，这里为了开发方便使用通配符
         configuration.setAllowedOriginPatterns(Arrays.asList("*"));
         configuration.setAllowedMethods(
                 Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
-        configuration.setAllowCredentials(true); // 允许携带认证信息
-        configuration.setMaxAge(3600L); // 预检请求缓存时间
+        configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -37,13 +38,9 @@ public class GatewayConfig {
         return source;
     }
 
-    /** 自定义路由定位器配置（如果需要） */
-    // @Bean
-    // public RouteLocator customRouteLocator(RouteLocatorBuilder builder) {
-    //     return builder.routes()
-    //         .route("rbac-service", r -> r.path("/auth/**", "/api/users/**")
-    //             .filters(f -> f.stripPrefix(1))
-    //             .uri("lb://rbac-service"))
-    //         .build();
-    // }
+    /** 雪花算法 ID 生成器 (网关用于生成 TraceId) */
+    @Bean
+    public SnowflakeIdGenerator snowflakeIdGenerator() {
+        return new SnowflakeIdGenerator(1, 0);
+    }
 }

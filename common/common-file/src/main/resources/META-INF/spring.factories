@@ -1,0 +1,2 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.ai.cloud.common.file.config.FileAutoConfiguration

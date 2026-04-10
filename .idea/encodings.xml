@@ -1,16 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/common/common-api/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-api/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-cache/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-cache/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-config/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-config/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-core/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-core/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-crypto/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-crypto/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-file/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-file/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-http/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-http/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-id/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-id/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-kafka/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-kafka/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-limit/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-limit/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-log/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-log/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-security/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-security/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-util/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-util/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-validation/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-validation/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/gateway/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/gateway/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-api/src/main/java" charset="UTF-8" />
