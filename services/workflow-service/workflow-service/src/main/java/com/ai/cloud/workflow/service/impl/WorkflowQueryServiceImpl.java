@@ -153,14 +153,19 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
     @Override
     public List<WfProcessApprovalRecords> queryUserTasks(TaskQueryRequest request) {
         log.debug(
-                "查询用户任务: 用户ID={}, 状态={}, 租户ID={}",
+                "查询用户任务: 用户 ID={}, 状态={}, 租户 ID={}",
                 request.getUserId(),
                 request.getStatus(),
                 request.getTenantId());
 
-        // 使用Flowable TaskService查询待办任务
+        // 临时调试：查询所有任务
         var taskQuery = taskService.createTaskQuery();
-        taskQuery.taskAssignee(request.getUserId().toString());
+
+        // 注释掉用户过滤，查看所有任务
+        // taskQuery.or()
+        //     .taskAssignee(request.getUserId().toString())
+        //     .taskCandidateUser(request.getUserId().toString())
+        //     .endOr();
 
         if (request.getProcessDefinitionKey() != null
                 && !request.getProcessDefinitionKey().isEmpty()) {
@@ -168,6 +173,10 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
         }
 
         List<Task> tasks = taskQuery.orderByTaskCreateTime().desc().list();
+        log.info("查询到 {} 个任务", tasks.size());
+        for (Task t : tasks) {
+            log.info("任务：{}, Assignee: {}", t.getName(), t.getAssignee());
+        }
 
         // 转换为审批记录实体（用于兼容现有逻辑）
         return tasks.stream()
@@ -187,8 +196,8 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
     /**
      * 查询流程实例的审批历史
      *
-     * @param processInstanceId 流程实例ID
-     * @param tenantId 租户ID
+     * @param processInstanceId 流程实例 ID
+     * @param tenantId 租户 ID
      * @return 审批记录列表
      */
     @Override

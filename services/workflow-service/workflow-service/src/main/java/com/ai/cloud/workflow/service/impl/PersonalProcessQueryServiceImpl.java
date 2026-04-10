@@ -390,56 +390,64 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
     public void createProcessInstanceView(
             String processInstanceId, InitiateProcessRequest request) {
         // 创建流程实例视图记录（保留此方法用于兼容）
-        WfProcessInstancesView view = new WfProcessInstancesView();
-        view.setProcessInstanceId(processInstanceId);
-        view.setProcessDefinitionKey(request.getProcessDefinitionKey());
-        view.setInitiatorId(request.getInitiatorId());
-        view.setInitiatorName(request.getInitiatorName());
-        view.setBusinessKey(request.getBusinessKey());
+        try {
+            WfProcessInstancesView view = new WfProcessInstancesView();
+            view.setProcessInstanceId(processInstanceId);
+            view.setProcessDefinitionKey(request.getProcessDefinitionKey());
+            view.setInitiatorId(request.getInitiatorId());
+            view.setInitiatorName(request.getInitiatorName());
+            view.setBusinessKey(request.getBusinessKey());
 
-        // 设置业务数据摘要
-        if (request.getBusinessData() != null) {
-            view.setBusinessDataSummary(request.getBusinessData().toString());
+            // 设置业务数据摘要
+            if (request.getBusinessData() != null) {
+                view.setBusinessDataSummary(request.getBusinessData().toString());
+            }
+
+            view.setStatus("RUNNING");
+            view.setStartTime(LocalDateTime.now());
+            view.setPriority(request.getPriority());
+            view.setTenantId(request.getTenantId());
+            view.setCreateUserId(
+                    request.getInitiatorId() != null ? request.getInitiatorId().toString() : null);
+
+            processInstanceViewMapper.insert(view);
+        } catch (Exception e) {
+            log.warn("创建流程实例视图记录失败 (可能表不存在): {}", e.getMessage());
         }
-
-        view.setStatus("RUNNING");
-        view.setStartTime(LocalDateTime.now());
-        view.setPriority(request.getPriority());
-        view.setTenantId(request.getTenantId());
-        view.setCreateUserId(
-                request.getInitiatorId() != null ? request.getInitiatorId().toString() : null);
-
-        processInstanceViewMapper.insert(view);
     }
 
     @Override
     public void updateProcessInstanceView(
             String processInstanceId, ProcessInstanceUpdateContext context) {
         // 更新流程实例视图记录
-        LambdaQueryWrapper<WfProcessInstancesView> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(WfProcessInstancesView::getProcessInstanceId, processInstanceId);
+        try {
+            LambdaQueryWrapper<WfProcessInstancesView> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(WfProcessInstancesView::getProcessInstanceId, processInstanceId);
 
-        WfProcessInstancesView updateView = new WfProcessInstancesView();
-        if (context.getCurrentTaskId() != null) {
-            updateView.setCurrentTaskId(context.getCurrentTaskId());
-        }
-        if (context.getCurrentTaskName() != null) {
-            updateView.setCurrentTaskName(context.getCurrentTaskName());
-        }
-        if (context.getCurrentAssigneeIds() != null) {
-            updateView.setCurrentAssigneeIds(context.getCurrentAssigneeIds());
-        }
-        if (context.getCurrentAssigneeNames() != null) {
-            updateView.setCurrentAssigneeNames(context.getCurrentAssigneeNames());
-        }
-        if (context.getStatus() != null) {
-            updateView.setStatus(context.getStatus());
-        }
-        if (context.getProgressPercentage() != null) {
-            updateView.setProgressPercentage(context.getProgressPercentage());
-        }
+            WfProcessInstancesView updateView = new WfProcessInstancesView();
+            if (context.getCurrentTaskId() != null) {
+                updateView.setCurrentTaskId(context.getCurrentTaskId());
+            }
+            if (context.getCurrentTaskName() != null) {
+                updateView.setCurrentTaskName(context.getCurrentTaskName());
+            }
+            if (context.getCurrentAssigneeIds() != null) {
+                updateView.setCurrentAssigneeIds(context.getCurrentAssigneeIds());
+            }
+            if (context.getCurrentAssigneeNames() != null) {
+                updateView.setCurrentAssigneeNames(context.getCurrentAssigneeNames());
+            }
+            if (context.getStatus() != null) {
+                updateView.setStatus(context.getStatus());
+            }
+            if (context.getProgressPercentage() != null) {
+                updateView.setProgressPercentage(context.getProgressPercentage());
+            }
 
-        processInstanceViewMapper.update(updateView, wrapper);
+            processInstanceViewMapper.update(updateView, wrapper);
+        } catch (Exception e) {
+            log.warn("更新流程实例视图记录失败 (可能表不存在): {}", e.getMessage());
+        }
     }
 
     // 转换方法

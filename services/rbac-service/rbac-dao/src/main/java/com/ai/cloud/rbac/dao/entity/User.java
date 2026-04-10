@@ -55,7 +55,7 @@ public class User extends BaseEntity {
     /** 部门ID */
     private Long departmentId;
 
-    /** 角色ID（逗号分隔多个角色） */
+    /** 角色ID（逗号分隔多个角色，非数据库字段） */
     @com.baomidou.mybatisplus.annotation.TableField(exist = false)
     private String roleIds;
 }

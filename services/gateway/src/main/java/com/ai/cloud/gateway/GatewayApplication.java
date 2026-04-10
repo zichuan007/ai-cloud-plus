@@ -2,6 +2,7 @@ package com.ai.cloud.gateway;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
 /**
@@ -11,7 +12,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = {DataSourceAutoConfiguration.class})
 @EnableDiscoveryClient
 public class GatewayApplication {
 

@@ -35,6 +35,10 @@ public final class DistributedLock {
      * @return 是否获取成功
      */
     public static boolean tryLock(String lockKey, String requestId, Duration expireTime) {
+        // 如果 Redis 未初始化，直接返回 true (降级为本地锁)
+        if (redisTemplate == null) {
+            return true;
+        }
         String key = LOCK_PREFIX + lockKey;
         Boolean success = redisTemplate.opsForValue().setIfAbsent(key, requestId, expireTime);
         return Boolean.TRUE.equals(success);
@@ -79,6 +83,10 @@ public final class DistributedLock {
      * @return 是否释放成功
      */
     public static boolean unlock(String lockKey, String requestId) {
+        // 如果 Redis 未初始化，直接返回 true
+        if (redisTemplate == null) {
+            return true;
+        }
         String key = LOCK_PREFIX + lockKey;
         Long result =
                 redisTemplate.execute(

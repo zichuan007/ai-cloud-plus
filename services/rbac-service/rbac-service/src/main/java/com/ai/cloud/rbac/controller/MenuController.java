@@ -18,9 +18,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.service.IMenuService;
-import com.ai.cloud.rbac.utils.UserContextHolder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -126,7 +126,7 @@ public class MenuController extends BaseController {
     @GetMapping("/user-menus")
     public EnhancedResult<Object> getCurrentUserMenus() {
         // 从当前用户上下文获取用户ID
-        Long userId = UserContextHolder.getUserId();
+        Long userId = UserContextHolder.getCurrentUserId();
         if (userId == null) {
             return EnhancedResult.unauthorized("用户未登录");
         }

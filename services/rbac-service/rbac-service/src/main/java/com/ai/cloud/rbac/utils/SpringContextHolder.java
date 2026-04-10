@@ -13,27 +13,32 @@ public class SpringContextHolder implements ApplicationContextAware {
 
     @Override
     public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
+
         SpringContextHolder.applicationContext = applicationContext;
     }
 
     /** 获取Spring容器上下文 */
     public static ApplicationContext getApplicationContext() {
+
         return applicationContext;
     }
 
     /** 从Spring容器中获取Bean */
     @SuppressWarnings("unchecked")
     public static <T> T getBean(String name) {
+
         return (T) applicationContext.getBean(name);
     }
 
     /** 从Spring容器中获取Bean */
     public static <T> T getBean(Class<T> clazz) {
+
         return applicationContext.getBean(clazz);
     }
 
     /** 从Spring容器中获取Bean */
     public static <T> T getBean(String name, Class<T> clazz) {
+
         return applicationContext.getBean(name, clazz);
     }
 }

@@ -118,16 +118,17 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         try {
             log.info("开始审批任务: 任务ID={}, 审批人ID={}", request.getTaskId(), request.getApproverId());
 
-            // 验证任务是否存在且属于当前用户
-            Task task =
-                    taskService
-                            .createTaskQuery()
-                            .taskId(request.getTaskId())
-                            .taskAssignee(request.getApproverId().toString())
-                            .singleResult();
+            // 查询任务（不限制 Assignee，支持候选任务）
+            Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
 
             if (task == null) {
-                throw new RuntimeException("任务不存在或不属于当前用户: " + request.getTaskId());
+                throw new RuntimeException("任务不存在: " + request.getTaskId());
+            }
+
+            // 如果是候选任务，先 claim
+            if (task.getAssignee() == null) {
+                taskService.claim(request.getTaskId(), request.getApproverId().toString());
+                log.info("已认领任务: 任务ID={}, 认领人ID={}", request.getTaskId(), request.getApproverId());
             }
 
             // 准备任务变量
@@ -162,16 +163,16 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         try {
             log.info("开始拒绝任务: 任务ID={}, 拒绝人ID={}", request.getTaskId(), request.getApproverId());
 
-            // 验证任务是否存在且属于当前用户
-            Task task =
-                    taskService
-                            .createTaskQuery()
-                            .taskId(request.getTaskId())
-                            .taskAssignee(request.getApproverId().toString())
-                            .singleResult();
+            // 查询任务（不限制 Assignee，支持候选任务）
+            Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
 
             if (task == null) {
-                throw new RuntimeException("任务不存在或不属于当前用户: " + request.getTaskId());
+                throw new RuntimeException("任务不存在: " + request.getTaskId());
+            }
+
+            // 如果是候选任务，先 claim
+            if (task.getAssignee() == null) {
+                taskService.claim(request.getTaskId(), request.getApproverId().toString());
             }
 
             // 准备任务变量

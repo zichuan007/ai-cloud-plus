@@ -55,6 +55,7 @@ public class AuthController {
             JwtUtil jwtUtil,
             JwtBlacklistService jwtBlacklistService,
             IMenuService menuService) {
+
         this.userService = userService;
         this.jwtUtil = jwtUtil;
         this.jwtBlacklistService = jwtBlacklistService;
@@ -123,6 +124,7 @@ public class AuthController {
     @PostMapping("/logout")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.LOGOUT, description = "用户登出")
     public ApiResult<String> logout(HttpServletRequest request) {
+
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
@@ -144,6 +146,7 @@ public class AuthController {
     @GetMapping("/info")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
     public ApiResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
+
         if (token.startsWith("Bearer ")) {
             token = token.substring(7);
         }
@@ -193,6 +196,7 @@ public class AuthController {
     /** 获取用户权限菜单树 */
     @GetMapping("/permissions")
     public ApiResult<List<Menu>> getUserPermissions(@RequestHeader("Authorization") String token) {
+
         if (token.startsWith("Bearer ")) {
             token = token.substring(7);
         }

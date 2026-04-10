@@ -7,7 +7,13 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** 通用用户信息实体. 用于在不同服务间传递用户信息，避免循环依赖 */
+/**
+ * 通用用户信息实体 用于在不同服务间传递用户信息，避免循环依赖
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-10
+ */
 @Data
 @Builder
 @NoArgsConstructor
@@ -16,7 +22,7 @@ public class UserInfo implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /** 用户ID */
+    /** 用户 ID */
     private Long id;
 
     /** 用户名 */
@@ -31,9 +37,46 @@ public class UserInfo implements Serializable {
     /** 用户手机号 */
     private String phone;
 
-    /** 用户角色列表（逗号分隔） */
-    private String roles;
+    /** 用户头像 */
+    private String avatar;
 
-    /** 租户ID */
+    /** 性别：0-未知，1-男，2-女 */
+    private Integer gender;
+
+    /** 状态：0-禁用，1-启用 */
+    private Integer status;
+
+    /** 部门 ID */
+    private Long deptId;
+
+    /** 角色 ID 列表（逗号分隔） */
+    private String roleIds;
+
+    /** 是否是管理员 */
+    private Boolean isAdmin;
+
+    /** 租户 ID */
     private Long tenantId;
+
+    /**
+     * 检查用户是否具有指定角色
+     *
+     * @param roleCode 角色编码
+     * @return 是否具有该角色
+     */
+    public boolean hasRole(String roleCode) {
+        if (roleIds == null || roleCode == null) {
+            return false;
+        }
+        return roleIds.contains(roleCode);
+    }
+
+    /**
+     * 检查用户是否已启用
+     *
+     * @return 是否启用
+     */
+    public boolean isEnabled() {
+        return status != null && status.equals(1);
+    }
 }

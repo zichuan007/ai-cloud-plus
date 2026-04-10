@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 
 import com.ai.cloud.common.core.util.TraceIdUtil;
-import com.ai.cloud.rbac.utils.UserContextHolder;
+import com.ai.cloud.common.security.util.UserContextHolder;
 
 /**
  * RBAC 模块自动填充处理器 自动填充公共字段：创建时间、更新时间、调用链ID、逻辑删除、创建人、更新人
@@ -33,8 +33,8 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
         this.strictInsertFill(metaObject, "dataVersion", Integer.class, 0);
 
         // 填充用户信息字段
-        Long currentUserId = UserContextHolder.getUserId();
-        String currentUsername = UserContextHolder.getUsername();
+        Long currentUserId = UserContextHolder.getCurrentUserId();
+        String currentUsername = UserContextHolder.getCurrentUsername();
 
         this.strictInsertFill(metaObject, "createUserId", Long.class, currentUserId);
         this.strictInsertFill(metaObject, "createUserName", String.class, currentUsername);
@@ -47,8 +47,8 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
         this.strictUpdateFill(metaObject, "updateTime", LocalDateTime.class, LocalDateTime.now());
         this.strictUpdateFill(metaObject, "traceId", String.class, TraceIdUtil.getTraceId());
 
-        Long currentUserId = UserContextHolder.getUserId();
-        String currentUsername = UserContextHolder.getUsername();
+        Long currentUserId = UserContextHolder.getCurrentUserId();
+        String currentUsername = UserContextHolder.getCurrentUsername();
         this.strictUpdateFill(metaObject, "updateUserId", Long.class, currentUserId);
         this.strictUpdateFill(metaObject, "updateUserName", String.class, currentUsername);
     }

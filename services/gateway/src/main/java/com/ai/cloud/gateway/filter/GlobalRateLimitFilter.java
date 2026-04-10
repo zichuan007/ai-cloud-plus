@@ -5,7 +5,7 @@ import java.time.Duration;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
@@ -27,14 +27,14 @@ import reactor.core.publisher.Mono;
 @Component
 public class GlobalRateLimitFilter implements GlobalFilter, Ordered {
 
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final ReactiveRedisTemplate<String, String> reactiveRedisTemplate;
 
     private static final String RATE_LIMIT_PREFIX = "gateway:rate:";
     private static final int DEFAULT_LIMIT = 100;
     private static final int DEFAULT_PERIOD = 60;
 
-    public GlobalRateLimitFilter(RedisTemplate<String, Object> redisTemplate) {
-        this.redisTemplate = redisTemplate;
+    public GlobalRateLimitFilter(ReactiveRedisTemplate<String, String> reactiveRedisTemplate) {
+        this.reactiveRedisTemplate = reactiveRedisTemplate;
     }
 
     @Override
@@ -45,29 +45,45 @@ public class GlobalRateLimitFilter implements GlobalFilter, Ordered {
         String clientIp = getClientIp(request);
         String rateLimitKey = RATE_LIMIT_PREFIX + clientIp + ":" + path;
 
-        Long currentCount = redisTemplate.opsForValue().increment(rateLimitKey);
-        if (currentCount != null && currentCount == 1) {
-            redisTemplate.expire(rateLimitKey, Duration.ofSeconds(DEFAULT_PERIOD));
-        }
+        return reactiveRedisTemplate
+                .opsForValue()
+                .increment(rateLimitKey)
+                .flatMap(
+                        currentCount -> {
+                            if (currentCount != null && currentCount == 1) {
+                                return reactiveRedisTemplate
+                                        .expire(rateLimitKey, Duration.ofSeconds(DEFAULT_PERIOD))
+                                        .then(Mono.just(currentCount));
+                            }
+                            return Mono.just(currentCount);
+                        })
+                .flatMap(
+                        currentCount -> {
+                            if (currentCount != null && currentCount > DEFAULT_LIMIT) {
+                                log.warn(
+                                        "请求限流触发: IP={}, Path={}, Count={}",
+                                        clientIp,
+                                        path,
+                                        currentCount);
+                                exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
+                                exchange.getResponse()
+                                        .getHeaders()
+                                        .add("Content-Type", "application/json;charset=UTF-8");
 
-        if (currentCount != null && currentCount > DEFAULT_LIMIT) {
-            log.warn("请求限流触发: IP={}, Path={}, Count={}", clientIp, path, currentCount);
-            exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
-            exchange.getResponse()
-                    .getHeaders()
-                    .add("Content-Type", "application/json;charset=UTF-8");
+                                String body = "{\"code\":429,\"message\":\"请求过于频繁，请稍后再试\"}";
+                                return exchange.getResponse()
+                                        .writeWith(
+                                                Mono.just(
+                                                        exchange.getResponse()
+                                                                .bufferFactory()
+                                                                .wrap(body.getBytes())));
+                            }
 
-            String body = "{\"code\":429,\"message\":\"请求过于频繁，请稍后再试\"}";
-            return exchange.getResponse()
-                    .writeWith(
-                            Mono.just(
-                                    exchange.getResponse().bufferFactory().wrap(body.getBytes())));
-        }
+                            String traceId = IdGenerator.nextIdStr();
+                            exchange.getRequest().mutate().header("X-Trace-Id", traceId).build();
 
-        String traceId = IdGenerator.nextIdStr();
-        exchange.getRequest().mutate().header("X-Trace-Id", traceId).build();
-
-        return chain.filter(exchange);
+                            return chain.filter(exchange);
+                        });
     }
 
     @Override

@@ -20,11 +20,29 @@ import io.jsonwebtoken.security.Keys;
 public class JwtUtil {
 
     @Value(
-            "${jwt.secret:ai-cloud-plus-jwt-secret-key-must-be-at-least-64-characters-long-for-hs512-algorithm-security}")
+            "${jwt.secret:022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b}")
     private String jwtSecret;
 
-    @Value("${jwt.expiration:7200000}") // 默认2小时（毫秒）
-    private Long jwtExpiration;
+    @Value("${jwt.expire:7200}") // 默认2小时（秒）
+    private Long jwtExpirationSec;
+
+    @Value("${jwt.expiration:7200000}") // 默认2小时（毫秒，兼容旧配置）
+    private Long jwtExpirationMs;
+
+    /**
+     * 获取过期时间（毫秒） 优先使用毫秒配置，否则使用秒配置转换
+     *
+     * @return 过期时间（毫秒）
+     */
+    private long getExpirationMillis() {
+        if (jwtExpirationMs != null && jwtExpirationMs > 10000) {
+            return jwtExpirationMs;
+        }
+        if (jwtExpirationSec != null) {
+            return jwtExpirationSec * 1000;
+        }
+        return 7200000L;
+    }
 
     /**
      * 生成JWT token
@@ -35,7 +53,7 @@ public class JwtUtil {
     public String generateToken(String username) {
 
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + jwtExpiration);
+        Date expiryDate = new Date(now.getTime() + getExpirationMillis());
 
         return Jwts.builder()
                 .setSubject(username)
@@ -55,7 +73,7 @@ public class JwtUtil {
     public String generateTokenWithClaims(String username, Long userId) {
 
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + this.jwtExpiration);
+        Date expiryDate = new Date(now.getTime() + getExpirationMillis());
 
         return Jwts.builder()
                 .setSubject(username)

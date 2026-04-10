@@ -1,36 +1,87 @@
 package com.ai.cloud.common.security.util;
 
+import java.util.concurrent.Callable;
+
+import com.alibaba.ttl.TransmittableThreadLocal;
+import com.alibaba.ttl.TtlCallable;
+import com.alibaba.ttl.TtlRunnable;
+
 import com.ai.cloud.common.core.entity.UserInfo;
 
-/** 用户上下文持有者 - 支持跨线程传递用户信息 */
+/**
+ * 统一用户上下文持有者 使用 TransmittableThreadLocal (TTL) 确保在线程池和异步场景中也能正确传递用户信息
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-10
+ */
 public class UserContextHolder {
 
-    private static final ThreadLocal<UserInfo> USER_INFO_HOLDER = new ThreadLocal<>();
+    /** 使用 TransmittableThreadLocal 存储用户信息 支持异步线程池上下文传递 */
+    private static final TransmittableThreadLocal<UserInfo> USER_INFO_HOLDER =
+            new TransmittableThreadLocal<>();
 
-    /** 设置用户信息到上下文中 */
+    /**
+     * 设置用户信息到上下文中
+     *
+     * @param userInfo 用户信息
+     */
     public static void setUserInfo(UserInfo userInfo) {
         USER_INFO_HOLDER.set(userInfo);
     }
 
-    /** 获取当前用户信息 */
+    /**
+     * 获取当前用户信息
+     *
+     * @return 用户信息，如果不存在则返回 null
+     */
     public static UserInfo getUserInfo() {
         return USER_INFO_HOLDER.get();
     }
 
-    /** 获取当前用户ID */
+    /**
+     * 获取当前用户 ID
+     *
+     * @return 用户 ID，如果不存在则返回 null
+     */
     public static Long getCurrentUserId() {
         UserInfo userInfo = getUserInfo();
         return userInfo != null ? userInfo.getId() : null;
     }
 
-    /** 获取当前用户名 */
+    /**
+     * 获取当前用户名
+     *
+     * @return 用户名，如果不存在则返回 null
+     */
     public static String getCurrentUsername() {
         UserInfo userInfo = getUserInfo();
         return userInfo != null ? userInfo.getUsername() : null;
     }
 
-    /** 清除用户上下文 */
+    /** 清除用户上下文 必须在请求结束或异步任务完成后调用，防止内存泄漏 */
     public static void clear() {
         USER_INFO_HOLDER.remove();
+    }
+
+    /**
+     * 包装 Runnable 以传递用户上下文 用于异步线程池执行任务
+     *
+     * @param runnable 原始 Runnable
+     * @return 包装后的 Runnable
+     */
+    public static Runnable wrap(Runnable runnable) {
+        return TtlRunnable.get(runnable);
+    }
+
+    /**
+     * 包装 Callable 以传递用户上下文 用于异步线程池执行有返回值的任务
+     *
+     * @param callable 原始 Callable
+     * @param <T> 返回值类型
+     * @return 包装后的 Callable
+     */
+    public static <T> Callable<T> wrap(Callable<T> callable) {
+        return TtlCallable.get(callable);
     }
 }
