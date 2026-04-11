@@ -30,6 +30,11 @@
         <module>common/common-validation</module>
         <module>common/common-api</module>
         
+        <!-- 微信公众号平台模块 -->
+        <module>services/wechat-oa-service/wechat-oa-api</module>
+        <module>services/wechat-oa-service/wechat-oa-dao</module>
+        <module>services/wechat-oa-service/wechat-oa-service</module>
+        
         <!-- 服务模块 -->
         <module>services/rbac-service/rbac-api</module>
         <module>services/rbac-service/rbac-dao</module>

@@ -14,12 +14,15 @@
         <module name="rbac-api" />
         <module name="common-http" />
         <module name="common-log" />
+        <module name="wechat-oa-api" />
+        <module name="wechat-oa-service" />
         <module name="common-crypto" />
         <module name="common-api" />
         <module name="rbac-service" />
         <module name="common-validation" />
         <module name="common-id" />
         <module name="common-kafka" />
+        <module name="wechat-oa-dao" />
         <module name="workflow-dao" />
         <module name="common-config" />
         <module name="workflow-service" />

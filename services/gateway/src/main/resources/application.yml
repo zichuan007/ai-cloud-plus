@@ -29,6 +29,14 @@ spring:
           filters:
             - StripPrefix=1
 
+        # ==================== 微信公众号服务 ====================
+        - id: wechat-oa-service
+          uri: lb://wechat-oa-service
+          predicates:
+            - Path=/api/wechat-oa/**
+          filters:
+            - StripPrefix=1
+
         # ==================== 工作流服务 ====================
         - id: workflow-service
           uri: lb://workflow-service

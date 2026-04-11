@@ -3,10 +3,9 @@ package com.ai.cloud.common.core.response;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.ai.cloud.common.core.constants.Constants;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-
-import com.ai.cloud.common.core.constants.Constants;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -29,23 +28,35 @@ public class EnhancedResult<T> {
     private static final int NOT_FOUND_CODE = Constants.NOT_FOUND_CODE;
     private static final int ERROR_CODE = Constants.ERROR_CODE;
 
-    /** 响应码 */
+    /**
+     * 响应码
+     */
     private int code;
 
-    /** 响应消息 */
+    /**
+     * 响应消息
+     */
     private String message;
 
-    /** 响应数据 */
+    /**
+     * 响应数据
+     */
     private T data;
 
-    /** 时间戳 */
+    /**
+     * 时间戳
+     */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime timestamp = LocalDateTime.now();
 
-    /** 请求ID，用于追踪 */
+    /**
+     * 请求ID，用于追踪
+     */
     private String requestId;
 
-    /** 分页信息（仅列表/分页接口返回） */
+    /**
+     * 分页信息（仅列表/分页接口返回）
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private PageInfo page;
 
@@ -53,7 +64,7 @@ public class EnhancedResult<T> {
      * 成功响应.
      *
      * @param data 响应数据
-     * @param <T> 响应数据类型
+     * @param <T>  响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> success(final T data) {
@@ -65,8 +76,8 @@ public class EnhancedResult<T> {
      * 成功响应.
      *
      * @param message 响应消息
-     * @param data 响应数据
-     * @param <T> 响应数据类型
+     * @param data    响应数据
+     * @param <T>     响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> success(final String message, final T data) {
@@ -77,10 +88,10 @@ public class EnhancedResult<T> {
     /**
      * 成功响应.
      *
-     * @param message 响应消息
-     * @param data 响应数据
+     * @param message   响应消息
+     * @param data      响应数据
      * @param requestId 请求ID
-     * @param <T> 响应数据类型
+     * @param <T>       响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> success(
@@ -95,7 +106,7 @@ public class EnhancedResult<T> {
      *
      * @param data 响应数据
      * @param page 分页信息
-     * @param <T> 响应数据类型
+     * @param <T>  响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> success(final T data, final PageInfo page) {
@@ -106,11 +117,11 @@ public class EnhancedResult<T> {
     /**
      * 成功响应（带分页，从 IPage 参数构建）.
      *
-     * @param data 数据列表
-     * @param total 总记录数
-     * @param size 每页大小
+     * @param data    数据列表
+     * @param total   总记录数
+     * @param size    每页大小
      * @param current 当前页码
-     * @param <T> 响应数据类型
+     * @param <T>     响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<List<T>> successPage(
@@ -130,7 +141,7 @@ public class EnhancedResult<T> {
      * 错误响应.
      *
      * @param message 响应消息
-     * @param <T> 响应数据类型
+     * @param <T>     响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> error(final String message) {
@@ -141,9 +152,9 @@ public class EnhancedResult<T> {
     /**
      * 错误响应.
      *
-     * @param code 响应码
+     * @param code    响应码
      * @param message 响应消息
-     * @param <T> 响应数据类型
+     * @param <T>     响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> error(final int code, final String message) {
@@ -154,10 +165,10 @@ public class EnhancedResult<T> {
     /**
      * 错误响应.
      *
-     * @param code 响应码
-     * @param message 响应消息
+     * @param code      响应码
+     * @param message   响应消息
      * @param requestId 请求ID
-     * @param <T> 响应数据类型
+     * @param <T>       响应数据类型
      * @return 响应结果
      */
     public static <T> EnhancedResult<T> error(
@@ -166,67 +177,93 @@ public class EnhancedResult<T> {
         return new EnhancedResult<>(code, message, null, LocalDateTime.now(), requestId, null);
     }
 
-    /** 特定错误类型-错误请求 */
+    /**
+     * 特定错误类型-错误请求
+     */
     public static <T> EnhancedResult<T> badRequest(final String message) {
 
         return new EnhancedResult<>(
                 BAD_REQUEST_CODE, message, null, LocalDateTime.now(), null, null);
     }
 
-    /** 特定错误类型-未授权 */
+    /**
+     * 特定错误类型-未授权
+     */
     public static <T> EnhancedResult<T> unauthorized(final String message) {
 
         return new EnhancedResult<>(
                 UNAUTHORIZED_CODE, message, null, LocalDateTime.now(), null, null);
     }
 
-    /** 特定错误类型-禁止访问 */
+    /**
+     * 特定错误类型-禁止访问
+     */
     public static <T> EnhancedResult<T> forbidden(final String message) {
 
         return new EnhancedResult<>(FORBIDDEN_CODE, message, null, LocalDateTime.now(), null, null);
     }
 
-    /** 特定错误类型-未找到 */
+    /**
+     * 特定错误类型-未找到
+     */
     public static <T> EnhancedResult<T> notFound(final String message) {
 
         return new EnhancedResult<>(NOT_FOUND_CODE, message, null, LocalDateTime.now(), null, null);
     }
 
-    /** 判断响应是否成功 */
+    /**
+     * 判断响应是否成功
+     */
     public boolean isSuccess() {
 
         return code >= Constants.SUCCESS_CODE && code < Constants.REDIRECT_CODE;
     }
 
-    /** 通用响应构建方法 */
+    /**
+     * 通用响应构建方法
+     */
     public static <T> EnhancedResult<T> of(final int code, final String message, final T data) {
 
         return new EnhancedResult<>(code, message, data, LocalDateTime.now(), null, null);
     }
 
-    /** 通用响应构建方法（带请求ID） */
+    /**
+     * 通用响应构建方法（带请求ID）
+     */
     public static <T> EnhancedResult<T> of(
             final int code, final String message, final T data, final String requestId) {
 
         return new EnhancedResult<>(code, message, data, LocalDateTime.now(), requestId, null);
     }
 
-    /** 分页信息内部类. */
+    /**
+     * 分页信息内部类.
+     */
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     public static class PageInfo {
 
-        /** 总记录数 */
+        /**
+         * 总记录数
+         */
         private long total;
 
-        /** 每页大小 */
+        /**
+         * 每页大小
+         */
         private int size;
 
-        /** 当前页码 */
+        /**
+         * 当前页码
+         */
         private int current;
 
-        /** 总页数 */
+        /**
+         * 总页数
+         */
         private long pages;
+
     }
+
 }

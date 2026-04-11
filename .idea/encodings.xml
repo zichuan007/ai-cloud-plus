@@ -37,6 +37,12 @@
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-dao/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-service/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-api/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-api/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-dao/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-dao/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-service/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/workflow-service/workflow-api/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/workflow-service/workflow-api/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/workflow-service/workflow-dao/src/main/java" charset="UTF-8" />

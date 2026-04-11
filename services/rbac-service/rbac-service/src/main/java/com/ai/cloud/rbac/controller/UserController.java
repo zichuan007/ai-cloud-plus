@@ -22,9 +22,8 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import com.ai.cloud.common.api.result.ApiResult;
-import com.ai.cloud.common.api.result.PageResult;
 import com.ai.cloud.common.cache.RedisUtil;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.id.snowflake.IdGenerator;
 import com.ai.cloud.common.limit.annotation.Idempotent;
 import com.ai.cloud.common.limit.annotation.RateLimit;
@@ -52,10 +51,10 @@ public class UserController {
     private static final String USER_NO_PREFIX = "EMP";
     private static final DateTimeFormatter USER_NO_DATE_FMT = DateTimeFormatter.ofPattern("yyyyMM");
 
-    /** 分页查询用户列表 (使用 ApiResult + PageResult) */
+    /** 分页查询用户列表 */
     @GetMapping("/page")
     @RateLimit(key = "user:page", limit = 100, period = 60)
-    public ApiResult<PageResult<UserDto>> getUserList(
+    public EnhancedResult<List<UserDto>> getUserList(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(required = false) String username,
@@ -76,26 +75,23 @@ public class UserController {
         List<UserDto> userDtoList =
                 userPage.getRecords().stream().map(this::convertToDto).collect(Collectors.toList());
 
-        PageResult<UserDto> result =
-                PageResult.of(
-                        userDtoList,
-                        userPage.getTotal(),
-                        userPage.getCurrent(),
-                        userPage.getSize());
-
-        return ApiResult.success(result);
+        return EnhancedResult.successPage(
+                userDtoList,
+                userPage.getTotal(),
+                (int) userPage.getSize(),
+                (int) userPage.getCurrent());
     }
 
     /** 查询用户详情 */
     @GetMapping("/{id}")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.QUERY, description = "查询用户详情")
-    public ApiResult<UserDto> getUserById(@PathVariable Long id) {
+    public EnhancedResult<UserDto> getUserById(@PathVariable Long id) {
         User user = userService.getById(id);
         if (user == null) {
-            return ApiResult.error(404, "用户不存在");
+            return EnhancedResult.notFound("用户不存在");
         }
         UserDto userDto = convertToDto(user);
-        return ApiResult.success(userDto);
+        return EnhancedResult.success(userDto);
     }
 
     /** 新增用户 (幂等性保护 + 操作日志) */
@@ -106,13 +102,13 @@ public class UserController {
             type = OperationLog.OperationType.CREATE,
             description = "新增用户",
             recordParams = true)
-    public ApiResult<String> addUser(@Valid @RequestBody User user) {
+    public EnhancedResult<String> addUser(@Valid @RequestBody User user) {
         if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
             user.setUserNo(generateUserNoWithSnowflake());
         }
 
         boolean result = userService.save(user);
-        return result ? ApiResult.success("新增用户成功") : ApiResult.error("新增用户失败");
+        return result ? EnhancedResult.success("新增用户成功") : EnhancedResult.error("新增用户失败");
     }
 
     /** 修改用户 (操作日志) */
@@ -122,69 +118,69 @@ public class UserController {
             type = OperationLog.OperationType.UPDATE,
             description = "修改用户",
             recordParams = true)
-    public ApiResult<String> updateUser(@PathVariable Long id, @RequestBody User user) {
+    public EnhancedResult<String> updateUser(@PathVariable Long id, @RequestBody User user) {
         user.setId(id);
         boolean result = userService.updateById(user);
-        return result ? ApiResult.success("修改用户成功") : ApiResult.error("修改用户失败");
+        return result ? EnhancedResult.success("修改用户成功") : EnhancedResult.error("修改用户失败");
     }
 
     /** 删除用户 (操作日志 + Redis 缓存清理) */
     @DeleteMapping("/{id}")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "删除用户")
-    public ApiResult<String> deleteUser(@PathVariable Long id) {
+    public EnhancedResult<String> deleteUser(@PathVariable Long id) {
         boolean result = userService.removeById(id);
         if (result) {
             RedisUtil.delete("user:info:" + id);
-            return ApiResult.success("删除用户成功");
+            return EnhancedResult.success("删除用户成功");
         }
-        return ApiResult.error("删除用户失败");
+        return EnhancedResult.error("删除用户失败");
     }
 
     /** 批量删除用户 */
     @PostMapping("/batch-delete")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "批量删除用户")
-    public ApiResult<String> batchDeleteUsers(@RequestBody List<Long> ids) {
+    public EnhancedResult<String> batchDeleteUsers(@RequestBody List<Long> ids) {
         boolean result = userService.removeBatchByIds(ids);
         if (result) {
             for (Long id : ids) {
                 RedisUtil.delete("user:info:" + id);
             }
-            return ApiResult.success("批量删除用户成功");
+            return EnhancedResult.success("批量删除用户成功");
         }
-        return ApiResult.error("批量删除用户失败");
+        return EnhancedResult.error("批量删除用户失败");
     }
 
     /** 重置用户密码 (限流保护) */
     @PutMapping("/{id}/password")
     @RateLimit(key = "user:resetPwd", limit = 10, period = 60)
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.UPDATE, description = "重置用户密码")
-    public ApiResult<String> resetUserPassword(
+    public EnhancedResult<String> resetUserPassword(
             @PathVariable Long id, @RequestBody Map<String, String> passwordData) {
 
         User user = userService.getById(id);
         if (user == null) {
-            return ApiResult.error(404, "用户不存在");
+            return EnhancedResult.notFound("用户不存在");
         }
 
         String newPassword = passwordData.get("password");
         if (newPassword == null || newPassword.isEmpty()) {
-            return ApiResult.error("新密码不能为空");
+            return EnhancedResult.error("新密码不能为空");
         }
 
         user.setPassword(userService.encodePassword(newPassword));
         boolean result = userService.updateById(user);
-        return result ? ApiResult.success("重置密码成功") : ApiResult.error("重置密码失败");
+        return result ? EnhancedResult.success("重置密码成功") : EnhancedResult.error("重置密码失败");
     }
 
     /** 分配用户角色 */
     @PutMapping("/{id}/roles")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.UPDATE, description = "分配用户角色")
-    public ApiResult<String> assignUserRoles(
+    public EnhancedResult<String> assignUserRoles(
             @PathVariable Long id, @RequestBody Map<String, List<Long>> roleData) {
 
         User user = userService.getById(id);
         if (user == null) {
-            return ApiResult.error(404, "用户不存在");
+            return EnhancedResult.notFound("用户不存在");
         }
 
         List<Long> roleIds = roleData.get("roleIds");
@@ -193,7 +189,7 @@ public class UserController {
                         ? roleIds.stream().map(String::valueOf).collect(Collectors.joining(","))
                         : null);
         boolean result = userService.updateById(user);
-        return result ? ApiResult.success("分配角色成功") : ApiResult.error("分配角色失败");
+        return result ? EnhancedResult.success("分配角色成功") : EnhancedResult.error("分配角色失败");
     }
 
     /** 使用雪花算法生成用户工号 */

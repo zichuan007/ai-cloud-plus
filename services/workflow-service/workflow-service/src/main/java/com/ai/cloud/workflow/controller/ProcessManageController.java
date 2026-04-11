@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.ai.cloud.common.api.result.ApiResult;
 import com.ai.cloud.common.cache.RedisUtil;
+import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.limit.annotation.Idempotent;
 import com.ai.cloud.common.limit.annotation.RateLimit;
 import com.ai.cloud.common.log.annotation.OperationLog;
@@ -62,7 +62,7 @@ public class ProcessManageController {
             type = OperationLog.OperationType.IMPORT,
             description = "导入BPMN文件",
             recordParams = true)
-    public ApiResult<String> importBpmnFile(
+    public EnhancedResult<String> importBpmnFile(
             @RequestParam("file") MultipartFile file,
             @ModelAttribute @Valid ImportProcessDefinitionRequest request) {
         try {
@@ -73,10 +73,10 @@ public class ProcessManageController {
             String cacheKey = PROCESS_DEF_CACHE_PREFIX + processDefinitionId;
             RedisUtil.set(cacheKey, request.getProcessDefinitionName(), CACHE_DURATION);
 
-            return ApiResult.success(processDefinitionId);
+            return EnhancedResult.success(processDefinitionId);
         } catch (Exception e) {
             log.error("导入BPMN文件失败", e);
-            return ApiResult.error("导入BPMN文件失败: " + e.getMessage());
+            return EnhancedResult.error("导入BPMN文件失败: " + e.getMessage());
         }
     }
 
@@ -87,12 +87,12 @@ public class ProcessManageController {
             module = "流程管理",
             type = OperationLog.OperationType.QUERY,
             description = "查询流程定义列表")
-    public ApiResult<List<Map<String, Object>>> listProcessDefinitions() {
+    public EnhancedResult<List<Map<String, Object>>> listProcessDefinitions() {
         String cacheKey = "workflow:def:list";
         List<Map<String, Object>> cachedList = RedisUtil.get(cacheKey, List.class);
 
         if (cachedList != null) {
-            return ApiResult.success(cachedList);
+            return EnhancedResult.success(cachedList);
         }
 
         List<Map<String, Object>> definitions =
@@ -131,7 +131,7 @@ public class ProcessManageController {
                         .collect(java.util.stream.Collectors.toList());
 
         RedisUtil.set(cacheKey, definitions, CACHE_DURATION);
-        return ApiResult.success(definitions);
+        return EnhancedResult.success(definitions);
     }
 
     /** 查询流程定义详情 (Redis 缓存) */
@@ -140,17 +140,17 @@ public class ProcessManageController {
             module = "流程管理",
             type = OperationLog.OperationType.QUERY,
             description = "查询流程定义详情")
-    public ApiResult<Object> getProcessDefinition(@PathVariable String key) {
+    public EnhancedResult<Object> getProcessDefinition(@PathVariable String key) {
         String cacheKey = PROCESS_DEF_CACHE_PREFIX + key;
         Object cached = RedisUtil.get(cacheKey);
 
         if (cached != null) {
-            return ApiResult.success(cached);
+            return EnhancedResult.success(cached);
         }
 
         Object definition = workflowQueryService.getProcessDefinition(key, 1L);
         RedisUtil.set(cacheKey, definition, CACHE_DURATION);
-        return ApiResult.success(definition);
+        return EnhancedResult.success(definition);
     }
 
     /** 获取流程图 */
@@ -172,39 +172,39 @@ public class ProcessManageController {
     /** 更新流程定义状态 (操作日志) */
     @PutMapping("/{id}/status")
     @OperationLog(module = "流程管理", type = OperationLog.OperationType.UPDATE, description = "更新流程状态")
-    public ApiResult<String> updateProcessDefinitionStatus(
+    public EnhancedResult<String> updateProcessDefinitionStatus(
             @PathVariable String id, @RequestBody Map<String, String> statusData) {
         try {
             String action = statusData.get("action");
             if ("activate".equals(action)) {
                 workflowProcessService.activateProcessDefinition(id);
                 RedisUtil.delete(PROCESS_DEF_CACHE_PREFIX + id);
-                return ApiResult.success("流程已激活");
+                return EnhancedResult.success("流程已激活");
             } else if ("suspend".equals(action)) {
                 workflowProcessService.suspendProcessDefinition(id);
                 RedisUtil.delete(PROCESS_DEF_CACHE_PREFIX + id);
-                return ApiResult.success("流程已挂起");
+                return EnhancedResult.success("流程已挂起");
             } else {
-                return ApiResult.error("无效的操作类型");
+                return EnhancedResult.error("无效的操作类型");
             }
         } catch (Exception e) {
             log.error("更新流程状态失败", e);
-            return ApiResult.error("更新流程状态失败: " + e.getMessage());
+            return EnhancedResult.error("更新流程状态失败: " + e.getMessage());
         }
     }
 
     /** 删除流程定义 (操作日志 + 缓存清理) */
     @DeleteMapping("/{id}")
     @OperationLog(module = "流程管理", type = OperationLog.OperationType.DELETE, description = "删除流程定义")
-    public ApiResult<String> deleteProcessDefinition(@PathVariable String id) {
+    public EnhancedResult<String> deleteProcessDefinition(@PathVariable String id) {
         try {
             workflowProcessService.deleteProcessDefinition(id);
             RedisUtil.delete(PROCESS_DEF_CACHE_PREFIX + id);
             RedisUtil.delete("workflow:def:list");
-            return ApiResult.success("删除流程定义成功");
+            return EnhancedResult.success("删除流程定义成功");
         } catch (Exception e) {
             log.error("删除流程定义失败", e);
-            return ApiResult.error("删除流程定义失败: " + e.getMessage());
+            return EnhancedResult.error("删除流程定义失败: " + e.getMessage());
         }
     }
 }
