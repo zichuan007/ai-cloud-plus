@@ -53,8 +53,12 @@ public class CustomTaskAssignmentHandlerImpl implements CustomTaskAssignmentHand
 
             if (candidateApprovers.isEmpty()) {
                 log.warn("未找到候选审批人: 流程实例={}, 任务定义={}", processInstanceId, taskDefinitionKey);
-                // 如果没有找到审批人，可以设置默认审批人
-                return;
+                // 兜底逻辑：如果找不到审批人，默认分配给 admin (userId=1) 以避免任务被自动跳过
+                UserInfoDTO defaultUser = new UserInfoDTO();
+                defaultUser.setId(1L);
+                defaultUser.setUsername("admin");
+                candidateApprovers.add(defaultUser);
+                log.info("使用默认审批人 admin");
             }
 
             // 根据分配策略分配任务

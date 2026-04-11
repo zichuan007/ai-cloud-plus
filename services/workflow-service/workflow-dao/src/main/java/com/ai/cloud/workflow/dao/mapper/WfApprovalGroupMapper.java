@@ -2,6 +2,7 @@ package com.ai.cloud.workflow.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
@@ -18,5 +19,6 @@ import com.ai.cloud.workflow.dao.entity.WfApprovalGroup;
 public interface WfApprovalGroupMapper extends BaseMapper<WfApprovalGroup> {
 
     /** 根据审批组编码查询 */
+    @Select("SELECT * FROM wf_approval_groups WHERE group_code = #{groupCode} AND delete_flag = 0")
     WfApprovalGroup selectByGroupCode(@Param("groupCode") String groupCode);
 }

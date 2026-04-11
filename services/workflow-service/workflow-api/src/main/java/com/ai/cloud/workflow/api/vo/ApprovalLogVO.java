@@ -24,6 +24,8 @@ public class ApprovalLogVO {
 
     private String nodeName;
 
+    private Long approverId;
+
     private String approverName;
 
     private String approvalAction; // APPROVE, REJECT, REDIRECT, DELEGATE

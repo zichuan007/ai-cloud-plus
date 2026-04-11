@@ -1,122 +1,126 @@
 <template>
-  <div class="wechat-oa-accounts">
-    <!-- 搜索栏 -->
-    <el-card class="search-card">
-      <el-form :model="queryParams" inline>
-        <el-form-item label="公众号名称">
+  <div class="app-container">
+    <!-- 搜索区域 (JeecgBoot Style) -->
+    <el-card shadow="hover" class="search-card">
+      <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
+        <el-form-item label="公众号名称" prop="name">
           <el-input
             v-model="queryParams.name"
             placeholder="请输入公众号名称"
             clearable
+            style="width: 240px"
             @keyup.enter="handleQuery"
           />
         </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="queryParams.status" placeholder="请选择状态" clearable>
-            <el-option label="正常" :value="1" />
-            <el-option label="禁用" :value="0" />
-            <el-option label="授权过期" :value="2" />
+        <el-form-item label="状态" prop="status">
+          <el-select
+            v-model="queryParams.status"
+            placeholder="公众号状态"
+            clearable
+            style="width: 240px"
+          >
+            <el-option
+              v-for="dict in statusOptions"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">查询</el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
+          <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <!-- 表格 -->
-    <el-card class="table-card">
+    <!-- 表格区域 (JeecgBoot Style) -->
+    <el-card shadow="hover" class="table-card">
       <template #header>
         <div class="card-header">
-          <span>公众号列表</span>
-          <el-button type="primary" @click="handleAdd">新增公众号</el-button>
+          <span class="header-title">公众号列表</span>
+          <div class="header-btns">
+            <el-button
+              type="primary"
+              plain
+              :icon="Plus"
+              @click="handleAdd"
+              v-permission="['wechat:account:add']"
+            >新增</el-button>
+            <el-button
+              type="success"
+              plain
+              :icon="Refresh"
+              @click="handleQuery"
+            >刷新</el-button>
+          </div>
         </div>
       </template>
 
-      <el-table :data="tableData" v-loading="loading" border stripe>
-        <el-table-column prop="appId" label="AppID" width="180" />
-        <el-table-column prop="name" label="公众号名称" min-width="150" />
-        <el-table-column prop="accountType" label="类型" width="100">
-          <template #default="{ row }">
-            {{ row.accountType === 1 ? '订阅号' : '服务号' }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)">
-              {{ statusText(row.status) }}
+      <el-table v-loading="loading" :data="tableData" border stripe>
+        <el-table-column label="AppID" align="center" prop="appId" min-width="150" show-overflow-tooltip />
+        <el-table-column label="公众号名称" align="center" prop="name" min-width="150" show-overflow-tooltip />
+        <el-table-column label="类型" align="center" prop="accountType" width="100">
+          <template #default="scope">
+            <el-tag :type="scope.row.accountType === 1 ? 'success' : 'warning'">
+              {{ scope.row.accountType === 1 ? '订阅号' : '服务号' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="remainingQuota" label="剩余群发次数" width="120" />
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="primary" @click="handleRefreshToken(row)">刷新Token</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+        <el-table-column label="状态" align="center" prop="status" width="100">
+          <template #default="scope">
+            <el-tag :type="statusTagType(scope.row.status)">
+              {{ statusText(scope.row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="剩余群发" align="center" prop="remainingQuota" width="100" />
+        <el-table-column label="创建时间" align="center" prop="createTime" width="160" />
+        <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="220">
+          <template #default="scope">
+            <el-button link type="primary" :icon="Edit" @click="handleUpdate(scope.row)" v-permission="['wechat:account:edit']">编辑</el-button>
+            <el-button link type="primary" :icon="RefreshRight" @click="handleRefreshToken(scope.row)" v-permission="['wechat:account:refresh']">刷新 Token</el-button>
+            <el-button link type="danger" :icon="Delete" @click="handleDelete(scope.row)" v-permission="['wechat:account:remove']">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <el-pagination
-        v-model:current-page="queryParams.current"
-        v-model:page-size="queryParams.size"
+      <pagination
+        v-show="total > 0"
         :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="fetchData"
-        @current-change="fetchData"
+        v-model:page="queryParams.current"
+        v-model:limit="queryParams.size"
+        @pagination="getList"
       />
     </el-card>
 
-    <!-- 新增/编辑对话框 -->
-    <el-dialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="600px"
-      @close="handleDialogClose"
-    >
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-      >
+    <!-- 添加或修改公众号对话框 -->
+    <el-dialog :title="title" v-model="open" width="600px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="AppID" prop="appId">
-          <el-input v-model="formData.appId" placeholder="请输入微信 AppID" />
+          <el-input v-model="form.appId" placeholder="请输入 AppID" />
         </el-form-item>
-        <el-form-item label="AppSecret" prop="appSecret">
-          <el-input
-            v-model="formData.appSecret"
-            placeholder="请输入微信 AppSecret"
-            show-password
-          />
+        <el-form-item label="AppSecret" prop="appSecret" v-if="!form.id">
+          <el-input v-model="form.appSecret" placeholder="请输入 AppSecret" show-password />
         </el-form-item>
         <el-form-item label="公众号名称" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入公众号名称" />
+          <el-input v-model="form.name" placeholder="请输入公众号名称" />
         </el-form-item>
         <el-form-item label="账号类型" prop="accountType">
-          <el-radio-group v-model="formData.accountType">
+          <el-radio-group v-model="form.accountType">
             <el-radio :label="1">订阅号</el-radio>
             <el-radio :label="2">服务号</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input
-            v-model="formData.remark"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入备注"
-          />
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
-          确定
-        </el-button>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -124,190 +128,189 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
-import {
-  getAccountList,
-  createAccount,
-  updateAccount,
-  deleteAccount,
-  refreshToken,
-} from '@/api/wechat-oa';
+import { ElMessage, ElMessageBox, FormInstance } from 'element-plus';
+import { Search, Refresh, Plus, Edit, Delete, RefreshRight } from '@element-plus/icons-vue';
+import { getAccountList, createAccount, updateAccount, deleteAccount, refreshToken } from '@/api/wechat-oa';
 
-// 查询参数
+// 状态字典
+const statusOptions = [
+  { label: '正常', value: 1 },
+  { label: '禁用', value: 0 },
+  { label: '授权过期', value: 2 }
+];
+
+const queryRef = ref<FormInstance>();
+const formRef = ref<FormInstance>();
+const loading = ref(false);
+const open = ref(false);
+const title = ref('');
+const tableData = ref<any[]>([]);
+const total = ref(0);
+
 const queryParams = reactive({
   current: 1,
   size: 10,
   name: '',
-  status: undefined as number | undefined,
+  status: undefined as number | undefined
 });
 
-// 表格数据
-const tableData = ref<any[]>([]);
-const total = ref(0);
-const loading = ref(false);
-
-// 对话框
-const dialogVisible = ref(false);
-const dialogTitle = ref('');
-const submitLoading = ref(false);
-const formRef = ref<FormInstance>();
-const formData = reactive({
-  id: undefined as number | undefined,
+const form = reactive<any>({
+  id: undefined,
   appId: '',
   appSecret: '',
   name: '',
   accountType: 1,
-  remark: '',
+  remark: ''
 });
 
-const formRules: FormRules = {
-  appId: [{ required: true, message: '请输入 AppID', trigger: 'blur' }],
-  appSecret: [{ required: true, message: '请输入 AppSecret', trigger: 'blur' }],
-  name: [{ required: true, message: '请输入公众号名称', trigger: 'blur' }],
-  accountType: [{ required: true, message: '请选择账号类型', trigger: 'change' }],
+const rules = {
+  appId: [{ required: true, message: 'AppID 不能为空', trigger: 'blur' }],
+  name: [{ required: true, message: '公众号名称不能为空', trigger: 'blur' }],
+  accountType: [{ required: true, message: '账号类型不能为空', trigger: 'change' }]
 };
 
-// 获取数据
-const fetchData = async () => {
+/** 查询公众号列表 */
+function getList() {
   loading.value = true;
-  try {
-    const res = await getAccountList(queryParams);
+  getAccountList(queryParams).then((res: any) => {
     tableData.value = res.records || [];
     total.value = res.total || 0;
-  } catch (error) {
-    ElMessage.error('获取数据失败');
-  } finally {
     loading.value = false;
-  }
-};
+  }).catch(() => {
+    loading.value = false;
+  });
+}
 
-// 查询
-const handleQuery = () => {
+/** 搜索按钮操作 */
+function handleQuery() {
   queryParams.current = 1;
-  fetchData();
-};
+  getList();
+}
 
-// 重置
-const handleReset = () => {
-  queryParams.name = '';
-  queryParams.status = undefined;
+/** 重置按钮操作 */
+function resetQuery() {
+  queryRef.value?.resetFields();
   handleQuery();
-};
+}
 
-// 新增
-const handleAdd = () => {
-  dialogTitle.value = '新增公众号';
-  dialogVisible.value = true;
-};
+/** 新增按钮操作 */
+function handleAdd() {
+  reset();
+  open.value = true;
+  title.value = '添加公众号';
+}
 
-// 编辑
-const handleEdit = (row: any) => {
-  dialogTitle.value = '编辑公众号';
-  formData.id = row.id;
-  formData.appId = row.appId;
-  formData.name = row.name;
-  formData.accountType = row.accountType;
-  formData.remark = row.remark;
-  dialogVisible.value = true;
-};
+/** 修改按钮操作 */
+function handleUpdate(row: any) {
+  reset();
+  const id = row.id;
+  // 实际项目中应调用详情接口
+  form.id = id;
+  form.appId = row.appId;
+  form.name = row.name;
+  form.accountType = row.accountType;
+  form.remark = row.remark;
+  open.value = true;
+  title.value = '修改公众号';
+}
 
-// 删除
-const handleDelete = async (row: any) => {
-  try {
-    await ElMessageBox.confirm('确认删除该公众号？', '提示', {
-      type: 'warning',
-    });
-    await deleteAccount(row.id);
-    ElMessage.success('删除成功');
-    fetchData();
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败');
-    }
-  }
-};
-
-// 刷新 Token
-const handleRefreshToken = async (row: any) => {
-  try {
-    await refreshToken(row.id);
-    ElMessage.success('刷新 Token 成功');
-    fetchData();
-  } catch (error) {
-    ElMessage.error('刷新 Token 失败');
-  }
-};
-
-// 提交
-const handleSubmit = async () => {
-  if (!formRef.value) return;
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return;
-    submitLoading.value = true;
-    try {
-      if (formData.id) {
-        await updateAccount(formData.id, formData);
-        ElMessage.success('修改成功');
+/** 提交按钮 */
+function submitForm() {
+  formRef.value?.validate((valid: boolean) => {
+    if (valid) {
+      if (form.id != undefined) {
+        updateAccount(form.id, form).then(() => {
+          ElMessage.success('修改成功');
+          open.value = false;
+          getList();
+        });
       } else {
-        await createAccount(formData);
-        ElMessage.success('新增成功');
+        createAccount(form).then(() => {
+          ElMessage.success('新增成功');
+          open.value = false;
+          getList();
+        });
       }
-      dialogVisible.value = false;
-      fetchData();
-    } catch (error) {
-      ElMessage.error('操作失败');
-    } finally {
-      submitLoading.value = false;
     }
   });
-};
+}
 
-// 对话框关闭
-const handleDialogClose = () => {
+/** 刷新 Token */
+function handleRefreshToken(row: any) {
+  ElMessageBox.confirm('确认要刷新该公众号的 Token 吗？', '警告', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    refreshToken(row.id).then(() => {
+      ElMessage.success('刷新成功');
+      getList();
+    });
+  }).catch(() => {});
+}
+
+/** 删除按钮操作 */
+function handleDelete(row: any) {
+  ElMessageBox.confirm('是否确认删除公众号编号为"' + row.id + '"的数据项？', '警告', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    deleteAccount(row.id).then(() => {
+      ElMessage.success('删除成功');
+      getList();
+    });
+  }).catch(() => {});
+}
+
+/** 表单重置 */
+function reset() {
+  form.id = undefined;
+  form.appId = '';
+  form.appSecret = '';
+  form.name = '';
+  form.accountType = 1;
+  form.remark = '';
   formRef.value?.resetFields();
-  formData.id = undefined;
-  formData.appId = '';
-  formData.appSecret = '';
-  formData.name = '';
-  formData.accountType = 1;
-  formData.remark = '';
-};
+}
 
-// 状态标签类型
-const statusTagType = (status: number) => {
-  const map: Record<number, string> = { 0: 'danger', 1: 'success', 2: 'warning' };
+/** 取消按钮 */
+function cancel() {
+  open.value = false;
+  reset();
+}
+
+function statusTagType(status: number): "success" | "warning" | "info" | "danger" {
+  const map: Record<number, "success" | "warning" | "info" | "danger"> = { 0: 'danger', 1: 'success', 2: 'warning' };
   return map[status] || 'info';
-};
+}
 
-// 状态文本
-const statusText = (status: number) => {
+function statusText(status: number) {
   const map: Record<number, string> = { 0: '禁用', 1: '正常', 2: '授权过期' };
   return map[status] || '未知';
-};
+}
 
 onMounted(() => {
-  fetchData();
+  getList();
 });
 </script>
 
-<style scoped lang="scss">
-.wechat-oa-accounts {
-  .search-card {
-    margin-bottom: 16px;
-  }
-
-  .table-card {
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-  }
-
-  .el-pagination {
-    margin-top: 16px;
-    justify-content: flex-end;
-  }
+<style scoped>
+.app-container {
+  padding: 20px;
+  background-color: #f5f7fa;
+  min-height: calc(100vh - 84px);
+}
+.search-card {
+  margin-bottom: 20px;
+}
+.table-card .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-btns {
+  display: flex;
+  gap: 10px;
 }
 </style>

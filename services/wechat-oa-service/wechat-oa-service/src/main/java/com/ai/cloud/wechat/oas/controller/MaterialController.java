@@ -1,0 +1,148 @@
+package com.ai.cloud.wechat.oas.controller;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
+import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.wechat.oas.api.dto.MaterialDto;
+import com.ai.cloud.wechat.oas.dao.entity.Material;
+import com.ai.cloud.wechat.oas.service.IMaterialService;
+
+import lombok.RequiredArgsConstructor;
+
+/**
+ * 素材控制器
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-11
+ */
+@RestController
+@RequestMapping("/wechat-oa/materials")
+@RequiredArgsConstructor
+public class MaterialController {
+
+    private final IMaterialService materialService;
+
+    /** 分页查询素材列表 */
+    @GetMapping("/page")
+    public EnhancedResult<List<MaterialDto>> getMaterialList(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam Long accountId,
+            @RequestParam(required = false) Integer type,
+            @RequestParam(required = false) String name) {
+
+        Page<Material> pageObj = new Page<>(page, pageSize);
+
+        QueryWrapper<Material> wrapper = new QueryWrapper<>();
+        wrapper.eq("account_id", accountId);
+        if (type != null) {
+            wrapper.eq("type", type);
+        }
+        if (name != null && !name.isEmpty()) {
+            wrapper.like("name", name);
+        }
+        wrapper.orderByDesc("create_time");
+
+        IPage<Material> materialPage = materialService.page(pageObj, wrapper);
+
+        List<MaterialDto> dtoList =
+                materialPage.getRecords().stream()
+                        .map(this::convertToDto)
+                        .collect(Collectors.toList());
+
+        return EnhancedResult.successPage(
+                dtoList,
+                materialPage.getTotal(),
+                (int) materialPage.getSize(),
+                (int) materialPage.getCurrent());
+    }
+
+    /** 查询素材详情 */
+    @GetMapping("/{id}")
+    @OperationLog(module = "素材管理", type = OperationLog.OperationType.QUERY, description = "查询素材详情")
+    public EnhancedResult<MaterialDto> getMaterialById(@PathVariable Long id) {
+        Material material = materialService.getById(id);
+        if (material == null) {
+            return EnhancedResult.notFound("素材不存在");
+        }
+        return EnhancedResult.success(convertToDto(material));
+    }
+
+    /** 上传素材 */
+    @PostMapping("/upload")
+    @OperationLog(module = "素材管理", type = OperationLog.OperationType.CREATE, description = "上传素材")
+    public EnhancedResult<String> uploadMaterial(
+            @RequestParam Long accountId,
+            @RequestParam Integer type,
+            @RequestParam String name,
+            @RequestParam(required = false) String category,
+            @RequestParam("file") MultipartFile file) {
+
+        // TODO: 实现文件上传逻辑（本地存储或 OSS）
+        Material material = new Material();
+        material.setAccountId(accountId);
+        material.setType(type);
+        material.setName(name);
+        material.setCategory(category);
+        material.setFileSize(file.getSize());
+        material.setContentType(file.getContentType());
+        material.setIsPermanent(0);
+
+        boolean result = materialService.save(material);
+        return result ? EnhancedResult.success("上传成功") : EnhancedResult.error("上传失败");
+    }
+
+    /** 上传到微信 */
+    @PostMapping("/{id}/upload-to-wechat")
+    @OperationLog(module = "素材管理", type = OperationLog.OperationType.UPDATE, description = "上传到微信")
+    public EnhancedResult<String> uploadToWechat(@PathVariable Long id) {
+        boolean result = materialService.uploadToWechat(id);
+        return result ? EnhancedResult.success("上传到微信成功") : EnhancedResult.error("上传到微信失败");
+    }
+
+    /** 删除素材 */
+    @DeleteMapping("/{id}")
+    @OperationLog(module = "素材管理", type = OperationLog.OperationType.DELETE, description = "删除素材")
+    public EnhancedResult<String> deleteMaterial(@PathVariable Long id) {
+        boolean result = materialService.removeById(id);
+        return result ? EnhancedResult.success("删除素材成功") : EnhancedResult.error("删除素材失败");
+    }
+
+    /** 将实体转换为 DTO */
+    private MaterialDto convertToDto(Material material) {
+        if (material == null) {
+            return null;
+        }
+        MaterialDto dto = new MaterialDto();
+        dto.setId(material.getId());
+        dto.setAccountId(material.getAccountId());
+        dto.setType(material.getType());
+        dto.setName(material.getName());
+        dto.setFileUrl(material.getFileUrl());
+        dto.setMediaId(material.getMediaId());
+        dto.setWechatUrl(material.getWechatUrl());
+        dto.setFileSize(material.getFileSize());
+        dto.setContentType(material.getContentType());
+        dto.setIsPermanent(material.getIsPermanent());
+        dto.setCategory(material.getCategory());
+        dto.setCreateTime(material.getCreateTime());
+        dto.setUpdateTime(material.getUpdateTime());
+        return dto;
+    }
+}

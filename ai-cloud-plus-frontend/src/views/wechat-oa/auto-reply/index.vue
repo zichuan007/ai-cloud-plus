@@ -1,10 +1,10 @@
 <template>
-  <div class="wechat-oa-auto-reply">
-    <!-- 搜索栏 -->
-    <el-card class="search-card">
-      <el-form :model="queryParams" inline>
-        <el-form-item label="公众号">
-          <el-select v-model="queryParams.accountId" placeholder="请选择公众号" clearable>
+  <div class="app-container">
+    <!-- 搜索区域 (JeecgBoot Style) -->
+    <el-card shadow="hover" class="search-card">
+      <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
+        <el-form-item label="公众号" prop="accountId">
+          <el-select v-model="queryParams.accountId" placeholder="请选择公众号" clearable style="width: 240px">
             <el-option
               v-for="item in accountList"
               :key="item.id"
@@ -13,48 +13,64 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="规则类型">
-          <el-select v-model="queryParams.ruleType" placeholder="请选择规则类型" clearable>
+        <el-form-item label="规则类型" prop="ruleType">
+          <el-select v-model="queryParams.ruleType" placeholder="请选择规则类型" clearable style="width: 240px">
             <el-option label="关注回复" :value="1" />
             <el-option label="关键词回复" :value="2" />
             <el-option label="收到消息回复" :value="3" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">查询</el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
+          <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <!-- 表格 -->
-    <el-card class="table-card">
+    <!-- 表格区域 (JeecgBoot Style) -->
+    <el-card shadow="hover" class="table-card">
       <template #header>
         <div class="card-header">
-          <span>自动回复规则</span>
-          <el-button type="primary" @click="handleAdd">新增规则</el-button>
+          <span class="header-title">自动回复规则</span>
+          <div class="header-btns">
+            <el-button
+              type="primary"
+              plain
+              :icon="Plus"
+              @click="handleAdd"
+              v-permission="['wechat:autoreply:add']"
+            >新增</el-button>
+            <el-button
+              type="success"
+              plain
+              :icon="Refresh"
+              @click="handleQuery"
+            >刷新</el-button>
+          </div>
         </div>
       </template>
 
       <el-table :data="tableData" v-loading="loading" border stripe>
-        <el-table-column prop="ruleName" label="规则名称" min-width="150" />
-        <el-table-column prop="ruleType" label="规则类型" width="120">
+        <el-table-column label="规则名称" align="center" prop="ruleName" min-width="150" show-overflow-tooltip />
+        <el-table-column label="规则类型" align="center" prop="ruleType" width="120">
           <template #default="{ row }">
-            {{ ruleTypeText(row.ruleType) }}
+            <el-tag :type="row.ruleType === 1 ? 'success' : row.ruleType === 2 ? 'warning' : 'info'">
+              {{ ruleTypeText(row.ruleType) }}
+            </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="keywords" label="关键词" min-width="150">
+        <el-table-column label="关键词" align="center" prop="keywords" min-width="150" show-overflow-tooltip>
           <template #default="{ row }">
             {{ formatKeywords(row.keywords) }}
           </template>
         </el-table-column>
-        <el-table-column prop="replyType" label="回复类型" width="100">
+        <el-table-column label="回复类型" align="center" prop="replyType" width="100">
           <template #default="{ row }">
             {{ replyTypeText(row.replyType) }}
           </template>
         </el-table-column>
-        <el-table-column prop="priority" label="优先级" width="80" />
-        <el-table-column prop="enabled" label="状态" width="80">
+        <el-table-column label="优先级" align="center" prop="priority" width="80" />
+        <el-table-column label="状态" align="center" prop="enabled" width="80">
           <template #default="{ row }">
             <el-switch
               v-model="row.enabled"
@@ -64,41 +80,29 @@
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="150" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+        <el-table-column label="创建时间" align="center" prop="createTime" width="160" />
+        <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="150">
+          <template #default="scope">
+            <el-button link type="primary" :icon="Edit" @click="handleUpdate(scope.row)" v-permission="['wechat:autoreply:edit']">编辑</el-button>
+            <el-button link type="danger" :icon="Delete" @click="handleDelete(scope.row)" v-permission="['wechat:autoreply:remove']">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <el-pagination
-        v-model:current-page="queryParams.current"
-        v-model:page-size="queryParams.size"
+      <pagination
+        v-show="total > 0"
         :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="fetchData"
-        @current-change="fetchData"
+        v-model:page="queryParams.current"
+        v-model:limit="queryParams.size"
+        @pagination="getList"
       />
     </el-card>
 
-    <!-- 新增/编辑对话框 -->
-    <el-dialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="700px"
-      @close="handleDialogClose"
-    >
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="120px"
-      >
+    <!-- 添加或修改规则对话框 -->
+    <el-dialog :title="title" v-model="open" width="700px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="公众号" prop="accountId">
-          <el-select v-model="formData.accountId" placeholder="请选择公众号">
+          <el-select v-model="form.accountId" placeholder="请选择公众号" style="width: 100%">
             <el-option
               v-for="item in accountList"
               :key="item.id"
@@ -108,36 +112,26 @@
           </el-select>
         </el-form-item>
         <el-form-item label="规则名称" prop="ruleName">
-          <el-input v-model="formData.ruleName" placeholder="请输入规则名称" />
+          <el-input v-model="form.ruleName" placeholder="请输入规则名称" />
         </el-form-item>
         <el-form-item label="规则类型" prop="ruleType">
-          <el-radio-group v-model="formData.ruleType">
+          <el-radio-group v-model="form.ruleType">
             <el-radio :label="1">关注回复</el-radio>
             <el-radio :label="2">关键词回复</el-radio>
             <el-radio :label="3">收到消息回复</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item
-          v-if="formData.ruleType === 2"
-          label="关键词"
-          prop="keywords"
-        >
-          <el-input
-            v-model="formData.keywords"
-            placeholder="多个关键词用逗号分隔"
-          />
+        <el-form-item v-if="form.ruleType === 2" label="关键词" prop="keywords">
+          <el-input v-model="form.keywords" placeholder="多个关键词用逗号分隔" />
         </el-form-item>
-        <el-form-item
-          v-if="formData.ruleType === 2"
-          label="匹配模式"
-        >
-          <el-radio-group v-model="formData.matchMode">
+        <el-form-item v-if="form.ruleType === 2" label="匹配模式">
+          <el-radio-group v-model="form.matchMode">
             <el-radio :label="1">全匹配</el-radio>
             <el-radio :label="2">半匹配</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="回复类型" prop="replyType">
-          <el-radio-group v-model="formData.replyType">
+          <el-radio-group v-model="form.replyType">
             <el-radio :label="1">文本</el-radio>
             <el-radio :label="2">图文</el-radio>
             <el-radio :label="3">图片</el-radio>
@@ -145,29 +139,24 @@
         </el-form-item>
         <el-form-item label="回复内容" prop="replyContent">
           <el-input
-            v-model="formData.replyContent"
+            v-model="form.replyContent"
             type="textarea"
             :rows="4"
             placeholder="请输入回复内容"
           />
         </el-form-item>
-        <el-form-item label="优先级">
-          <el-input-number v-model="formData.priority" :min="0" :max="999" />
+        <el-form-item label="优先级" prop="priority">
+          <el-input-number v-model="form.priority" :min="0" :max="999" />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input
-            v-model="formData.remark"
-            type="textarea"
-            :rows="2"
-            placeholder="请输入备注"
-          />
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="form.remark" type="textarea" placeholder="请输入内容" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
-          确定
-        </el-button>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -175,8 +164,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
+import { ElMessage, ElMessageBox, FormInstance } from 'element-plus';
+import { Search, Refresh, Plus, Edit, Delete } from '@element-plus/icons-vue';
 import {
   getAutoReplyRuleList,
   createAutoReplyRule,
@@ -186,30 +175,25 @@ import {
   getAccountList,
 } from '@/api/wechat-oa';
 
-// 公众号列表
+const queryRef = ref<FormInstance>();
+const formRef = ref<FormInstance>();
+const loading = ref(false);
+const open = ref(false);
+const title = ref('');
+const tableData = ref<any[]>([]);
+const total = ref(0);
 const accountList = ref<any[]>([]);
 
-// 查询参数
 const queryParams = reactive({
   current: 1,
   size: 10,
   accountId: undefined as number | undefined,
-  ruleType: undefined as number | undefined,
+  ruleType: undefined as number | undefined
 });
 
-// 表格数据
-const tableData = ref<any[]>([]);
-const total = ref(0);
-const loading = ref(false);
-
-// 对话框
-const dialogVisible = ref(false);
-const dialogTitle = ref('');
-const submitLoading = ref(false);
-const formRef = ref<FormInstance>();
-const formData = reactive({
-  id: undefined as number | undefined,
-  accountId: undefined as number | undefined,
+const form = reactive<any>({
+  id: undefined,
+  accountId: undefined,
   ruleName: '',
   ruleType: 1,
   matchMode: 1,
@@ -217,197 +201,192 @@ const formData = reactive({
   replyType: 1,
   replyContent: '',
   priority: 0,
-  remark: '',
+  remark: ''
 });
 
-const formRules: FormRules = {
+const rules = {
   accountId: [{ required: true, message: '请选择公众号', trigger: 'change' }],
   ruleName: [{ required: true, message: '请输入规则名称', trigger: 'blur' }],
   ruleType: [{ required: true, message: '请选择规则类型', trigger: 'change' }],
   replyType: [{ required: true, message: '请选择回复类型', trigger: 'change' }],
-  replyContent: [{ required: true, message: '请输入回复内容', trigger: 'blur' }],
+  replyContent: [{ required: true, message: '请输入回复内容', trigger: 'blur' }]
 };
 
-// 获取数据
-const fetchData = async () => {
+/** 查询列表 */
+function getList() {
   if (!queryParams.accountId) {
     tableData.value = [];
     total.value = 0;
     return;
   }
   loading.value = true;
-  try {
-    const res = await getAutoReplyRuleList(queryParams);
+  getAutoReplyRuleList(queryParams).then((res: any) => {
     tableData.value = res.records || [];
     total.value = res.total || 0;
-  } catch (error) {
-    ElMessage.error('获取数据失败');
-  } finally {
     loading.value = false;
-  }
-};
+  }).catch(() => {
+    loading.value = false;
+  });
+}
 
-// 获取公众号列表
-const fetchAccounts = async () => {
-  try {
-    const res = await getAccountList({ current: 1, size: 100 });
+/** 获取公众号列表 */
+function getAccounts() {
+  getAccountList({ current: 1, size: 100 }).then((res: any) => {
     accountList.value = res.records || [];
-    if (accountList.value.length > 0) {
+    if (accountList.value.length > 0 && !queryParams.accountId) {
       queryParams.accountId = accountList.value[0].id;
-      fetchData();
-    }
-  } catch (error) {
-    ElMessage.error('获取公众号列表失败');
-  }
-};
-
-// 查询
-const handleQuery = () => {
-  queryParams.current = 1;
-  fetchData();
-};
-
-// 重置
-const handleReset = () => {
-  queryParams.ruleType = undefined;
-  handleQuery();
-};
-
-// 新增
-const handleAdd = () => {
-  dialogTitle.value = '新增规则';
-  dialogVisible.value = true;
-};
-
-// 编辑
-const handleEdit = (row: any) => {
-  dialogTitle.value = '编辑规则';
-  formData.id = row.id;
-  formData.accountId = row.accountId;
-  formData.ruleName = row.ruleName;
-  formData.ruleType = row.ruleType;
-  formData.matchMode = row.matchMode;
-  formData.keywords = row.keywords || '';
-  formData.replyType = row.replyType;
-  formData.replyContent = row.replyContent;
-  formData.priority = row.priority;
-  formData.remark = row.remark;
-  dialogVisible.value = true;
-};
-
-// 删除
-const handleDelete = async (row: any) => {
-  try {
-    await ElMessageBox.confirm('确认删除该规则？', '提示', { type: 'warning' });
-    await deleteAutoReplyRule(row.id);
-    ElMessage.success('删除成功');
-    fetchData();
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败');
-    }
-  }
-};
-
-// 启用/禁用
-const handleToggle = async (row: any) => {
-  try {
-    await toggleAutoReplyRule(row.id, row.enabled);
-    ElMessage.success('操作成功');
-  } catch (error) {
-    row.enabled = row.enabled === 1 ? 0 : 1;
-    ElMessage.error('操作失败');
-  }
-};
-
-// 提交
-const handleSubmit = async () => {
-  if (!formRef.value) return;
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return;
-    submitLoading.value = true;
-    try {
-      const data = {
-        ...formData,
-        keywords: formData.ruleType === 2 ? JSON.stringify(formData.keywords.split(/[,，]/).filter(Boolean)) : null,
-      };
-      if (formData.id) {
-        await updateAutoReplyRule(formData.id, data);
-        ElMessage.success('修改成功');
-      } else {
-        await createAutoReplyRule(data);
-        ElMessage.success('新增成功');
-      }
-      dialogVisible.value = false;
-      fetchData();
-    } catch (error) {
-      ElMessage.error('操作失败');
-    } finally {
-      submitLoading.value = false;
+      getList();
     }
   });
-};
+}
 
-// 对话框关闭
-const handleDialogClose = () => {
+/** 搜索按钮操作 */
+function handleQuery() {
+  queryParams.current = 1;
+  getList();
+}
+
+/** 重置按钮操作 */
+function resetQuery() {
+  queryRef.value?.resetFields();
+  handleQuery();
+}
+
+/** 新增按钮操作 */
+function handleAdd() {
+  reset();
+  open.value = true;
+  title.value = '添加自动回复规则';
+}
+
+/** 修改按钮操作 */
+function handleUpdate(row: any) {
+  reset();
+  form.id = row.id;
+  form.accountId = row.accountId;
+  form.ruleName = row.ruleName;
+  form.ruleType = row.ruleType;
+  form.matchMode = row.matchMode;
+  form.keywords = formatKeywords(row.keywords, true);
+  form.replyType = row.replyType;
+  form.replyContent = row.replyContent;
+  form.priority = row.priority;
+  form.remark = row.remark;
+  open.value = true;
+  title.value = '修改自动回复规则';
+}
+
+/** 提交按钮 */
+function submitForm() {
+  formRef.value?.validate((valid: boolean) => {
+    if (valid) {
+      const data = {
+        ...form,
+        keywords: form.ruleType === 2 ? JSON.stringify(form.keywords.split(/[,，]/).filter(Boolean)) : null
+      };
+      if (form.id != undefined) {
+        updateAutoReplyRule(form.id, data).then(() => {
+          ElMessage.success('修改成功');
+          open.value = false;
+          getList();
+        });
+      } else {
+        createAutoReplyRule(data).then(() => {
+          ElMessage.success('新增成功');
+          open.value = false;
+          getList();
+        });
+      }
+    }
+  });
+}
+
+/** 启用/禁用 */
+function handleToggle(row: any) {
+  toggleAutoReplyRule(row.id, row.enabled).then(() => {
+    ElMessage.success('操作成功');
+  }).catch(() => {
+    row.enabled = row.enabled === 1 ? 0 : 1;
+  });
+}
+
+/** 删除按钮操作 */
+function handleDelete(row: any) {
+  ElMessageBox.confirm('是否确认删除规则编号为"' + row.id + '"的数据项？', '警告', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    deleteAutoReplyRule(row.id).then(() => {
+      ElMessage.success('删除成功');
+      getList();
+    });
+  }).catch(() => {});
+}
+
+/** 表单重置 */
+function reset() {
+  form.id = undefined;
+  form.accountId = queryParams.accountId;
+  form.ruleName = '';
+  form.ruleType = 1;
+  form.matchMode = 1;
+  form.keywords = '';
+  form.replyType = 1;
+  form.replyContent = '';
+  form.priority = 0;
+  form.remark = '';
   formRef.value?.resetFields();
-  formData.id = undefined;
-  formData.accountId = queryParams.accountId;
-  formData.ruleName = '';
-  formData.ruleType = 1;
-  formData.matchMode = 1;
-  formData.keywords = '';
-  formData.replyType = 1;
-  formData.replyContent = '';
-  formData.priority = 0;
-  formData.remark = '';
-};
+}
 
-// 规则类型文本
-const ruleTypeText = (type: number) => {
+/** 取消按钮 */
+function cancel() {
+  open.value = false;
+  reset();
+}
+
+function ruleTypeText(type: number) {
   const map: Record<number, string> = { 1: '关注回复', 2: '关键词回复', 3: '收到消息回复' };
   return map[type] || '未知';
-};
+}
 
-// 回复类型文本
-const replyTypeText = (type: number) => {
+function replyTypeText(type: number) {
   const map: Record<number, string> = { 1: '文本', 2: '图文', 3: '图片', 4: '视频', 5: '音乐' };
   return map[type] || '未知';
-};
+}
 
-// 格式化关键词
-const formatKeywords = (keywords: string) => {
-  if (!keywords) return '-';
+function formatKeywords(keywords: string, raw: boolean = false) {
+  if (!keywords) return raw ? '' : '-';
+  if (raw) return keywords;
   try {
     const arr = JSON.parse(keywords);
     return Array.isArray(arr) ? arr.join(', ') : keywords;
   } catch {
     return keywords;
   }
-};
+}
 
 onMounted(() => {
-  fetchAccounts();
+  getAccounts();
 });
 </script>
 
-<style scoped lang="scss">
-.wechat-oa-auto-reply {
-  .search-card {
-    margin-bottom: 16px;
-  }
-
-  .table-card {
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-  }
-
-  .el-pagination {
-    margin-top: 16px;
-    justify-content: flex-end;
-  }
+<style scoped>
+.app-container {
+  padding: 20px;
+  background-color: #f5f7fa;
+  min-height: calc(100vh - 84px);
+}
+.search-card {
+  margin-bottom: 20px;
+}
+.table-card .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-btns {
+  display: flex;
+  gap: 10px;
 }
 </style>

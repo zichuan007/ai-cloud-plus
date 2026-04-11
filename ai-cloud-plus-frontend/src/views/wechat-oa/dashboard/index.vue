@@ -4,7 +4,11 @@
     <el-card class="account-selector-card">
       <el-form inline>
         <el-form-item label="公众号">
-          <el-select v-model="accountId" placeholder="请选择公众号" @change="handleAccountChange">
+          <el-select
+            v-model="accountId"
+            placeholder="请选择公众号"
+            @change="handleAccountChange"
+          >
             <el-option
               v-for="item in accountList"
               :key="item.id"
@@ -106,19 +110,28 @@
       </template>
       <el-row :gutter="16">
         <el-col :span="6">
-          <el-button class="quick-btn" @click="$router.push('/wechat-oa/accounts')">
+          <el-button
+            class="quick-btn"
+            @click="$router.push('/wechat-oa/accounts')"
+          >
             <el-icon><Plus /></el-icon>
             <span>新增公众号</span>
           </el-button>
         </el-col>
         <el-col :span="6">
-          <el-button class="quick-btn" @click="$router.push('/wechat-oa/articles')">
+          <el-button
+            class="quick-btn"
+            @click="$router.push('/wechat-oa/articles')"
+          >
             <el-icon><Document /></el-icon>
             <span>新建图文</span>
           </el-button>
         </el-col>
         <el-col :span="6">
-          <el-button class="quick-btn" @click="$router.push('/wechat-oa/auto-reply')">
+          <el-button
+            class="quick-btn"
+            @click="$router.push('/wechat-oa/auto-reply')"
+          >
             <el-icon><ChatLineSquare /></el-icon>
             <span>配置自动回复</span>
           </el-button>
@@ -135,14 +148,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick } from 'vue';
-import { useRouter } from 'vue-router';
-import { ElMessage } from 'element-plus';
-import { UserFilled, ChatDotRound, View, User, Plus, Document, ChatLineSquare } from '@element-plus/icons-vue';
-import * as echarts from 'echarts';
-import { getDashboardStats, getAccountList } from '@/api/wechat-oa';
-
-const router = useRouter();
+import { ref, reactive, onMounted, nextTick } from "vue";
+import { ElMessage } from "element-plus";
+import {
+  UserFilled,
+  ChatDotRound,
+  View,
+  User,
+  Plus,
+  Document,
+  ChatLineSquare,
+} from "@element-plus/icons-vue";
+import * as echarts from "echarts";
+import { getDashboardStats, getAccountList } from "@/api/wechat-oa";
 
 // 公众号列表
 const accountList = ref<any[]>([]);
@@ -176,7 +194,7 @@ const fetchData = async () => {
     Object.assign(stats, res);
     renderCharts(res);
   } catch (error) {
-    ElMessage.error('获取数据失败');
+    ElMessage.error("获取数据失败");
   }
 };
 
@@ -190,7 +208,7 @@ const fetchAccounts = async () => {
       fetchData();
     }
   } catch (error) {
-    ElMessage.error('获取公众号列表失败');
+    ElMessage.error("获取公众号列表失败");
   }
 };
 
@@ -206,21 +224,21 @@ const renderCharts = (data: any) => {
     if (fanChartRef.value) {
       fanChart = echarts.init(fanChartRef.value);
       fanChart.setOption({
-        tooltip: { trigger: 'axis' },
-        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        tooltip: { trigger: "axis" },
+        grid: { left: "3%", right: "4%", bottom: "3%", containLabel: true },
         xAxis: {
-          type: 'category',
+          type: "category",
           data: data.fanTrend?.map((item: any) => item.date) || [],
         },
-        yAxis: { type: 'value' },
+        yAxis: { type: "value" },
         series: [
           {
-            name: '新增粉丝',
-            type: 'line',
+            name: "新增粉丝",
+            type: "line",
             smooth: true,
             data: data.fanTrend?.map((item: any) => item.value) || [],
             areaStyle: { opacity: 0.3 },
-            itemStyle: { color: '#409eff' },
+            itemStyle: { color: "#409eff" },
           },
         ],
       });
@@ -230,21 +248,21 @@ const renderCharts = (data: any) => {
     if (readChartRef.value) {
       readChart = echarts.init(readChartRef.value);
       readChart.setOption({
-        tooltip: { trigger: 'axis' },
-        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        tooltip: { trigger: "axis" },
+        grid: { left: "3%", right: "4%", bottom: "3%", containLabel: true },
         xAxis: {
-          type: 'category',
+          type: "category",
           data: data.readTrend?.map((item: any) => item.date) || [],
         },
-        yAxis: { type: 'value' },
+        yAxis: { type: "value" },
         series: [
           {
-            name: '阅读量',
-            type: 'line',
+            name: "阅读量",
+            type: "line",
             smooth: true,
             data: data.readTrend?.map((item: any) => item.value) || [],
             areaStyle: { opacity: 0.3 },
-            itemStyle: { color: '#e6a23c' },
+            itemStyle: { color: "#e6a23c" },
           },
         ],
       });
@@ -254,7 +272,7 @@ const renderCharts = (data: any) => {
 
 onMounted(() => {
   fetchAccounts();
-  window.addEventListener('resize', () => {
+  window.addEventListener("resize", () => {
     fanChart?.resize();
     readChart?.resize();
   });

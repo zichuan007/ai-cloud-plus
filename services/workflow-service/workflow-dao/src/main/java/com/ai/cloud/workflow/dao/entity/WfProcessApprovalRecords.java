@@ -108,4 +108,12 @@ public class WfProcessApprovalRecords extends BaseEntity {
     /** 租户ID */
     @TableField("tenant_id")
     private Long tenantId;
+
+    /** 是否自动跳过: 0-否 1-是 */
+    @TableField("is_auto_skip")
+    private Integer isAutoSkip;
+
+    /** 触发跳过的原任务ID */
+    @TableField("source_task_id")
+    private String sourceTaskId;
 }

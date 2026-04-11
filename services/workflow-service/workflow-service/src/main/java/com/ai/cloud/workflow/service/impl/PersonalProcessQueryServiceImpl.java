@@ -581,6 +581,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
         return ApprovalLogVO.builder()
                 .taskId(record.getTaskId())
                 .nodeName(record.getNodeName())
+                .approverId(record.getApproverId())
                 .approverName(record.getApproverName())
                 .approvalAction(record.getApprovalAction())
                 .approvalComment(record.getApprovalComment())

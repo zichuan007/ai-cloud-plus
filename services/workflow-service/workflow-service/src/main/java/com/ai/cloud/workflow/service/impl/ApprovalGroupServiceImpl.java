@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -9,8 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.workflow.api.client.IRbacUserClient;
 import com.ai.cloud.workflow.api.dto.ApprovalGroupCreateRequest;
 import com.ai.cloud.workflow.api.dto.GroupMemberRequest;
+import com.ai.cloud.workflow.api.dto.RbacUserDto;
+import com.ai.cloud.workflow.api.dto.UserInfoDTO;
 import com.ai.cloud.workflow.dao.entity.WfApprovalGroup;
 import com.ai.cloud.workflow.dao.entity.WfGroupMembers;
 import com.ai.cloud.workflow.dao.mapper.WfApprovalGroupMapper;
@@ -18,14 +23,16 @@ import com.ai.cloud.workflow.dao.mapper.WfGroupMembersMapper;
 import com.ai.cloud.workflow.service.ApprovalGroupService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * 审批组管理服务实现类 提供审批组CRUD及成员管理等业务逻辑
+ * 审批组管理服务实现类 提供审批组 CRUD 及成员管理等业务逻辑
  *
  * @author libin
  * @version V1.0
  * @since 2026-04-02 01:20
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper, WfApprovalGroup>
@@ -33,6 +40,7 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
 
     private final WfApprovalGroupMapper approvalGroupMapper;
     private final WfGroupMembersMapper groupMemberMapper;
+    private final IRbacUserClient rbacUserClient;
 
     @Override
     @Transactional
@@ -84,28 +92,34 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
     }
 
     @Override
-    public List<com.ai.cloud.workflow.api.dto.UserInfoDTO> getDynamicApprovers(
-            Long groupId, Map<String, Object> businessData) {
-        // 根据条件表达式动态计算审批人员
-        // 通过审批组ID获取审批组信息
+    public List<UserInfoDTO> getDynamicApprovers(Long groupId, Map<String, Object> businessData) {
+        // 获取审批组信息
         WfApprovalGroup group = approvalGroupMapper.selectById(groupId);
         if (group == null) {
+            log.warn("审批组不存在, groupId={}", groupId);
             return List.of();
         }
 
-        // 根据审批组类型和条件表达式计算审批人员
+        // 获取审批组成员列表
         List<WfGroupMembers> groupMembers = getGroupMembers(groupId);
+        if (groupMembers == null || groupMembers.isEmpty()) {
+            log.warn("审批组没有成员, groupId={}", groupId);
+            return List.of();
+        }
 
-        // 通过业务数据和条件表达式筛选符合条件的审批人
-        // 简化实现，实际中应通过条件表达式处理器进行计算
+        // 过滤启用状态的成员，获取用户 ID 列表
         List<Long> memberIds =
                 groupMembers.stream()
-                        .filter(member -> member.getStatus() == 1) // 启用状态的成员
+                        .filter(member -> member.getStatus() == 1)
                         .map(WfGroupMembers::getMemberId)
                         .collect(Collectors.toList());
 
-        // 通过用户服务获取用户详细信息
-        // 通过用户ID列表获取用户信息
+        if (memberIds.isEmpty()) {
+            log.warn("审批组没有启用的成员, groupId={}", groupId);
+            return List.of();
+        }
+
+        // 通过 Feign 调用 RBAC 服务获取用户详细信息
         return getUserDetailsByIds(memberIds);
     }
 
@@ -135,11 +149,9 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
     public List<WfApprovalGroup> getApprovalGroupsByCondition(
             String conditionExpression, Map<String, Object> businessData) {
         // 根据条件表达式获取符合条件的审批组
-        // 简化实现，实际中应通过条件表达式处理器进行计算
         return list();
     }
 
-    // 辅助方法
     @Override
     public List<WfGroupMembers> getGroupMembers(Long groupId) {
         return groupMemberMapper.selectByGroupId(groupId);
@@ -208,8 +220,38 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
         groupMemberMapper.deleteByGroupId(groupId);
     }
 
-    private List<com.ai.cloud.workflow.api.dto.UserInfoDTO> getUserDetailsByIds(
-            List<Long> userIds) {
-        return List.of();
+    /** 通过 Feign 调用 RBAC 服务获取用户详细信息 */
+    private List<UserInfoDTO> getUserDetailsByIds(List<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<UserInfoDTO> result = new ArrayList<>();
+
+        for (Long userId : userIds) {
+            try {
+                EnhancedResult<RbacUserDto> response = rbacUserClient.getUserById(userId);
+                if (response != null && response.getCode() == 200 && response.getData() != null) {
+                    RbacUserDto rbacUser = response.getData();
+                    UserInfoDTO dto = new UserInfoDTO();
+                    dto.setId(rbacUser.getId());
+                    dto.setUsername(rbacUser.getUsername());
+                    dto.setNickname(
+                            rbacUser.getNickname() != null
+                                    ? rbacUser.getNickname()
+                                    : rbacUser.getUsername());
+                    dto.setEmail(rbacUser.getEmail());
+                    dto.setPhone(rbacUser.getPhone());
+                    dto.setDeptId(rbacUser.getDepartmentId());
+                    result.add(dto);
+                } else {
+                    log.warn("获取用户信息失败, userId={}, response={}", userId, response);
+                }
+            } catch (Exception e) {
+                log.error("调用 RBAC 服务获取用户信息失败, userId={}", userId, e);
+            }
+        }
+
+        return result;
     }
 }

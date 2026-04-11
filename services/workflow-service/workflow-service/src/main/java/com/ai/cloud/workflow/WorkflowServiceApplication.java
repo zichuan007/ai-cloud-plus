@@ -11,6 +11,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.ai.cloud.rbac.api.client.IUserClient;
+import com.ai.cloud.workflow.api.client.IRbacUserClient;
 import com.ai.cloud.workflow.api.client.IWorkflowClient;
 
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @SpringBootApplication(scanBasePackages = "com.ai.cloud")
 @MapperScan("com.ai.cloud.workflow.dao.mapper")
 @EnableDiscoveryClient
-@EnableFeignClients(clients = {IWorkflowClient.class, IUserClient.class})
+@EnableFeignClients(clients = {IWorkflowClient.class, IUserClient.class, IRbacUserClient.class})
 @RequiredArgsConstructor
 public class WorkflowServiceApplication {
 

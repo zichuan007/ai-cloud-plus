@@ -1,10 +1,10 @@
 <template>
-  <div class="wechat-oa-articles">
-    <!-- 搜索栏 -->
-    <el-card class="search-card">
-      <el-form :model="queryParams" inline>
-        <el-form-item label="公众号">
-          <el-select v-model="queryParams.accountId" placeholder="请选择公众号" clearable>
+  <div class="app-container">
+    <!-- 搜索区域 (JeecgBoot Style) -->
+    <el-card shadow="hover" class="search-card">
+      <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="80px">
+        <el-form-item label="公众号" prop="accountId">
+          <el-select v-model="queryParams.accountId" placeholder="请选择公众号" clearable style="width: 240px">
             <el-option
               v-for="item in accountList"
               :key="item.id"
@@ -13,110 +13,124 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="标题">
+        <el-form-item label="标题" prop="title">
           <el-input
             v-model="queryParams.title"
             placeholder="请输入标题"
             clearable
+            style="width: 240px"
             @keyup.enter="handleQuery"
           />
         </el-form-item>
-        <el-form-item label="状态">
-          <el-select v-model="queryParams.status" placeholder="请选择" clearable>
+        <el-form-item label="状态" prop="status">
+          <el-select v-model="queryParams.status" placeholder="请选择" clearable style="width: 240px">
             <el-option label="草稿" :value="0" />
             <el-option label="已发布" :value="1" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleQuery">查询</el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
+          <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <!-- 表格 -->
-    <el-card class="table-card">
+    <!-- 表格区域 (JeecgBoot Style) -->
+    <el-card shadow="hover" class="table-card">
       <template #header>
         <div class="card-header">
-          <span>图文列表</span>
-          <el-button type="primary" @click="handleAdd">新建图文</el-button>
+          <span class="header-title">图文列表</span>
+          <div class="header-btns">
+            <el-button
+              type="primary"
+              plain
+              :icon="Plus"
+              @click="handleAdd"
+              v-permission="['wechat:article:add']"
+            >新建图文</el-button>
+            <el-button
+              type="success"
+              plain
+              :icon="Refresh"
+              @click="handleQuery"
+            >刷新</el-button>
+          </div>
         </div>
       </template>
 
       <el-table :data="tableData" v-loading="loading" border stripe>
-        <el-table-column label="封面" width="80">
+        <el-table-column label="封面" align="center" width="100">
           <template #default="{ row }">
             <el-image
               v-if="row.coverImage"
               :src="row.coverImage"
               fit="cover"
-              style="width: 50px; height: 50px; border-radius: 4px"
+              style="width: 60px; height: 60px; border-radius: 4px"
             />
-            <span v-else>-</span>
+            <span v-else class="no-cover">无封面</span>
           </template>
         </el-table-column>
-        <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="author" label="作者" width="100" />
-        <el-table-column prop="status" label="状态" width="80">
+        <el-table-column label="标题" align="center" prop="title" min-width="200" show-overflow-tooltip />
+        <el-table-column label="作者" align="center" prop="author" width="100" />
+        <el-table-column label="状态" align="center" prop="status" width="100">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'info'">
               {{ row.status === 1 ? '已发布' : '草稿' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="readCount" label="阅读量" width="80" />
-        <el-table-column prop="shareCount" label="分享量" width="80" />
-        <el-table-column prop="publishTime" label="发布时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+        <el-table-column label="阅读量" align="center" prop="readCount" width="100" />
+        <el-table-column label="分享量" align="center" prop="shareCount" width="100" />
+        <el-table-column label="发布时间" align="center" prop="publishTime" width="160" />
+        <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="220">
+          <template #default="scope">
+            <el-button link type="primary" :icon="Edit" @click="handleUpdate(scope.row)" v-permission="['wechat:article:edit']">编辑</el-button>
             <el-button
+              v-if="scope.row.status === 0"
               link
               type="success"
-              @click="handlePublish(row)"
-              v-if="row.status === 0"
+              :icon="Upload"
+              @click="handlePublish(scope.row)"
+              v-permission="['wechat:article:publish']"
             >发布</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button link type="danger" :icon="Delete" @click="handleDelete(scope.row)" v-permission="['wechat:article:remove']">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <el-pagination
-        v-model:current-page="queryParams.current"
-        v-model:page-size="queryParams.size"
+      <pagination
+        v-show="total > 0"
         :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="fetchData"
-        @current-change="fetchData"
+        v-model:page="queryParams.current"
+        v-model:limit="queryParams.size"
+        @pagination="getList"
       />
     </el-card>
 
-    <!-- 新增/编辑对话框 -->
-    <el-dialog
-      v-model="dialogVisible"
-      :title="dialogTitle"
-      width="900px"
-      @close="handleDialogClose"
-    >
-      <el-form
-        ref="formRef"
-        :model="formData"
-        :rules="formRules"
-        label-width="100px"
-      >
+    <!-- 添加或修改图文对话框 -->
+    <el-dialog :title="title" v-model="open" width="800px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="标题" prop="title">
-          <el-input v-model="formData.title" placeholder="请输入标题（最多64字符）" maxlength="64" show-word-limit />
+          <el-input v-model="form.title" placeholder="请输入标题（最多64字符）" maxlength="64" show-word-limit />
         </el-form-item>
-        <el-form-item label="作者">
-          <el-input v-model="formData.author" placeholder="请输入作者" />
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="作者" prop="author">
+              <el-input v-model="form.author" placeholder="请输入作者" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="评论" prop="commentFlag">
+              <el-switch v-model="form.commentFlag" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="封面图 URL" prop="coverImage">
+          <el-input v-model="form.coverImage" placeholder="请输入封面图 URL" />
         </el-form-item>
-        <el-form-item label="封面图">
-          <el-input v-model="formData.coverImage" placeholder="请输入封面图 URL" />
-        </el-form-item>
-        <el-form-item label="摘要">
+        <el-form-item label="摘要" prop="summary">
           <el-input
-            v-model="formData.summary"
+            v-model="form.summary"
             type="textarea"
             :rows="2"
             placeholder="选填，不填则自动截取正文前54字"
@@ -124,25 +138,22 @@
         </el-form-item>
         <el-form-item label="正文内容" prop="content">
           <el-input
-            v-model="formData.content"
+            v-model="form.content"
             type="textarea"
             :rows="10"
             placeholder="支持 HTML 格式"
           />
         </el-form-item>
-        <el-form-item label="阅读原文">
-          <el-input v-model="formData.readMoreUrl" placeholder="请输入阅读原文链接" />
-        </el-form-item>
-        <el-form-item label="评论">
-          <el-switch v-model="formData.commentFlag" :active-value="1" :inactive-value="0" />
+        <el-form-item label="阅读原文" prop="readMoreUrl">
+          <el-input v-model="form.readMoreUrl" placeholder="请输入阅读原文链接" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="handleSaveDraft">保存草稿</el-button>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
-          确定
-        </el-button>
+        <div class="dialog-footer">
+          <el-button @click="handleSaveDraft">保存草稿</el-button>
+          <el-button type="primary" @click="submitForm">确 定</el-button>
+          <el-button @click="cancel">取 消</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -150,8 +161,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
+import { ElMessage, ElMessageBox, FormInstance } from 'element-plus';
+import { Search, Refresh, Plus, Edit, Delete, Upload } from '@element-plus/icons-vue';
 import {
   getArticleList,
   createArticle,
@@ -162,220 +173,210 @@ import {
   getAccountList,
 } from '@/api/wechat-oa';
 
-// 公众号列表
+const queryRef = ref<FormInstance>();
+const formRef = ref<FormInstance>();
+const loading = ref(false);
+const open = ref(false);
+const title = ref('');
+const tableData = ref<any[]>([]);
+const total = ref(0);
 const accountList = ref<any[]>([]);
 
-// 查询参数
 const queryParams = reactive({
   current: 1,
   size: 10,
   accountId: undefined as number | undefined,
   title: '',
-  status: undefined as number | undefined,
+  status: undefined as number | undefined
 });
 
-// 表格数据
-const tableData = ref<any[]>([]);
-const total = ref(0);
-const loading = ref(false);
-
-// 对话框
-const dialogVisible = ref(false);
-const dialogTitle = ref('');
-const submitLoading = ref(false);
-const formRef = ref<FormInstance>();
-const formData = reactive({
-  id: undefined as number | undefined,
-  accountId: undefined as number | undefined,
+const form = reactive<any>({
+  id: undefined,
+  accountId: undefined,
   title: '',
   author: '',
   coverImage: '',
   summary: '',
   content: '',
   readMoreUrl: '',
-  commentFlag: 0,
+  commentFlag: 0
 });
 
-const formRules: FormRules = {
+const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
-  content: [{ required: true, message: '请输入正文内容', trigger: 'blur' }],
+  content: [{ required: true, message: '请输入正文内容', trigger: 'blur' }]
 };
 
-// 获取数据
-const fetchData = async () => {
+/** 查询列表 */
+function getList() {
   if (!queryParams.accountId) {
     tableData.value = [];
     total.value = 0;
     return;
   }
   loading.value = true;
-  try {
-    const res = await getArticleList(queryParams);
+  getArticleList(queryParams).then((res: any) => {
     tableData.value = res.records || [];
     total.value = res.total || 0;
-  } catch (error) {
-    ElMessage.error('获取数据失败');
-  } finally {
     loading.value = false;
-  }
-};
+  }).catch(() => {
+    loading.value = false;
+  });
+}
 
-// 获取公众号列表
-const fetchAccounts = async () => {
-  try {
-    const res = await getAccountList({ current: 1, size: 100 });
+/** 获取公众号列表 */
+function getAccounts() {
+  getAccountList({ current: 1, size: 100 }).then((res: any) => {
     accountList.value = res.records || [];
-    if (accountList.value.length > 0) {
+    if (accountList.value.length > 0 && !queryParams.accountId) {
       queryParams.accountId = accountList.value[0].id;
-      fetchData();
+      getList();
     }
-  } catch (error) {
-    ElMessage.error('获取公众号列表失败');
-  }
-};
+  });
+}
 
-// 查询
-const handleQuery = () => {
+/** 搜索按钮操作 */
+function handleQuery() {
   queryParams.current = 1;
-  fetchData();
-};
+  getList();
+}
 
-// 重置
-const handleReset = () => {
-  queryParams.title = '';
-  queryParams.status = undefined;
+/** 重置按钮操作 */
+function resetQuery() {
+  queryRef.value?.resetFields();
   handleQuery();
-};
+}
 
-// 新增
-const handleAdd = () => {
-  dialogTitle.value = '新建图文';
-  formData.accountId = queryParams.accountId;
-  dialogVisible.value = true;
-};
+/** 新增按钮操作 */
+function handleAdd() {
+  reset();
+  open.value = true;
+  title.value = '新建图文';
+}
 
-// 编辑
-const handleEdit = (row: any) => {
-  dialogTitle.value = '编辑图文';
-  formData.id = row.id;
-  formData.accountId = row.accountId;
-  formData.title = row.title;
-  formData.author = row.author;
-  formData.coverImage = row.coverImage;
-  formData.summary = row.summary;
-  formData.content = row.content;
-  formData.readMoreUrl = row.readMoreUrl;
-  formData.commentFlag = row.commentFlag;
-  dialogVisible.value = true;
-};
+/** 修改按钮操作 */
+function handleUpdate(row: any) {
+  reset();
+  form.id = row.id;
+  form.accountId = row.accountId;
+  form.title = row.title;
+  form.author = row.author;
+  form.coverImage = row.coverImage;
+  form.summary = row.summary;
+  form.content = row.content;
+  form.readMoreUrl = row.readMoreUrl;
+  form.commentFlag = row.commentFlag;
+  open.value = true;
+  title.value = '修改图文';
+}
 
-// 发布
-const handlePublish = async (row: any) => {
-  try {
-    await ElMessageBox.confirm('确认发布该图文？发布后无法修改', '提示', { type: 'warning' });
-    await publishArticle(row.id);
-    ElMessage.success('发布成功');
-    fetchData();
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('发布失败');
+/** 提交按钮 */
+function submitForm() {
+  formRef.value?.validate((valid: boolean) => {
+    if (valid) {
+      if (form.id != undefined) {
+        updateArticle(form.id, form).then(() => {
+          ElMessage.success('修改成功');
+          open.value = false;
+          getList();
+        });
+      } else {
+        createArticle(form).then(() => {
+          ElMessage.success('新增成功');
+          open.value = false;
+          getList();
+        });
+      }
     }
-  }
-};
+  });
+}
 
-// 删除
-const handleDelete = async (row: any) => {
-  try {
-    await ElMessageBox.confirm('确认删除该图文？', '提示', { type: 'warning' });
-    await deleteArticle(row.id);
-    ElMessage.success('删除成功');
-    fetchData();
-  } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败');
-    }
-  }
-};
-
-// 保存草稿
-const handleSaveDraft = async () => {
-  if (!formData.title) {
+/** 保存草稿 */
+function handleSaveDraft() {
+  if (!form.title) {
     ElMessage.warning('请输入标题');
     return;
   }
-  submitLoading.value = true;
-  try {
-    await saveDraft(formData);
+  saveDraft(form).then(() => {
     ElMessage.success('保存草稿成功');
-    dialogVisible.value = false;
-    fetchData();
-  } catch (error) {
-    ElMessage.error('保存草稿失败');
-  } finally {
-    submitLoading.value = false;
-  }
-};
-
-// 提交
-const handleSubmit = async () => {
-  if (!formRef.value) return;
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return;
-    submitLoading.value = true;
-    try {
-      if (formData.id) {
-        await updateArticle(formData.id, formData);
-        ElMessage.success('更新成功');
-      } else {
-        await createArticle(formData);
-        ElMessage.success('新增成功');
-      }
-      dialogVisible.value = false;
-      fetchData();
-    } catch (error) {
-      ElMessage.error('操作失败');
-    } finally {
-      submitLoading.value = false;
-    }
+    open.value = false;
+    getList();
   });
-};
+}
 
-// 对话框关闭
-const handleDialogClose = () => {
+/** 发布图文 */
+function handlePublish(row: any) {
+  ElMessageBox.confirm('确认发布该图文？发布后无法修改', '警告', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    publishArticle(row.id).then(() => {
+      ElMessage.success('发布成功');
+      getList();
+    });
+  }).catch(() => {});
+}
+
+/** 删除按钮操作 */
+function handleDelete(row: any) {
+  ElMessageBox.confirm('是否确认删除图文编号为"' + row.id + '"的数据项？', '警告', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    deleteArticle(row.id).then(() => {
+      ElMessage.success('删除成功');
+      getList();
+    });
+  }).catch(() => {});
+}
+
+/** 表单重置 */
+function reset() {
+  form.id = undefined;
+  form.accountId = queryParams.accountId;
+  form.title = '';
+  form.author = '';
+  form.coverImage = '';
+  form.summary = '';
+  form.content = '';
+  form.readMoreUrl = '';
+  form.commentFlag = 0;
   formRef.value?.resetFields();
-  formData.id = undefined;
-  formData.accountId = queryParams.accountId;
-  formData.title = '';
-  formData.author = '';
-  formData.coverImage = '';
-  formData.summary = '';
-  formData.content = '';
-  formData.readMoreUrl = '';
-  formData.commentFlag = 0;
-};
+}
+
+/** 取消按钮 */
+function cancel() {
+  open.value = false;
+  reset();
+}
 
 onMounted(() => {
-  fetchAccounts();
+  getAccounts();
 });
 </script>
 
-<style scoped lang="scss">
-.wechat-oa-articles {
-  .search-card {
-    margin-bottom: 16px;
-  }
-
-  .table-card {
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-  }
-
-  .el-pagination {
-    margin-top: 16px;
-    justify-content: flex-end;
-  }
+<style scoped>
+.app-container {
+  padding: 20px;
+  background-color: #f5f7fa;
+  min-height: calc(100vh - 84px);
+}
+.search-card {
+  margin-bottom: 20px;
+}
+.table-card .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-btns {
+  display: flex;
+  gap: 10px;
+}
+.no-cover {
+  color: #909399;
+  font-size: 12px;
 }
 </style>

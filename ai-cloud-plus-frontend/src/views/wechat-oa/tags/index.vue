@@ -4,7 +4,12 @@
     <el-card class="search-card">
       <el-form :model="queryParams" inline>
         <el-form-item label="公众号">
-          <el-select v-model="queryParams.accountId" placeholder="请选择公众号" clearable @change="fetchData">
+          <el-select
+            v-model="queryParams.accountId"
+            placeholder="请选择公众号"
+            clearable
+            @change="fetchData"
+          >
             <el-option
               v-for="item in accountList"
               :key="item.id"
@@ -14,7 +19,12 @@
           </el-select>
         </el-form-item>
         <el-form-item label="标签类型">
-          <el-select v-model="queryParams.tagType" placeholder="请选择" clearable @change="fetchData">
+          <el-select
+            v-model="queryParams.tagType"
+            placeholder="请选择"
+            clearable
+            @change="fetchData"
+          >
             <el-option label="手动标签" :value="1" />
             <el-option label="规则标签" :value="2" />
           </el-select>
@@ -38,8 +48,8 @@
         <el-table-column prop="name" label="标签名称" min-width="150" />
         <el-table-column prop="tagType" label="标签类型" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.tagType === 1 ? '' : 'success'">
-              {{ row.tagType === 1 ? '手动' : '规则' }}
+            <el-tag :type="row.tagType === 1 ? 'info' : 'success'">
+              {{ row.tagType === 1 ? "手动" : "规则" }}
             </el-tag>
           </template>
         </el-table-column>
@@ -48,8 +58,12 @@
         <el-table-column prop="createTime" label="创建时间" width="180" />
         <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button link type="primary" @click="handleEdit(row)"
+              >编辑</el-button
+            >
+            <el-button link type="danger" @click="handleDelete(row)"
+              >删除</el-button
+            >
           </template>
         </el-table-column>
       </el-table>
@@ -69,7 +83,12 @@
         label-width="100px"
       >
         <el-form-item label="标签名称" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入标签名称" maxlength="20" show-word-limit />
+          <el-input
+            v-model="formData.name"
+            placeholder="请输入标签名称"
+            maxlength="20"
+            show-word-limit
+          />
         </el-form-item>
         <el-form-item label="标签类型" prop="tagType">
           <el-radio-group v-model="formData.tagType">
@@ -96,7 +115,11 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
+        <el-button
+          type="primary"
+          :loading="submitLoading"
+          @click="handleSubmit"
+        >
           确定
         </el-button>
       </template>
@@ -105,9 +128,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
-import type { FormInstance, FormRules } from 'element-plus';
+import { ref, reactive, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import type { FormInstance, FormRules } from "element-plus";
 import {
   getTagList,
   createTag,
@@ -115,7 +138,7 @@ import {
   deleteTag,
   syncTags,
   getAccountList,
-} from '@/api/wechat-oa';
+} from "@/api/wechat-oa";
 
 // 公众号列表
 const accountList = ref<any[]>([]);
@@ -132,21 +155,21 @@ const loading = ref(false);
 
 // 对话框
 const dialogVisible = ref(false);
-const dialogTitle = ref('');
+const dialogTitle = ref("");
 const submitLoading = ref(false);
 const formRef = ref<FormInstance>();
 const formData = reactive({
   id: undefined as number | undefined,
   accountId: undefined as number | undefined,
-  name: '',
+  name: "",
   tagType: 1,
-  ruleExpression: '',
-  remark: '',
+  ruleExpression: "",
+  remark: "",
 });
 
 const formRules: FormRules = {
-  name: [{ required: true, message: '请输入标签名称', trigger: 'blur' }],
-  tagType: [{ required: true, message: '请选择标签类型', trigger: 'change' }],
+  name: [{ required: true, message: "请输入标签名称", trigger: "blur" }],
+  tagType: [{ required: true, message: "请选择标签类型", trigger: "change" }],
 };
 
 // 获取数据
@@ -160,7 +183,7 @@ const fetchData = async () => {
     const res = await getTagList(queryParams.accountId, queryParams.tagType);
     tableData.value = res || [];
   } catch (error) {
-    ElMessage.error('获取数据失败');
+    ElMessage.error("获取数据失败");
   } finally {
     loading.value = false;
   }
@@ -176,35 +199,35 @@ const fetchAccounts = async () => {
       fetchData();
     }
   } catch (error) {
-    ElMessage.error('获取公众号列表失败');
+    ElMessage.error("获取公众号列表失败");
   }
 };
 
 // 同步微信标签
 const handleSync = async () => {
   if (!queryParams.accountId) {
-    ElMessage.warning('请先选择公众号');
+    ElMessage.warning("请先选择公众号");
     return;
   }
   try {
     await syncTags(queryParams.accountId);
-    ElMessage.success('同步成功');
+    ElMessage.success("同步成功");
     fetchData();
   } catch (error) {
-    ElMessage.error('同步失败');
+    ElMessage.error("同步失败");
   }
 };
 
 // 新增
 const handleAdd = () => {
-  dialogTitle.value = '新建标签';
+  dialogTitle.value = "新建标签";
   formData.accountId = queryParams.accountId;
   dialogVisible.value = true;
 };
 
 // 编辑
 const handleEdit = (row: any) => {
-  dialogTitle.value = '编辑标签';
+  dialogTitle.value = "编辑标签";
   formData.id = row.id;
   formData.accountId = row.accountId;
   formData.name = row.name;
@@ -217,13 +240,13 @@ const handleEdit = (row: any) => {
 // 删除
 const handleDelete = async (row: any) => {
   try {
-    await ElMessageBox.confirm('确认删除该标签？', '提示', { type: 'warning' });
+    await ElMessageBox.confirm("确认删除该标签？", "提示", { type: "warning" });
     await deleteTag(row.id);
-    ElMessage.success('删除成功');
+    ElMessage.success("删除成功");
     fetchData();
   } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败');
+    if (error !== "cancel") {
+      ElMessage.error("删除失败");
     }
   }
 };
@@ -237,15 +260,15 @@ const handleSubmit = async () => {
     try {
       if (formData.id) {
         await updateTag(formData.id, formData);
-        ElMessage.success('修改成功');
+        ElMessage.success("修改成功");
       } else {
         await createTag(formData);
-        ElMessage.success('新增成功');
+        ElMessage.success("新增成功");
       }
       dialogVisible.value = false;
       fetchData();
     } catch (error) {
-      ElMessage.error('操作失败');
+      ElMessage.error("操作失败");
     } finally {
       submitLoading.value = false;
     }
@@ -257,10 +280,10 @@ const handleDialogClose = () => {
   formRef.value?.resetFields();
   formData.id = undefined;
   formData.accountId = queryParams.accountId;
-  formData.name = '';
+  formData.name = "";
   formData.tagType = 1;
-  formData.ruleExpression = '';
-  formData.remark = '';
+  formData.ruleExpression = "";
+  formData.remark = "";
 };
 
 onMounted(() => {

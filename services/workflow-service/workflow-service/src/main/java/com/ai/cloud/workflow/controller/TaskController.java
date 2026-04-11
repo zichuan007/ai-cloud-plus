@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.workflow.api.annotation.Idempotent;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
@@ -47,6 +48,7 @@ public class TaskController extends BaseController {
 
     /** 审批任务 - 同意 */
     @PostMapping("/{taskId}/approve")
+    @Idempotent(prefix = "workflow:approve:", expire = 5)
     public EnhancedResult<Void> approveTask(
             @PathVariable String taskId, @RequestBody @Valid ApproveTaskRequest request) {
         request.setTaskId(taskId);
