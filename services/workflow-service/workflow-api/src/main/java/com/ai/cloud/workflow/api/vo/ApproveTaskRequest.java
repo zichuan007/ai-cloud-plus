@@ -42,4 +42,5 @@ public class ApproveTaskRequest {
     private Long initiatorId;
 
     private String initiatorName;
+
 }

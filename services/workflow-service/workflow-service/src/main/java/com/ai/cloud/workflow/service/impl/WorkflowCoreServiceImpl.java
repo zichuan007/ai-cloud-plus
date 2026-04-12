@@ -1,6 +1,5 @@
 package com.ai.cloud.workflow.service.impl;
 
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,7 +7,6 @@ import java.util.Map;
 import org.flowable.engine.HistoryService;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
-import org.flowable.engine.runtime.Execution;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
@@ -19,7 +17,6 @@ import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
 import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
 import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
-import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.WorkflowCoreService;
 import com.ai.cloud.workflow.util.CosignatureHandler;
@@ -51,6 +48,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void recallProcess(RecallProcessRequest request) {
+
         log.info("开始撤回流程: 实例ID={}, 发起人={}", request.getProcessInstanceId(), request.getInitiatorId());
 
         // 1. 验证流程实例存在且由该用户发起
@@ -88,6 +86,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void delegateTask(DelegateTaskRequest request) {
+
         log.info("开始委派任务: 任务ID={}, 被委派人={}", request.getTaskId(), request.getDelegateUserId());
 
         Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
@@ -103,6 +102,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void addSigners(AddSignerRequest request) {
+
         log.info("开始加签: 任务ID={}, 加签人={}", request.getTaskId(), request.getUserIds());
 
         Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
@@ -127,6 +127,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void jumpProcess(JumpProcessRequest request) {
+
         log.info("开始跳转流程: 实例ID={}, 从 {} 到 {}",
                 request.getProcessInstanceId(), request.getCurrentNodeId(), request.getTargetNodeId());
 
@@ -142,6 +143,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void suspendProcessInstance(String processInstanceId, String reason) {
+
         log.info("挂起流程实例: {}", processInstanceId);
         runtimeService.suspendProcessInstanceById(processInstanceId);
         log.info("流程实例已挂起: {}", processInstanceId);
@@ -150,6 +152,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void activateProcessInstance(String processInstanceId) {
+
         log.info("激活流程实例: {}", processInstanceId);
         runtimeService.activateProcessInstanceById(processInstanceId);
         log.info("流程实例已激活: {}", processInstanceId);
@@ -158,6 +161,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     @Transactional
     public void cosignTask(ApproveTaskRequest request) {
+
         try {
             log.info("开始会签任务: 任务ID={}, 审批人ID={}", request.getTaskId(), request.getApproverId());
 
@@ -185,6 +189,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
     @Override
     public WfProcessInstancesView getProcessInstanceDetail(String processInstanceId) {
+
         ProcessInstance runningInstance = runtimeService.createProcessInstanceQuery()
                 .processInstanceId(processInstanceId)
                 .singleResult();
@@ -205,17 +210,20 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
     @Override
     public Map<String, Object> getProcessVariables(String processInstanceId) {
+
         return runtimeService.getVariables(processInstanceId);
     }
 
     @Override
     public void setProcessVariables(String processInstanceId, Map<String, Object> variables) {
+
         runtimeService.setVariables(processInstanceId, variables);
     }
 
     @Override
     @Transactional
     public void transferTask(String taskId, Long targetUserId) {
+
         log.info("转办任务: 任务ID={}, 目标用户ID={}", taskId, targetUserId);
 
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
@@ -228,6 +236,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     private WfProcessInstancesView convertRunningToView(ProcessInstance entity) {
+
         WfProcessInstancesView view = new WfProcessInstancesView();
         view.setProcessInstanceId(entity.getId());
         view.setProcessDefinitionKey(entity.getProcessDefinitionKey());
@@ -261,6 +270,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
     private WfProcessInstancesView convertHistoricToView(
             org.flowable.engine.history.HistoricProcessInstance entity) {
+
         WfProcessInstancesView view = new WfProcessInstancesView();
         view.setProcessInstanceId(entity.getId());
         view.setProcessDefinitionKey(entity.getProcessDefinitionKey());
@@ -284,4 +294,5 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         return view;
     }
+
 }

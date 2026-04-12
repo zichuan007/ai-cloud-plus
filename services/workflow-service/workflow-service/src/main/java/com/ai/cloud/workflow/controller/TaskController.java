@@ -2,22 +2,27 @@ package com.ai.cloud.workflow.controller;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
 import org.flowable.engine.TaskService;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.workflow.api.annotation.Idempotent;
 import com.ai.cloud.workflow.api.vo.AddSignerRequest;
+import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.ApprovedQueryRequest;
 import com.ai.cloud.workflow.api.vo.ApprovedRecordVO;
-import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
@@ -58,6 +63,7 @@ public class TaskController extends BaseController {
             PersonalProcessQueryService personalProcessQueryService,
             TaskService taskService,
             ApprovalGroupService approvalGroupService) {
+
         this.workflowCoreService = workflowCoreService;
         this.workflowProcessService = workflowProcessService;
         this.workflowQueryService = workflowQueryService;
@@ -69,13 +75,14 @@ public class TaskController extends BaseController {
     /**
      * 审批任务 - 同意
      *
-     * @param taskId 任务ID
+     * @param taskId  任务ID
      * @param request 审批请求
      */
     @PostMapping("/{taskId}/approve")
     @Idempotent(prefix = "workflow:approve:", expire = 5)
     public EnhancedResult<Void> approveTask(
             @PathVariable String taskId, @RequestBody @Valid ApproveTaskRequest request) {
+
         request.setTaskId(taskId);
         request.setApproverId(UserContextHolder.getCurrentUserId());
         request.setApproverName(UserContextHolder.getCurrentUsername());
@@ -88,12 +95,13 @@ public class TaskController extends BaseController {
     /**
      * 审批任务 - 拒绝
      *
-     * @param taskId 任务ID
+     * @param taskId  任务ID
      * @param request 拒绝请求
      */
     @PostMapping("/{taskId}/reject")
     public EnhancedResult<Void> rejectTask(
             @PathVariable String taskId, @RequestBody @Valid RejectTaskRequest request) {
+
         request.setTaskId(taskId);
         request.setApproverId(UserContextHolder.getCurrentUserId());
         request.setApproverName(UserContextHolder.getCurrentUsername());
@@ -103,10 +111,13 @@ public class TaskController extends BaseController {
         return EnhancedResult.success(null);
     }
 
-    /** 会签审批 */
+    /**
+     * 会签审批
+     */
     @PostMapping("/{taskId}/cosign")
     public EnhancedResult<Void> cosignTask(
             @PathVariable String taskId, @RequestBody @Valid ApproveTaskRequest request) {
+
         request.setTaskId(taskId);
         request.setApproverId(UserContextHolder.getCurrentUserId());
         request.setApproverName(UserContextHolder.getCurrentUsername());
@@ -120,10 +131,10 @@ public class TaskController extends BaseController {
      * 查询待办任务
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param status 状态
-     * @param tenantId 租户ID
-     * @param pageNum 页码
-     * @param pageSize 每页条数
+     * @param status               状态
+     * @param tenantId             租户ID
+     * @param pageNum              页码
+     * @param pageSize             每页条数
      */
     @GetMapping("/pending")
     public EnhancedResult<List<WfProcessApprovalRecords>> listPendingTasks(
@@ -150,10 +161,10 @@ public class TaskController extends BaseController {
      * 查询已办任务
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param approvalAction 审批动作
-     * @param tenantId 租户ID
-     * @param pageNum 页码
-     * @param pageSize 每页条数
+     * @param approvalAction       审批动作
+     * @param tenantId             租户ID
+     * @param pageNum              页码
+     * @param pageSize             每页条数
      */
     @GetMapping("/completed")
     public EnhancedResult<List<WfProcessApprovalRecords>> listCompletedTasks(
@@ -175,25 +186,28 @@ public class TaskController extends BaseController {
         List<WfProcessApprovalRecords> records =
                 result.getData() != null
                         ? result.getData().stream()
-                                .map(
-                                        vo -> {
-                                            WfProcessApprovalRecords record =
-                                                    new WfProcessApprovalRecords();
-                                            record.setProcessInstanceId(vo.getProcessInstanceId());
-                                            record.setNodeName(vo.getNodeName());
-                                            record.setApprovalAction(vo.getApprovalAction());
-                                            record.setApprovalTime(vo.getApprovalTime());
-                                            return record;
-                                        })
-                                .collect(Collectors.toList())
+                        .map(
+                                vo -> {
+                                    WfProcessApprovalRecords record =
+                                            new WfProcessApprovalRecords();
+                                    record.setProcessInstanceId(vo.getProcessInstanceId());
+                                    record.setNodeName(vo.getNodeName());
+                                    record.setApprovalAction(vo.getApprovalAction());
+                                    record.setApprovalTime(vo.getApprovalTime());
+                                    return record;
+                                })
+                        .collect(Collectors.toList())
                         : Collections.emptyList();
 
         return EnhancedResult.successPage(records, (long) records.size(), pageNum, pageSize);
     }
 
-    /** 待办任务数量 */
+    /**
+     * 待办任务数量
+     */
     @GetMapping("/pending/count")
     public EnhancedResult<Long> countPendingTasks(@RequestParam(defaultValue = "1") Long tenantId) {
+
         Long userId = UserContextHolder.getCurrentUserId();
         Long count = workflowQueryService.countPendingTasks(userId, tenantId);
         return EnhancedResult.success(count);
@@ -202,12 +216,13 @@ public class TaskController extends BaseController {
     /**
      * 转办任务
      *
-     * @param taskId 任务ID
+     * @param taskId  任务ID
      * @param request 转办请求
      */
     @PostMapping("/{taskId}/transfer")
     public EnhancedResult<Void> transferTask(
             @PathVariable String taskId, @RequestBody @Valid TaskTransferRequest request) {
+
         try {
             workflowCoreService.transferTask(taskId, request.getTargetUserId());
             return EnhancedResult.success(null);
@@ -220,12 +235,13 @@ public class TaskController extends BaseController {
     /**
      * 委派任务
      *
-     * @param taskId 任务ID
+     * @param taskId  任务ID
      * @param request 委派请求
      */
     @PostMapping("/{taskId}/delegate")
     public EnhancedResult<Void> delegateTask(
             @PathVariable String taskId, @RequestBody @Valid DelegateTaskRequest request) {
+
         try {
             request.setTaskId(taskId);
             workflowCoreService.delegateTask(request);
@@ -239,12 +255,13 @@ public class TaskController extends BaseController {
     /**
      * 加签
      *
-     * @param taskId 任务ID
+     * @param taskId  任务ID
      * @param request 加签请求
      */
     @PostMapping("/{taskId}/add-signers")
     public EnhancedResult<Void> addSigners(
             @PathVariable String taskId, @RequestBody @Valid AddSignerRequest request) {
+
         try {
             request.setTaskId(taskId);
             workflowCoreService.addSigners(request);
@@ -255,9 +272,12 @@ public class TaskController extends BaseController {
         }
     }
 
-    /** 获取任务表单 */
+    /**
+     * 获取任务表单
+     */
     @GetMapping("/{taskId}/form")
     public EnhancedResult<Object> getTaskForm(@PathVariable String taskId) {
+
         try {
             Object formData = workflowQueryService.getTaskFormData(taskId);
             return EnhancedResult.success(formData);
@@ -267,7 +287,9 @@ public class TaskController extends BaseController {
         }
     }
 
-    /** 查询组待办任务 (候选任务池) */
+    /**
+     * 查询组待办任务 (候选任务池)
+     */
     @GetMapping("/group-todo")
     public EnhancedResult<List<TaskVO>> queryGroupTasks(
             @RequestParam(defaultValue = "1") Long tenantId) {
@@ -305,22 +327,30 @@ public class TaskController extends BaseController {
         return EnhancedResult.successPage(voList, (long) voList.size(), 1, 10);
     }
 
-    /** 签收任务 (Claim) */
+    /**
+     * 签收任务 (Claim)
+     */
     @PostMapping("/{taskId}/claim")
     public EnhancedResult<Void> claimTask(@PathVariable String taskId) {
+
         Long userId = UserContextHolder.getCurrentUserId();
         taskService.claim(taskId, String.valueOf(userId));
         return EnhancedResult.success(null);
     }
 
-    /** 退回任务到组池 (Unclaim) */
+    /**
+     * 退回任务到组池 (Unclaim)
+     */
     @PostMapping("/{taskId}/unclaim")
     public EnhancedResult<Void> unclaimTask(@PathVariable String taskId) {
+
         taskService.unclaim(taskId);
         return EnhancedResult.success(null);
     }
 
-    /** 一键审批 (自动签收 + 完成) */
+    /**
+     * 一键审批 (自动签收 + 完成)
+     */
     @PostMapping("/{taskId}/approve-one-click")
     public EnhancedResult<Void> approveOneClick(
             @PathVariable String taskId,
@@ -343,4 +373,5 @@ public class TaskController extends BaseController {
         taskService.complete(taskId, variables != null ? variables : new java.util.HashMap<>());
         return EnhancedResult.success(null);
     }
+
 }
