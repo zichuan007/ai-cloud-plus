@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: rbac-service
+  main:
+    allow-circular-references: true
   cloud:
     nacos:
       config:

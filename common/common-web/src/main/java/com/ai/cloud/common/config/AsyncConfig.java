@@ -56,8 +56,8 @@ public class AsyncConfig implements AsyncConfigurer {
         };
     }
 
-    @Bean(name = "taskExecutor")
-    public Executor taskExecutor() {
+    @Bean(name = "appTaskExecutor")
+    public Executor appTaskExecutor() {
 
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 
@@ -128,7 +128,7 @@ public class AsyncConfig implements AsyncConfigurer {
     @Override
     public Executor getAsyncExecutor() {
 
-        return taskExecutor();
+        return appTaskExecutor();
     }
 
     @Override

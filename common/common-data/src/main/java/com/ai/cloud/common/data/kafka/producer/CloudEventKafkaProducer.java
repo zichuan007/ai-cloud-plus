@@ -21,9 +21,11 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@SuppressWarnings("rawtypes")
 public class CloudEventKafkaProducer {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    // 使用原始类型避免 Spring 泛型注入匹配失败 (Spring Boot 默认生成 KafkaTemplate<Object, Object>)
+    private final KafkaTemplate kafkaTemplate;
 
     /** 发送 CloudEvents 消息 */
     public <T> void send(String topic, CloudEventMessage<T> event) {
@@ -45,7 +47,6 @@ public class CloudEventKafkaProducer {
                     @Override
                     public void onFailure(Throwable ex) {
                         log.error("❌ Kafka 消息发送失败: topic={}, id={}", topic, event.getId(), ex);
-                        // 可在此处触发告警或写入本地重试队列
                     }
                 });
     }
