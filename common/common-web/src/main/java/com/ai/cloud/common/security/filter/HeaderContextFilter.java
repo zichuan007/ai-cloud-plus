@@ -8,7 +8,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -61,10 +60,13 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
             String deptIdStr = request.getHeader(HEADER_DEPT_ID);
             String traceId = request.getHeader(HEADER_TRACE_ID);
 
-            // 设置 Trace ID 到 MDC（用于日志追踪）
-            if (StringUtils.hasText(traceId)) {
-                org.slf4j.MDC.put(MDC_TRACE_ID, traceId);
+            // 隐患 2 修复：若未检测到 TraceId（如直连调试、内部调用），自动生成兜底 TraceId
+            if (!org.springframework.util.StringUtils.hasText(traceId)) {
+                traceId = java.util.UUID.randomUUID().toString().replace("-", "");
             }
+
+            // 设置 Trace ID 到 MDC（用于日志追踪）
+            org.slf4j.MDC.put(MDC_TRACE_ID, traceId);
 
             if (StringUtils.hasText(userIdStr) && StringUtils.hasText(username)) {
                 // Gateway 透传模式：直接使用 Header 中的用户信息

@@ -1,5 +1,8 @@
 package com.ai.cloud.common.mq.config;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -10,12 +13,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /**
- * Kafka 配置类
- * 提供 Producer 和 Consumer 的 Bean
+ * Kafka 配置类 提供 Producer 和 Consumer 的 Bean
  *
  * @author libin
  * @version V1.0
@@ -30,9 +29,7 @@ public class KafkaConfig {
     @Value("${spring.kafka.consumer.group-id:ai-cloud-group}")
     private String groupId;
 
-    /**
-     * Producer 配置
-     */
+    /** Producer 配置 */
     @Bean
     public ProducerFactory<String, String> producerFactory() {
         Map<String, Object> configProps = new HashMap<>();
@@ -44,17 +41,13 @@ public class KafkaConfig {
         return new DefaultKafkaProducerFactory<>(configProps);
     }
 
-    /**
-     * KafkaTemplate
-     */
+    /** KafkaTemplate */
     @Bean
     public KafkaTemplate<String, String> kafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
     }
 
-    /**
-     * Consumer 配置
-     */
+    /** Consumer 配置 */
     @Bean
     public ConsumerFactory<String, String> consumerFactory() {
         Map<String, Object> configProps = new HashMap<>();
@@ -66,12 +59,10 @@ public class KafkaConfig {
         return new DefaultKafkaConsumerFactory<>(configProps);
     }
 
-    /**
-     * Listener Container Factory
-     */
+    /** Listener Container Factory */
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory = 
+        ConcurrentKafkaListenerContainerFactory<String, String> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory());
         return factory;

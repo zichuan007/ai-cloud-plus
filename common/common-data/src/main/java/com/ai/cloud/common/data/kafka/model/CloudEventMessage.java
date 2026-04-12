@@ -11,8 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 统一消息模型 (遵循 CloudEvents v1.0 规范)
- * 所有 Kafka 消息必须使用此包装类，确保字段标准化、可追溯
+ * 统一消息模型 (遵循 CloudEvents v1.0 规范) 所有 Kafka 消息必须使用此包装类，确保字段标准化、可追溯
  *
  * @author libin
  * @version V1.0
@@ -55,9 +54,7 @@ public class CloudEventMessage<T> {
         private String userId;
     }
 
-    /**
-     * 快速构建消息
-     */
+    /** 快速构建消息 */
     public static <T> CloudEventMessage<T> of(String type, String source, T data) {
         return CloudEventMessage.<T>builder()
                 .id(UUID.randomUUID().toString())

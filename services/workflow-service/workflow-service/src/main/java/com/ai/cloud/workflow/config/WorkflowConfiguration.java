@@ -63,20 +63,18 @@ public class WorkflowConfiguration {
         return workflowEventListener;
     }
 
-    /**
-     * 会签任务处理器
-     */
+    /** 会签任务处理器 */
     @Bean
-    public CosignatureHandler cosignatureHandler(RuntimeService runtimeService, TaskService taskService) {
+    public CosignatureHandler cosignatureHandler(
+            RuntimeService runtimeService, TaskService taskService) {
         return new CosignatureHandler(runtimeService, taskService);
     }
 
-    /**
-     * 工作流操作日志记录器
-     */
+    /** 工作流操作日志记录器 */
     @Bean
     public WorkflowActionRecorder workflowActionRecorder(
-            ApprovalRecordService approvalRecordService, TaskService taskService,
+            ApprovalRecordService approvalRecordService,
+            TaskService taskService,
             RuntimeService runtimeService) {
         return new WorkflowActionRecorder(approvalRecordService, taskService, runtimeService);
     }

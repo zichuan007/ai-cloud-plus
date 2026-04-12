@@ -8,8 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 布隆过滤器工具类
- * 用于防止缓存穿透，在查询 DB 前快速判断 key 是否可能存在
+ * 布隆过滤器工具类 用于防止缓存穿透，在查询 DB 前快速判断 key 是否可能存在
  *
  * @author libin
  * @version V1.0
@@ -32,22 +31,23 @@ public class BloomFilterUtil {
      */
     public <T> RBloomFilter<T> getOrCreateFilter(
             String name, long expectedInsertions, double falsePositiveProbability) {
-        
+
         RBloomFilter<T> bloomFilter = redissonClient.getBloomFilter(name);
-        
+
         // 如果过滤器不存在或未初始化，则进行初始化
         if (!bloomFilter.isExists()) {
             bloomFilter.tryInit(expectedInsertions, falsePositiveProbability);
-            log.info("初始化布隆过滤器: name={}, expectedInsertions={}, fpp={}",
-                    name, expectedInsertions, falsePositiveProbability);
+            log.info(
+                    "初始化布隆过滤器: name={}, expectedInsertions={}, fpp={}",
+                    name,
+                    expectedInsertions,
+                    falsePositiveProbability);
         }
-        
+
         return bloomFilter;
     }
 
-    /**
-     * 添加元素到布隆过滤器
-     */
+    /** 添加元素到布隆过滤器 */
     public <T> boolean add(String name, T value, long expectedInsertions) {
         RBloomFilter<T> filter = getOrCreateFilter(name, expectedInsertions, 0.01);
         return filter.add(value);
@@ -55,6 +55,7 @@ public class BloomFilterUtil {
 
     /**
      * 判断元素是否可能存在
+     *
      * @return true 表示可能存在，false 表示一定不存在
      */
     public <T> boolean mightContain(String name, T value, long expectedInsertions) {
@@ -62,9 +63,7 @@ public class BloomFilterUtil {
         return filter.contains(value);
     }
 
-    /**
-     * 删除布隆过滤器 (注意：布隆过滤器不支持安全删除单个元素)
-     */
+    /** 删除布隆过滤器 (注意：布隆过滤器不支持安全删除单个元素) */
     public boolean deleteFilter(String name) {
         RBloomFilter<Object> filter = redissonClient.getBloomFilter(name);
         return filter.delete();

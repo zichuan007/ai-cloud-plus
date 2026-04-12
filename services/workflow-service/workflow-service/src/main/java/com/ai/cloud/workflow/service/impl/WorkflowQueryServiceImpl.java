@@ -134,13 +134,17 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
 
     @Override
     public List<WfProcessApprovalRecords> queryUserTasks(TaskQueryRequest request) {
-        log.debug("查询用户任务: 用户 ID={}, 状态={}, 租户 ID={}",
-                request.getUserId(), request.getStatus(), request.getTenantId());
+        log.debug(
+                "查询用户任务: 用户 ID={}, 状态={}, 租户 ID={}",
+                request.getUserId(),
+                request.getStatus(),
+                request.getTenantId());
 
         // 1. 构建任务查询：支持 Assignee（已签收）和 Candidate（待签收）两种模式
         org.flowable.task.api.TaskQuery taskQuery = taskService.createTaskQuery();
 
-        taskQuery.or()
+        taskQuery
+                .or()
                 .taskAssignee(request.getUserId().toString())
                 .taskCandidateUser(request.getUserId().toString())
                 .endOr();
@@ -156,15 +160,17 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
 
         // 3. 转换为审批记录实体（用于兼容现有逻辑）
         return tasks.stream()
-                .map(task -> {
-                    WfProcessApprovalRecords record = new WfProcessApprovalRecords();
-                    record.setTaskId(task.getId());
-                    record.setProcessInstanceId(task.getProcessInstanceId());
-                    record.setApproverId(request.getUserId());
-                    record.setCurrentTaskStatus(task.getName());
-                    record.setCreateTime(WorkflowDateConverter.toLocalDateTime(task.getCreateTime()));
-                    return record;
-                })
+                .map(
+                        task -> {
+                            WfProcessApprovalRecords record = new WfProcessApprovalRecords();
+                            record.setTaskId(task.getId());
+                            record.setProcessInstanceId(task.getProcessInstanceId());
+                            record.setApproverId(request.getUserId());
+                            record.setCurrentTaskStatus(task.getName());
+                            record.setCreateTime(
+                                    WorkflowDateConverter.toLocalDateTime(task.getCreateTime()));
+                            return record;
+                        })
                 .collect(Collectors.toList());
     }
 

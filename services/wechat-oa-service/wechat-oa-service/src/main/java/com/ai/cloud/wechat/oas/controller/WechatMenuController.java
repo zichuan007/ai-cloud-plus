@@ -40,10 +40,7 @@ public class WechatMenuController {
     @GetMapping("/tree")
     public EnhancedResult<List<MenuDto>> getMenuTree(@RequestParam Long accountId) {
         List<WechatMenu> menus = menuService.getMenuTree(accountId);
-        List<MenuDto> dtoList =
-                menus.stream()
-                        .map(this::convertToDto)
-                        .collect(Collectors.toList());
+        List<MenuDto> dtoList = menus.stream().map(this::convertToDto).collect(Collectors.toList());
         return EnhancedResult.success(dtoList);
     }
 

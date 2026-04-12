@@ -49,12 +49,17 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Transactional
     public void recallProcess(RecallProcessRequest request) {
 
-        log.info("开始撤回流程: 实例ID={}, 发起人={}", request.getProcessInstanceId(), request.getInitiatorId());
+        log.info(
+                "开始撤回流程: 实例ID={}, 发起人={}",
+                request.getProcessInstanceId(),
+                request.getInitiatorId());
 
         // 1. 验证流程实例存在且由该用户发起
-        ProcessInstance instance = runtimeService.createProcessInstanceQuery()
-                .processInstanceId(request.getProcessInstanceId())
-                .singleResult();
+        ProcessInstance instance =
+                runtimeService
+                        .createProcessInstanceQuery()
+                        .processInstanceId(request.getProcessInstanceId())
+                        .singleResult();
 
         if (instance == null) {
             throw new RuntimeException("流程实例不存在或已结束，无法撤回");
@@ -67,11 +72,15 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         // 2. 验证当前节点是否已被处理（若已有非发起人处理过任务，则不可撤回）
         // 简单实现：检查是否有历史任务（除启动外）
-        long completedTasks = historyService.createHistoricTaskInstanceQuery()
-                .processInstanceId(request.getProcessInstanceId())
-                .taskAssigneeNot(startUserId)
-                .finished()
-                .count();
+        long completedTasks =
+                historyService
+                        .createHistoricTaskInstanceQuery()
+                        .processInstanceId(request.getProcessInstanceId())
+                        .finished()
+                        .list()
+                        .stream()
+                        .filter(t -> !startUserId.equals(t.getAssignee()))
+                        .count();
 
         if (completedTasks > 0) {
             throw new RuntimeException("已有其他用户处理过任务，无法撤回");
@@ -79,7 +88,8 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         // 3. 执行撤回：删除当前实例并重新启动（或跳转回开始节点）
         // 这里采用删除实例的方式，实际业务中可能需要保留记录或跳转
-        runtimeService.deleteProcessInstance(request.getProcessInstanceId(), "用户撤回: " + request.getReason());
+        runtimeService.deleteProcessInstance(
+                request.getProcessInstanceId(), "用户撤回: " + request.getReason());
         log.info("流程撤回成功: 实例ID={}", request.getProcessInstanceId());
     }
 
@@ -119,7 +129,8 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         for (Long userId : request.getUserIds()) {
             Map<String, Object> vars = new HashMap<>();
             vars.put("assignee", userId.toString());
-            runtimeService.addMultiInstanceExecution(task.getTaskDefinitionKey(), executionId, vars);
+            runtimeService.addMultiInstanceExecution(
+                    task.getTaskDefinitionKey(), executionId, vars);
             log.info("已添加加签人: {}", userId);
         }
     }
@@ -128,11 +139,15 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Transactional
     public void jumpProcess(JumpProcessRequest request) {
 
-        log.info("开始跳转流程: 实例ID={}, 从 {} 到 {}",
-                request.getProcessInstanceId(), request.getCurrentNodeId(), request.getTargetNodeId());
+        log.info(
+                "开始跳转流程: 实例ID={}, 从 {} 到 {}",
+                request.getProcessInstanceId(),
+                request.getCurrentNodeId(),
+                request.getTargetNodeId());
 
         // 使用 Flowable 的 ChangeActivityStateBuilder 进行自由跳转
-        runtimeService.createChangeActivityStateBuilder()
+        runtimeService
+                .createChangeActivityStateBuilder()
                 .processInstanceId(request.getProcessInstanceId())
                 .moveActivityIdTo(request.getCurrentNodeId(), request.getTargetNodeId())
                 .changeState();
@@ -165,22 +180,29 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         try {
             log.info("开始会签任务: 任务ID={}, 审批人ID={}", request.getTaskId(), request.getApproverId());
 
-            Task task = taskService.createTaskQuery()
-                    .taskId(request.getTaskId())
-                    .taskCandidateUser(request.getApproverId().toString())
-                    .singleResult();
+            Task task =
+                    taskService
+                            .createTaskQuery()
+                            .taskId(request.getTaskId())
+                            .taskCandidateUser(request.getApproverId().toString())
+                            .singleResult();
 
             if (task == null) {
                 throw new RuntimeException("任务不存在或当前用户不是候选人: " + request.getTaskId());
             }
 
-            Map<String, Object> variables = CosignatureHandler.buildCosignatureVariables(
-                    request.getApproverId(), request.getComment());
-            CosignatureResult result = cosignatureHandler.process(task, request.getApproverId(),
-                    request.getComment(), variables);
+            Map<String, Object> variables =
+                    CosignatureHandler.buildCosignatureVariables(
+                            request.getApproverId(), request.getComment());
+            CosignatureResult result =
+                    cosignatureHandler.process(
+                            task, request.getApproverId(), request.getComment(), variables);
 
-            log.info("会签任务处理完成: 任务ID={}, 进度={}/{}",
-                    request.getTaskId(), result.getCurrentCount(), result.getRequiredCount());
+            log.info(
+                    "会签任务处理完成: 任务ID={}, 进度={}/{}",
+                    request.getTaskId(),
+                    result.getCurrentCount(),
+                    result.getRequiredCount());
         } catch (Exception e) {
             log.error("会签任务失败: 任务ID={}, 错误信息={}", request.getTaskId(), e.getMessage(), e);
             throw new RuntimeException("会签任务失败: " + e.getMessage(), e);
@@ -190,15 +212,18 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     @Override
     public WfProcessInstancesView getProcessInstanceDetail(String processInstanceId) {
 
-        ProcessInstance runningInstance = runtimeService.createProcessInstanceQuery()
-                .processInstanceId(processInstanceId)
-                .singleResult();
+        ProcessInstance runningInstance =
+                runtimeService
+                        .createProcessInstanceQuery()
+                        .processInstanceId(processInstanceId)
+                        .singleResult();
         if (runningInstance != null) {
             return convertRunningToView(runningInstance);
         }
 
         org.flowable.engine.history.HistoricProcessInstance historicInstance =
-                historyService.createHistoricProcessInstanceQuery()
+                historyService
+                        .createHistoricProcessInstanceQuery()
                         .processInstanceId(processInstanceId)
                         .singleResult();
         if (historicInstance != null) {
@@ -294,5 +319,4 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         return view;
     }
-
 }

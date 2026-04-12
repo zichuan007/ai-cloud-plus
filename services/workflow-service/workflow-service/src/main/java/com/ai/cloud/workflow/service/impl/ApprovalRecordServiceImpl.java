@@ -7,7 +7,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
-import com.ai.cloud.common.core.util.TraceIdUtil;
 import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
 import com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
@@ -38,7 +37,7 @@ public class ApprovalRecordServiceImpl
     public void recordApprovalAction(ApprovalActionContext context) {
 
         WfProcessApprovalRecords record = new WfProcessApprovalRecords();
-        record.setTraceId(TraceIdUtil.getTraceId());
+        record.setTraceId(java.util.UUID.randomUUID().toString());
         record.setProcessInstanceId(context.getProcessInstanceId());
         record.setExecutionId(context.getExecutionId());
         record.setTaskId(context.getTaskId());

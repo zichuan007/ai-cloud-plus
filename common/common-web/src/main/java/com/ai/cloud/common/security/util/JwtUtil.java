@@ -123,7 +123,8 @@ public class JwtUtil {
     public String generateRefreshToken(String username, Long userId) {
         Date now = new Date();
         // Refresh Token 默认 7 天
-        long expirationMillis = refreshExpirationSec != null ? refreshExpirationSec * 1000 : 604800000L;
+        long expirationMillis =
+                refreshExpirationSec != null ? refreshExpirationSec * 1000 : 604800000L;
         Date expiryDate = new Date(now.getTime() + expirationMillis);
 
         return Jwts.builder()

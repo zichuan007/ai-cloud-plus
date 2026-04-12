@@ -1,6 +1,5 @@
 package com.ai.cloud.workflow.service;
 
-import java.util.List;
 import java.util.Map;
 
 import com.ai.cloud.workflow.api.vo.AddSignerRequest;
@@ -8,7 +7,6 @@ import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
 import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
 import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
-import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 
 /**

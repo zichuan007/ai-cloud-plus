@@ -18,13 +18,13 @@ public class TreeUtil {
     /**
      * 构建树形结构
      *
-     * @param list          平铺列表
-     * @param getId         获取 ID 的函数
-     * @param getParentId   获取父 ID 的函数
-     * @param isRoot        判断是否为根节点的函数 (例如: id -> id == 0 || id == null)
-     * @param setChildren   设置子节点的函数
-     * @param <T>           节点类型
-     * @param <ID>          ID 类型
+     * @param list 平铺列表
+     * @param getId 获取 ID 的函数
+     * @param getParentId 获取父 ID 的函数
+     * @param isRoot 判断是否为根节点的函数 (例如: id -> id == 0 || id == null)
+     * @param setChildren 设置子节点的函数
+     * @param <T> 节点类型
+     * @param <ID> ID 类型
      * @return 树形结构列表
      */
     public static <T, ID> List<T> buildTree(

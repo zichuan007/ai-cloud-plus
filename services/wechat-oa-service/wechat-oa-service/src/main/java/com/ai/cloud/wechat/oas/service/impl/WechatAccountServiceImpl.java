@@ -97,14 +97,19 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
                             && account.getAccessToken() != null
                             && account.getTokenExpireTime() != null
                             && account.getTokenExpireTime().isAfter(LocalDateTime.now())) {
-                        
+
                         token = account.getAccessToken();
                         long seconds =
-                                java.time.Duration.between(LocalDateTime.now(), account.getTokenExpireTime())
+                                java.time.Duration.between(
+                                                LocalDateTime.now(), account.getTokenExpireTime())
                                         .getSeconds();
                         stringRedisTemplate
                                 .opsForValue()
-                                .set(redisKey, token, seconds, java.util.concurrent.TimeUnit.SECONDS);
+                                .set(
+                                        redisKey,
+                                        token,
+                                        seconds,
+                                        java.util.concurrent.TimeUnit.SECONDS);
                         return token;
                     }
 

@@ -33,8 +33,8 @@ public class CosignatureHandler {
      * @param variables 流程变量（由调用方准备，会在此方法中添加会签相关变量）
      * @return 会签结果
      */
-    public CosignatureResult process(Task task, Long approverId, String comment,
-            Map<String, Object> variables) {
+    public CosignatureResult process(
+            Task task, Long approverId, String comment, Map<String, Object> variables) {
 
         String executionId = task.getExecutionId();
 
@@ -77,7 +77,9 @@ public class CosignatureHandler {
             taskService.complete(task.getId(), variables);
             log.info("会签任务完成: 任务ID={}, 总共{}个审批人", task.getId(), cosignatureCount);
         } else {
-            log.info("会签任务待续: 任务ID={}, 还需要{}个审批人", task.getId(),
+            log.info(
+                    "会签任务待续: 任务ID={}, 还需要{}个审批人",
+                    task.getId(),
                     requiredSignatures - cosignatureCount);
         }
 
@@ -99,9 +101,7 @@ public class CosignatureHandler {
         return variables;
     }
 
-    /**
-     * 会签结果
-     */
+    /** 会签结果 */
     public static class CosignatureResult {
         private final boolean complete;
         private final int currentCount;

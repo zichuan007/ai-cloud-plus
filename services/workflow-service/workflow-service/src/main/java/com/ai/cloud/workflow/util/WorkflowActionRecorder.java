@@ -40,24 +40,27 @@ public class WorkflowActionRecorder {
      * @param request 启动请求
      */
     public void recordProcessInitiation(String processInstanceId, InitiateProcessRequest request) {
-        ApprovalActionContext context = ApprovalActionContext.builder()
-                .processInstanceId(processInstanceId)
-                .taskId(null)
-                .nodeId(null)
-                .nodeName("流程启动")
-                .initiatorId(request.getInitiatorId())
-                .initiatorName(request.getInitiatorName())
-                .approverId(request.getInitiatorId())
-                .approverName(request.getInitiatorName())
-                .approvalAction("INITIATE")
-                .approvalComment("流程启动")
-                .approvalTime(LocalDateTime.now())
-                .previousTaskStatus(null)
-                .currentTaskStatus("RUNNING")
-                .tenantId(request.getTenantId())
-                .businessDataSnapshot(
-                        request.getBusinessData() != null ? request.getBusinessData().toString() : null)
-                .build();
+        ApprovalActionContext context =
+                ApprovalActionContext.builder()
+                        .processInstanceId(processInstanceId)
+                        .taskId(null)
+                        .nodeId(null)
+                        .nodeName("流程启动")
+                        .initiatorId(request.getInitiatorId())
+                        .initiatorName(request.getInitiatorName())
+                        .approverId(request.getInitiatorId())
+                        .approverName(request.getInitiatorName())
+                        .approvalAction("INITIATE")
+                        .approvalComment("流程启动")
+                        .approvalTime(LocalDateTime.now())
+                        .previousTaskStatus(null)
+                        .currentTaskStatus("RUNNING")
+                        .tenantId(request.getTenantId())
+                        .businessDataSnapshot(
+                                request.getBusinessData() != null
+                                        ? request.getBusinessData().toString()
+                                        : null)
+                        .build();
 
         approvalRecordService.recordApprovalAction(context);
     }
@@ -74,25 +77,28 @@ public class WorkflowActionRecorder {
             return;
         }
 
-        ApprovalActionContext context = ApprovalActionContext.builder()
-                .processInstanceId(task.getProcessInstanceId())
-                .executionId(task.getExecutionId())
-                .taskId(request.getTaskId())
-                .nodeId(task.getTaskDefinitionKey())
-                .nodeName(task.getName())
-                .initiatorId(request.getInitiatorId())
-                .initiatorName(request.getInitiatorName())
-                .approverId(request.getApproverId())
-                .approverName(request.getApproverName())
-                .approvalAction(action)
-                .approvalComment(request.getComment())
-                .approvalTime(LocalDateTime.now())
-                .previousTaskStatus("ASSIGNED")
-                .currentTaskStatus("COMPLETED")
-                .tenantId(request.getTenantId())
-                .businessDataSnapshot(
-                        request.getBusinessData() != null ? request.getBusinessData().toString() : null)
-                .build();
+        ApprovalActionContext context =
+                ApprovalActionContext.builder()
+                        .processInstanceId(task.getProcessInstanceId())
+                        .executionId(task.getExecutionId())
+                        .taskId(request.getTaskId())
+                        .nodeId(task.getTaskDefinitionKey())
+                        .nodeName(task.getName())
+                        .initiatorId(request.getInitiatorId())
+                        .initiatorName(request.getInitiatorName())
+                        .approverId(request.getApproverId())
+                        .approverName(request.getApproverName())
+                        .approvalAction(action)
+                        .approvalComment(request.getComment())
+                        .approvalTime(LocalDateTime.now())
+                        .previousTaskStatus("ASSIGNED")
+                        .currentTaskStatus("COMPLETED")
+                        .tenantId(request.getTenantId())
+                        .businessDataSnapshot(
+                                request.getBusinessData() != null
+                                        ? request.getBusinessData().toString()
+                                        : null)
+                        .build();
 
         approvalRecordService.recordApprovalAction(context);
     }
@@ -108,23 +114,24 @@ public class WorkflowActionRecorder {
             return;
         }
 
-        ApprovalActionContext context = ApprovalActionContext.builder()
-                .processInstanceId(task.getProcessInstanceId())
-                .executionId(task.getExecutionId())
-                .taskId(request.getTaskId())
-                .nodeId(task.getTaskDefinitionKey())
-                .nodeName(task.getName())
-                .initiatorId(request.getInitiatorId())
-                .initiatorName(request.getInitiatorName())
-                .approverId(request.getApproverId())
-                .approverName(request.getApproverName())
-                .approvalAction("REJECT")
-                .approvalComment(request.getComment())
-                .approvalTime(LocalDateTime.now())
-                .previousTaskStatus("ASSIGNED")
-                .currentTaskStatus("REJECTED")
-                .tenantId(request.getTenantId())
-                .build();
+        ApprovalActionContext context =
+                ApprovalActionContext.builder()
+                        .processInstanceId(task.getProcessInstanceId())
+                        .executionId(task.getExecutionId())
+                        .taskId(request.getTaskId())
+                        .nodeId(task.getTaskDefinitionKey())
+                        .nodeName(task.getName())
+                        .initiatorId(request.getInitiatorId())
+                        .initiatorName(request.getInitiatorName())
+                        .approverId(request.getApproverId())
+                        .approverName(request.getApproverName())
+                        .approvalAction("REJECT")
+                        .approvalComment(request.getComment())
+                        .approvalTime(LocalDateTime.now())
+                        .previousTaskStatus("ASSIGNED")
+                        .currentTaskStatus("REJECTED")
+                        .tenantId(request.getTenantId())
+                        .build();
 
         approvalRecordService.recordApprovalAction(context);
     }
@@ -136,34 +143,43 @@ public class WorkflowActionRecorder {
      * @param currentCount 当前会签数
      * @param requiredCount 所需会签数
      */
-    public void recordCosignatureAction(ApproveTaskRequest request, int currentCount,
-            int requiredCount) {
+    public void recordCosignatureAction(
+            ApproveTaskRequest request, int currentCount, int requiredCount) {
         Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
         if (task == null) {
             return;
         }
 
         boolean isComplete = currentCount >= requiredCount;
-        ApprovalActionContext context = ApprovalActionContext.builder()
-                .processInstanceId(task.getProcessInstanceId())
-                .executionId(task.getExecutionId())
-                .taskId(request.getTaskId())
-                .nodeId(task.getTaskDefinitionKey())
-                .nodeName(task.getName())
-                .initiatorId(request.getInitiatorId())
-                .initiatorName(request.getInitiatorName())
-                .approverId(request.getApproverId())
-                .approverName(request.getApproverName())
-                .approvalAction("COSIGNATURE")
-                .approvalComment("会签操作 - " + request.getComment() + " (当前" + currentCount + "/"
-                        + requiredCount + ")")
-                .approvalTime(LocalDateTime.now())
-                .previousTaskStatus("COSIGNATURE_IN_PROGRESS")
-                .currentTaskStatus(isComplete ? "COMPLETED" : "COSIGNATURE_IN_PROGRESS")
-                .tenantId(request.getTenantId())
-                .businessDataSnapshot(
-                        request.getBusinessData() != null ? request.getBusinessData().toString() : null)
-                .build();
+        ApprovalActionContext context =
+                ApprovalActionContext.builder()
+                        .processInstanceId(task.getProcessInstanceId())
+                        .executionId(task.getExecutionId())
+                        .taskId(request.getTaskId())
+                        .nodeId(task.getTaskDefinitionKey())
+                        .nodeName(task.getName())
+                        .initiatorId(request.getInitiatorId())
+                        .initiatorName(request.getInitiatorName())
+                        .approverId(request.getApproverId())
+                        .approverName(request.getApproverName())
+                        .approvalAction("COSIGNATURE")
+                        .approvalComment(
+                                "会签操作 - "
+                                        + request.getComment()
+                                        + " (当前"
+                                        + currentCount
+                                        + "/"
+                                        + requiredCount
+                                        + ")")
+                        .approvalTime(LocalDateTime.now())
+                        .previousTaskStatus("COSIGNATURE_IN_PROGRESS")
+                        .currentTaskStatus(isComplete ? "COMPLETED" : "COSIGNATURE_IN_PROGRESS")
+                        .tenantId(request.getTenantId())
+                        .businessDataSnapshot(
+                                request.getBusinessData() != null
+                                        ? request.getBusinessData().toString()
+                                        : null)
+                        .build();
 
         approvalRecordService.recordApprovalAction(context);
     }
@@ -174,23 +190,28 @@ public class WorkflowActionRecorder {
      * @param request 回退请求
      */
     public void recordRollbackAction(RollbackProcessRequest request) {
-        ApprovalActionContext context = ApprovalActionContext.builder()
-                .processInstanceId(request.getProcessInstanceId())
-                .taskId(null)
-                .nodeId(request.getTargetNodeId())
-                .nodeName("流程回退")
-                .initiatorId(request.getOperatorId())
-                .initiatorName(request.getOperatorName())
-                .approverId(request.getOperatorId())
-                .approverName(request.getOperatorName())
-                .approvalAction("ROLLBACK")
-                .approvalComment("回退到节点: " + request.getTargetNodeId() + ", 原因: " + request.getReason())
-                .approvalTime(LocalDateTime.now())
-                .previousTaskStatus("RUNNING")
-                .currentTaskStatus("ROLLED_BACK")
-                .tenantId(request.getTenantId())
-                .businessDataSnapshot(null)
-                .build();
+        ApprovalActionContext context =
+                ApprovalActionContext.builder()
+                        .processInstanceId(request.getProcessInstanceId())
+                        .taskId(null)
+                        .nodeId(request.getTargetNodeId())
+                        .nodeName("流程回退")
+                        .initiatorId(request.getOperatorId())
+                        .initiatorName(request.getOperatorName())
+                        .approverId(request.getOperatorId())
+                        .approverName(request.getOperatorName())
+                        .approvalAction("ROLLBACK")
+                        .approvalComment(
+                                "回退到节点: "
+                                        + request.getTargetNodeId()
+                                        + ", 原因: "
+                                        + request.getReason())
+                        .approvalTime(LocalDateTime.now())
+                        .previousTaskStatus("RUNNING")
+                        .currentTaskStatus("ROLLED_BACK")
+                        .tenantId(request.getTenantId())
+                        .businessDataSnapshot(null)
+                        .build();
 
         approvalRecordService.recordApprovalAction(context);
     }
@@ -201,23 +222,24 @@ public class WorkflowActionRecorder {
      * @param request 终止请求
      */
     public void recordTerminationAction(TerminateProcessRequest request) {
-        ApprovalActionContext context = ApprovalActionContext.builder()
-                .processInstanceId(request.getProcessInstanceId())
-                .taskId(null)
-                .nodeId(null)
-                .nodeName("流程终止")
-                .initiatorId(request.getOperatorId())
-                .initiatorName(request.getOperatorName())
-                .approverId(request.getOperatorId())
-                .approverName(request.getOperatorName())
-                .approvalAction("TERMINATE")
-                .approvalComment("流程终止, 原因: " + request.getReason())
-                .approvalTime(LocalDateTime.now())
-                .previousTaskStatus("RUNNING")
-                .currentTaskStatus("TERMINATED")
-                .tenantId(request.getTenantId())
-                .businessDataSnapshot(null)
-                .build();
+        ApprovalActionContext context =
+                ApprovalActionContext.builder()
+                        .processInstanceId(request.getProcessInstanceId())
+                        .taskId(null)
+                        .nodeId(null)
+                        .nodeName("流程终止")
+                        .initiatorId(request.getOperatorId())
+                        .initiatorName(request.getOperatorName())
+                        .approverId(request.getOperatorId())
+                        .approverName(request.getOperatorName())
+                        .approvalAction("TERMINATE")
+                        .approvalComment("流程终止, 原因: " + request.getReason())
+                        .approvalTime(LocalDateTime.now())
+                        .previousTaskStatus("RUNNING")
+                        .currentTaskStatus("TERMINATED")
+                        .tenantId(request.getTenantId())
+                        .businessDataSnapshot(null)
+                        .build();
 
         approvalRecordService.recordApprovalAction(context);
     }
@@ -238,9 +260,7 @@ public class WorkflowActionRecorder {
         return variables;
     }
 
-    /**
-     * 设置回退流程变量
-     */
+    /** 设置回退流程变量 */
     public void setRollbackVariables(RollbackProcessRequest request) {
         String instanceId = request.getProcessInstanceId();
         runtimeService.setVariable(instanceId, "rollback_to", request.getTargetNodeId());

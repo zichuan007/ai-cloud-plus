@@ -11,11 +11,11 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.idempotent.annotation.Idempotent;
-import com.ai.cloud.common.idempotent.annotation.Idempotent.KeyStrategy;
 import com.ai.cloud.common.security.util.UserContextHolder;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,8 +35,9 @@ public class IdempotentInterceptor implements HandlerInterceptor {
     private final ObjectMapper objectMapper;
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response,
-            Object handler) throws Exception {
+    public boolean preHandle(
+            HttpServletRequest request, HttpServletResponse response, Object handler)
+            throws Exception {
 
         if (!(handler instanceof HandlerMethod)) {
             return true;
@@ -55,8 +56,14 @@ public class IdempotentInterceptor implements HandlerInterceptor {
         String idempotentKey = generateIdempotentKey(request, idempotent);
 
         // 尝试设置 Redis key（如果已存在则返回 false）
-        Boolean success = redisTemplate.opsForValue()
-                .setIfAbsent(idempotentKey, "1", idempotent.expire(), java.util.concurrent.TimeUnit.SECONDS);
+        Boolean success =
+                redisTemplate
+                        .opsForValue()
+                        .setIfAbsent(
+                                idempotentKey,
+                                "1",
+                                idempotent.expire(),
+                                java.util.concurrent.TimeUnit.SECONDS);
 
         if (Boolean.FALSE.equals(success)) {
             // 幂等键已存在，说明是重复提交
@@ -64,17 +71,17 @@ public class IdempotentInterceptor implements HandlerInterceptor {
 
             response.setContentType("application/json;charset=UTF-8");
             response.setStatus(429); // Too Many Requests
-            response.getWriter().write(
-                    objectMapper.writeValueAsString(EnhancedResult.error(429, idempotent.message())));
+            response.getWriter()
+                    .write(
+                            objectMapper.writeValueAsString(
+                                    EnhancedResult.error(429, idempotent.message())));
             return false;
         }
 
         return true;
     }
 
-    /**
-     * 生成幂等键
-     */
+    /** 生成幂等键 */
     private String generateIdempotentKey(HttpServletRequest request, Idempotent idempotent) {
         StringBuilder keyBuilder = new StringBuilder(idempotent.prefix());
 
@@ -97,7 +104,8 @@ public class IdempotentInterceptor implements HandlerInterceptor {
             case USER_PATH:
                 // 基于用户 ID + 接口路径
                 Long userId = UserContextHolder.getCurrentUserId();
-                keyBuilder.append(userId != null ? userId : "anonymous")
+                keyBuilder
+                        .append(userId != null ? userId : "anonymous")
                         .append(":")
                         .append(request.getRequestURI());
                 break;
@@ -110,20 +118,21 @@ public class IdempotentInterceptor implements HandlerInterceptor {
         return keyBuilder.toString();
     }
 
-    /**
-     * 获取请求参数
-     */
+    /** 获取请求参数 */
     private String getRequestParams(HttpServletRequest request) {
         StringBuilder params = new StringBuilder();
-        request.getParameterMap().forEach((key, values) -> {
-            params.append(key).append("=").append(Arrays.toString(values)).append("&");
-        });
+        request.getParameterMap()
+                .forEach(
+                        (key, values) -> {
+                            params.append(key)
+                                    .append("=")
+                                    .append(Arrays.toString(values))
+                                    .append("&");
+                        });
         return params.toString();
     }
 
-    /**
-     * MD5 加密
-     */
+    /** MD5 加密 */
     private String md5(String input) {
         try {
             MessageDigest md = MessageDigest.getInstance("MD5");

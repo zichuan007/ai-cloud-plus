@@ -14,7 +14,11 @@ import com.ai.cloud.common.core.interceptor.SlowQueryInterceptor;
  * @since 2026-04-12
  */
 @Configuration
-@ConditionalOnProperty(prefix = "mybatis.slow-query", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(
+        prefix = "mybatis.slow-query",
+        name = "enabled",
+        havingValue = "true",
+        matchIfMissing = true)
 public class SlowQueryAutoConfiguration {
 
     @Bean

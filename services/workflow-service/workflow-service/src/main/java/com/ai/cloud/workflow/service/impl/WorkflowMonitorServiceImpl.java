@@ -67,7 +67,8 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
                     taskService
                             .createTaskQuery()
                             .taskCreatedBefore(
-                                    java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
+                                    java.sql.Timestamp.valueOf(
+                                            LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
                             .count();
             stats.put("timeoutTasks", timeoutTasks);
 
@@ -177,7 +178,9 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
                     if (!instances.isEmpty()) {
                         avgDuration =
                                 instances.stream()
-                                                .mapToLong(HistoricProcessInstance::getDurationInMillis)
+                                                .mapToLong(
+                                                        HistoricProcessInstance
+                                                                ::getDurationInMillis)
                                                 .sum()
                                         / instances.size();
                     }
@@ -215,7 +218,8 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
                     taskService
                             .createTaskQuery()
                             .taskCreatedBefore(
-                                    java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
+                                    java.sql.Timestamp.valueOf(
+                                            LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
                             .orderByTaskCreateTime()
                             .asc()
                             .list();
@@ -273,7 +277,8 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
                     taskService
                             .createTaskQuery()
                             .taskCreatedBefore(
-                                    java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
+                                    java.sql.Timestamp.valueOf(
+                                            LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
                             .count();
             long onTimeTasks = totalPendingTasks - timeoutCount;
             double onTimeRate =
@@ -427,11 +432,13 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
 
         try {
             // 1. 统计超时任务总数
-            long totalTimeoutTasks = taskService
-                    .createTaskQuery()
-                    .taskCreatedBefore(
-                            java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
-                    .count();
+            long totalTimeoutTasks =
+                    taskService
+                            .createTaskQuery()
+                            .taskCreatedBefore(
+                                    java.sql.Timestamp.valueOf(
+                                            LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
+                            .count();
             slaData.put("totalViolations", totalTimeoutTasks);
 
             // 2. 统计各流程类型的超时比例
@@ -439,12 +446,14 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
             List<Map<String, Object>> violationsByType = new ArrayList<>();
 
             for (ProcessDefinition def : definitions) {
-                long typeTimeoutCount = taskService
-                        .createTaskQuery()
-                        .processDefinitionId(def.getId())
-                        .taskCreatedBefore(
-                                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
-                        .count();
+                long typeTimeoutCount =
+                        taskService
+                                .createTaskQuery()
+                                .processDefinitionId(def.getId())
+                                .taskCreatedBefore(
+                                        java.sql.Timestamp.valueOf(
+                                                LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
+                                .count();
 
                 if (typeTimeoutCount > 0) {
                     Map<String, Object> item = new HashMap<>();
@@ -456,11 +465,12 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
             slaData.put("violationsByType", violationsByType);
 
             // 3. 严重超时 (超过 24 小时)
-            long criticalViolations = taskService
-                    .createTaskQuery()
-                    .taskCreatedBefore(
-                            java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(24)))
-                    .count();
+            long criticalViolations =
+                    taskService
+                            .createTaskQuery()
+                            .taskCreatedBefore(
+                                    java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(24)))
+                            .count();
             slaData.put("criticalViolations", criticalViolations);
 
         } catch (Exception e) {

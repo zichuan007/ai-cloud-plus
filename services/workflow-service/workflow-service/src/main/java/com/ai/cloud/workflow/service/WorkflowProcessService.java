@@ -17,8 +17,7 @@ import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 
 /**
- * 工作流流程服务接口 提供统一的流程启动、审批、回退、终止等操作
- * 通过 processDefinitionKey 区分不同流程类型，支持动态扩展
+ * 工作流流程服务接口 提供统一的流程启动、审批、回退、终止等操作 通过 processDefinitionKey 区分不同流程类型，支持动态扩展
  *
  * @author libin
  * @version V1.0
@@ -30,7 +29,7 @@ public interface WorkflowProcessService {
      * 统一启动流程入口
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param request              启动请求
+     * @param request 启动请求
      * @return 流程实例ID
      */
     String startProcess(String processDefinitionKey, InitiateProcessRequest request);
@@ -39,7 +38,7 @@ public interface WorkflowProcessService {
      * 统一审批任务入口
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param request              审批请求
+     * @param request 审批请求
      */
     void approveTask(String processDefinitionKey, ApproveTaskRequest request);
 
@@ -47,7 +46,7 @@ public interface WorkflowProcessService {
      * 统一拒绝任务入口
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param request              拒绝请求
+     * @param request 拒绝请求
      */
     void rejectTask(String processDefinitionKey, RejectTaskRequest request);
 
@@ -55,7 +54,7 @@ public interface WorkflowProcessService {
      * 统一回退流程入口
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param request              回退请求
+     * @param request 回退请求
      */
     void rollbackProcess(String processDefinitionKey, RollbackProcessRequest request);
 
@@ -63,7 +62,7 @@ public interface WorkflowProcessService {
      * 统一终止流程入口
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param request              终止请求
+     * @param request 终止请求
      */
     void terminateProcess(String processDefinitionKey, TerminateProcessRequest request);
 
@@ -71,27 +70,31 @@ public interface WorkflowProcessService {
      * 查询流程实例列表
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param status               状态
-     * @param initiatorId          发起人ID
-     * @param startTime            开始时间
-     * @param endTime              结束时间
-     * @param tenantId             租户ID
+     * @param status 状态
+     * @param initiatorId 发起人ID
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     * @param tenantId 租户ID
      * @return 流程实例列表
      */
-    List<WfProcessInstancesView> getProcessInstances(String processDefinitionKey, String status,
-                                                     Long initiatorId, LocalDateTime startTime, LocalDateTime endTime,
-                                                     Long tenantId);
+    List<WfProcessInstancesView> getProcessInstances(
+            String processDefinitionKey,
+            String status,
+            Long initiatorId,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            Long tenantId);
 
     /**
      * 查询审批人员列表
      *
      * @param processDefinitionKey 流程定义KEY
-     * @param taskId               任务ID
-     * @param businessData         业务数据
+     * @param taskId 任务ID
+     * @param businessData 业务数据
      * @return 审批人员列表
      */
-    List<UserInfoDTO> getApprovers(String processDefinitionKey, String taskId,
-                                   Map<String, Object> businessData);
+    List<UserInfoDTO> getApprovers(
+            String processDefinitionKey, String taskId, Map<String, Object> businessData);
 
     /**
      * 获取流程变量
@@ -105,7 +108,7 @@ public interface WorkflowProcessService {
      * 设置流程变量
      *
      * @param processInstanceId 流程实例ID
-     * @param variables         流程变量
+     * @param variables 流程变量
      */
     void setProcessVariables(String processInstanceId, Map<String, Object> variables);
 
@@ -159,7 +162,7 @@ public interface WorkflowProcessService {
      * 导入BPMN文件
      *
      * @param bpmnContent BPMN内容
-     * @param request     导入请求
+     * @param request 导入请求
      * @return 流程定义ID
      */
     String importBpmnFile(String bpmnContent, ImportProcessDefinitionRequest request);
@@ -192,5 +195,4 @@ public interface WorkflowProcessService {
      * @param processDefinitionId 流程定义ID
      */
     void deleteProcessDefinition(String processDefinitionId);
-
 }

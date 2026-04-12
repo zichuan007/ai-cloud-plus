@@ -1,9 +1,6 @@
 package com.ai.cloud.common.core.interceptor;
 
-import java.lang.reflect.Field;
-import java.sql.Statement;
 import java.util.Properties;
-import java.util.concurrent.TimeUnit;
 
 import org.apache.ibatis.cache.CacheKey;
 import org.apache.ibatis.executor.Executor;
@@ -20,8 +17,7 @@ import org.apache.ibatis.session.RowBounds;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * MyBatis 慢查询日志拦截器
- * 自动记录执行时间超过阈值的 SQL 语句
+ * MyBatis 慢查询日志拦截器 自动记录执行时间超过阈值的 SQL 语句
  *
  * @author libin
  * @version V1.0
@@ -29,9 +25,25 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Intercepts({
-    @Signature(type = Executor.class, method = "query", args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class}),
-    @Signature(type = Executor.class, method = "query", args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class, CacheKey.class, BoundSql.class}),
-    @Signature(type = Executor.class, method = "update", args = {MappedStatement.class, Object.class})
+    @Signature(
+            type = Executor.class,
+            method = "query",
+            args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class}),
+    @Signature(
+            type = Executor.class,
+            method = "query",
+            args = {
+                MappedStatement.class,
+                Object.class,
+                RowBounds.class,
+                ResultHandler.class,
+                CacheKey.class,
+                BoundSql.class
+            }),
+    @Signature(
+            type = Executor.class,
+            method = "update",
+            args = {MappedStatement.class, Object.class})
 })
 public class SlowQueryInterceptor implements Interceptor {
 
@@ -41,12 +53,12 @@ public class SlowQueryInterceptor implements Interceptor {
     @Override
     public Object intercept(Invocation invocation) throws Throwable {
         long startTime = System.currentTimeMillis();
-        
+
         try {
             return invocation.proceed();
         } finally {
             long executionTime = System.currentTimeMillis() - startTime;
-            
+
             if (executionTime >= threshold) {
                 // 获取 SQL 信息
                 String sqlInfo = getSqlInfo(invocation);
@@ -68,17 +80,15 @@ public class SlowQueryInterceptor implements Interceptor {
         }
     }
 
-    /**
-     * 提取 SQL 信息
-     */
+    /** 提取 SQL 信息 */
     private String getSqlInfo(Invocation invocation) {
         try {
             MappedStatement ms = (MappedStatement) invocation.getArgs()[0];
             Object parameterObject = invocation.getArgs()[1];
-            
+
             BoundSql boundSql = ms.getBoundSql(parameterObject);
             String sql = boundSql.getSql();
-            
+
             // 简化 SQL（移除多余空白）
             return sql.replaceAll("\\s+", " ").trim();
         } catch (Exception e) {

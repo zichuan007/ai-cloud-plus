@@ -22,12 +22,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
+
 import com.ai.cloud.common.cache.RedisUtil;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.idempotent.annotation.Idempotent;
 import com.ai.cloud.common.log.annotation.OperationLog;
-import com.alibaba.csp.sentinel.annotation.SentinelResource;
-import com.alibaba.csp.sentinel.slots.block.BlockException;
 import com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
@@ -81,9 +82,7 @@ public class ProcessManageController {
         }
     }
 
-    /**
-     * 查询流程定义列表 (Redis 缓存 + Sentinel 限流)
-     */
+    /** 查询流程定义列表 (Redis 缓存 + Sentinel 限流) */
     @GetMapping
     @SentinelResource(value = "workflow_list", blockHandler = "listBlockHandler")
     @OperationLog(

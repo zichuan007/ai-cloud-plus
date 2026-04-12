@@ -18,29 +18,19 @@ import java.lang.annotation.Target;
 @Documented
 public @interface Idempotent {
 
-    /**
-     * 幂等键前缀
-     */
+    /** 幂等键前缀 */
     String prefix() default "idempotent:";
 
-    /**
-     * 幂等键过期时间（秒）
-     */
+    /** 幂等键过期时间（秒） */
     int expire() default 5;
 
-    /**
-     * 幂等键生成策略
-     */
+    /** 幂等键生成策略 */
     KeyStrategy strategy() default KeyStrategy.TOKEN;
 
-    /**
-     * 错误提示信息
-     */
+    /** 错误提示信息 */
     String message() default "请勿重复提交";
 
-    /**
-     * 幂等键生成策略枚举
-     */
+    /** 幂等键生成策略枚举 */
     enum KeyStrategy {
         /** 基于 Token 校验（前端先获取 Token，提交时携带） */
         TOKEN,

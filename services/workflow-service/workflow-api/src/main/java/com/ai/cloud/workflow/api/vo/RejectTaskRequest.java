@@ -38,4 +38,6 @@ public class RejectTaskRequest {
 
     @NotNull(message = "租户ID不能为空")
     private Long tenantId;
+
+    private String processDefinitionKey;
 }

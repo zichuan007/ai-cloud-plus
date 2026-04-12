@@ -66,8 +66,8 @@ public class ProcessInstanceController extends BaseController {
         request.setInitiatorName(UserContextHolder.getCurrentUsername());
 
         // 使用统一流程启动入口
-        String processInstanceId = workflowProcessService.startProcess(
-                request.getProcessDefinitionKey(), request);
+        String processInstanceId =
+                workflowProcessService.startProcess(request.getProcessDefinitionKey(), request);
         return EnhancedResult.success(processInstanceId);
     }
 
@@ -75,14 +75,14 @@ public class ProcessInstanceController extends BaseController {
      * 查询流程实例列表
      *
      * @param processDefinitionKey 流程定义KEY（可选）
-     * @param status               流程状态（RUNNING/COMPLETED）
-     * @param initiatorId          发起人ID（可选）
-     * @param startTime            开始时间（可选）
-     * @param endTime              结束时间（可选）
-     * @param businessKey          业务键（可选）
-     * @param tenantId             租户ID
-     * @param pageNum              页码
-     * @param pageSize             每页条数
+     * @param status 流程状态（RUNNING/COMPLETED）
+     * @param initiatorId 发起人ID（可选）
+     * @param startTime 开始时间（可选）
+     * @param endTime 结束时间（可选）
+     * @param businessKey 业务键（可选）
+     * @param tenantId 租户ID
+     * @param pageNum 页码
+     * @param pageSize 每页条数
      */
     @GetMapping
     public EnhancedResult<List<ProcessInstanceVO>> listProcessInstances(
@@ -90,9 +90,9 @@ public class ProcessInstanceController extends BaseController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long initiatorId,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-            LocalDateTime startTime,
+                    LocalDateTime startTime,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-            LocalDateTime endTime,
+                    LocalDateTime endTime,
             @RequestParam(required = false) String businessKey,
             @RequestParam(defaultValue = "1") Long tenantId,
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -108,12 +108,11 @@ public class ProcessInstanceController extends BaseController {
                         businessKey,
                         tenantId);
 
-        return EnhancedResult.successPage(processInstances, (long) processInstances.size(), pageNum, pageSize);
+        return EnhancedResult.successPage(
+                processInstances, (long) processInstances.size(), pageNum, pageSize);
     }
 
-    /**
-     * 查询流程实例详情
-     */
+    /** 查询流程实例详情 */
     @GetMapping("/{id}")
     public EnhancedResult<WfProcessInstancesView> getProcessInstanceDetail(
             @PathVariable String id) {
@@ -125,7 +124,7 @@ public class ProcessInstanceController extends BaseController {
     /**
      * 终止流程实例
      *
-     * @param id      流程实例ID
+     * @param id 流程实例ID
      * @param request 终止请求
      */
     @PostMapping("/{id}/terminate")
@@ -143,7 +142,7 @@ public class ProcessInstanceController extends BaseController {
     /**
      * 回退流程实例
      *
-     * @param id      流程实例ID
+     * @param id 流程实例ID
      * @param request 回退请求
      */
     @PostMapping("/{id}/rollback")
@@ -161,7 +160,7 @@ public class ProcessInstanceController extends BaseController {
     /**
      * 撤回流程
      *
-     * @param id     流程实例ID
+     * @param id 流程实例ID
      * @param reason 撤回原因
      */
     @PostMapping("/{id}/recall")
@@ -180,7 +179,7 @@ public class ProcessInstanceController extends BaseController {
     /**
      * 自由跳转
      *
-     * @param id      流程实例ID
+     * @param id 流程实例ID
      * @param request 跳转请求
      */
     @PostMapping("/{id}/jump")
@@ -195,7 +194,7 @@ public class ProcessInstanceController extends BaseController {
     /**
      * 挂起流程实例
      *
-     * @param id     流程实例ID
+     * @param id 流程实例ID
      * @param reason 挂起原因
      */
     @PostMapping("/{id}/suspend")
@@ -217,5 +216,4 @@ public class ProcessInstanceController extends BaseController {
         workflowCoreService.activateProcessInstance(id);
         return EnhancedResult.success(null);
     }
-
 }

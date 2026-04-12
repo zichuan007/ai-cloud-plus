@@ -1,11 +1,12 @@
 package com.ai.cloud.common.web.util;
 
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
-
-import javax.servlet.http.HttpServletRequest;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+
+import javax.servlet.http.HttpServletRequest;
+
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * 获取客户端 IP 地址工具类
@@ -20,9 +21,7 @@ public class IpUtil {
     private static final String LOCALHOST_IP = "127.0.0.1";
     private static final String LOCALHOST_IP_1 = "0:0:0:0:0:0:0:1";
 
-    /**
-     * 获取当前请求的客户端 IP
-     */
+    /** 获取当前请求的客户端 IP */
     public static String getClientIp() {
         HttpServletRequest request = getRequest();
         if (request == null) {
@@ -31,9 +30,7 @@ public class IpUtil {
         return getClientIp(request);
     }
 
-    /**
-     * 获取客户端 IP
-     */
+    /** 获取客户端 IP */
     public static String getClientIp(HttpServletRequest request) {
         String ip = null;
         try {
@@ -80,7 +77,8 @@ public class IpUtil {
 
     private static HttpServletRequest getRequest() {
         try {
-            return ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+            return ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes())
+                    .getRequest();
         } catch (Exception e) {
             return null;
         }

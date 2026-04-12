@@ -4,8 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 
 /**
- * 通用核心自动配置类
- * 启用 AspectJ 自动代理
+ * 通用核心自动配置类 启用 AspectJ 自动代理
  *
  * @author libin
  * @version V1.0

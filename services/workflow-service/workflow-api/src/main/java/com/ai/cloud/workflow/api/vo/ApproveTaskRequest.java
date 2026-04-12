@@ -43,4 +43,5 @@ public class ApproveTaskRequest {
 
     private String initiatorName;
 
+    private String processDefinitionKey;
 }

@@ -44,10 +44,15 @@ public class ProcessModelController {
      */
     @PostMapping
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.CREATE, description = "创建流程模型")
-    public EnhancedResult<String> createModel(@Valid @RequestBody ProcessModelCreateRequest request) {
+    public EnhancedResult<String> createModel(
+            @Valid @RequestBody ProcessModelCreateRequest request) {
         try {
-            String modelId = processModelService.createModel(
-                    request.getName(), request.getKey(), request.getCategory(), request.getDescription());
+            String modelId =
+                    processModelService.createModel(
+                            request.getName(),
+                            request.getKey(),
+                            request.getCategory(),
+                            request.getDescription());
             return EnhancedResult.success(modelId);
         } catch (Exception e) {
             log.error("创建流程模型失败", e);

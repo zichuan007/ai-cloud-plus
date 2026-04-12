@@ -9,8 +9,7 @@ import com.ai.cloud.common.security.interceptor.ApiSignatureInterceptor;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Web MVC 配置
- * 注册签名验证拦截器
+ * Web MVC 配置 注册签名验证拦截器
  *
  * @author libin
  * @version V1.0

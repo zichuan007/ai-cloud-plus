@@ -7,8 +7,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import com.ai.cloud.common.idempotent.interceptor.IdempotentInterceptor;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import com.ai.cloud.common.idempotent.interceptor.IdempotentInterceptor;
 
 /**
  * 幂等性自动配置

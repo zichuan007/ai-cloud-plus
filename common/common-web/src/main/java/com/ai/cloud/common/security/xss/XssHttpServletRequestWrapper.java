@@ -9,8 +9,7 @@ import javax.servlet.http.HttpServletRequestWrapper;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * XSS 请求包装器
- * 对请求参数进行 HTML 转义
+ * XSS 请求包装器 对请求参数进行 HTML 转义
  *
  * @author libin
  * @version V1.0

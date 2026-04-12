@@ -37,9 +37,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 工作流流程服务实现类
- * 纯粹的流程执行器，不关心具体业务变量，只负责启动、审批、流转。
- * 所有业务数据均由调用方（Controller）透传。
+ * 工作流流程服务实现类 纯粹的流程执行器，不关心具体业务变量，只负责启动、审批、流转。 所有业务数据均由调用方（Controller）透传。
  *
  * @author libin
  * @version V1.0
@@ -67,18 +65,20 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     @Transactional
     public String startProcess(String processDefinitionKey, InitiateProcessRequest request) {
         // 1. 校验流程定义是否存在
-        ProcessDefinition definition = repositoryService.createProcessDefinitionQuery()
-                .processDefinitionKey(processDefinitionKey)
-                .latestVersion()
-                .singleResult();
-        
+        ProcessDefinition definition =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionKey(processDefinitionKey)
+                        .latestVersion()
+                        .singleResult();
+
         if (definition == null) {
             throw new RuntimeException("流程定义不存在: " + processDefinitionKey);
         }
 
         // 2. 构建流程变量
         Map<String, Object> variables = new HashMap<>();
-        
+
         // 2.1 注入系统级通用变量
         variables.put("initiatorId", request.getInitiatorId());
         variables.put("initiatorName", request.getInitiatorName());
@@ -96,16 +96,16 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
             variables.putAll(bizVars);
         }
 
-        log.info("启动流程: Key={}, 发起人={}, 业务变量数={}", 
-                processDefinitionKey, request.getInitiatorName(), 
+        log.info(
+                "启动流程: Key={}, 发起人={}, 业务变量数={}",
+                processDefinitionKey,
+                request.getInitiatorName(),
                 variables.size());
 
         // 3. 启动流程实例
         org.flowable.engine.runtime.ProcessInstance instance =
                 runtimeService.startProcessInstanceByKey(
-                        processDefinitionKey, 
-                        request.getBusinessKey(), 
-                        variables);
+                        processDefinitionKey, request.getBusinessKey(), variables);
 
         String processInstanceId = instance.getId();
         log.info("流程启动成功: 实例 ID={}", processInstanceId);
@@ -144,22 +144,40 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     // ==================== 查询方法 ====================
 
     @Override
-    public List<WfProcessInstancesView> getProcessInstances(String processDefinitionKey, String status,
-            Long initiatorId, LocalDateTime startTime, LocalDateTime endTime, Long tenantId) {
+    public List<WfProcessInstancesView> getProcessInstances(
+            String processDefinitionKey,
+            String status,
+            Long initiatorId,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
+            Long tenantId) {
 
-        log.debug("查询流程实例: 流程定义={}, 状态={}, 发起人={}, 时间范围=[{},{}], 租户={}",
-                processDefinitionKey, status, initiatorId, startTime, endTime, tenantId);
+        log.debug(
+                "查询流程实例: 流程定义={}, 状态={}, 发起人={}, 时间范围=[{},{}], 租户={}",
+                processDefinitionKey,
+                status,
+                initiatorId,
+                startTime,
+                endTime,
+                tenantId);
 
         return workflowQueryService
-                .queryProcessInstances(processDefinitionKey, status, initiatorId, startTime, endTime, null, tenantId)
+                .queryProcessInstances(
+                        processDefinitionKey,
+                        status,
+                        initiatorId,
+                        startTime,
+                        endTime,
+                        null,
+                        tenantId)
                 .stream()
                 .map(this::convertToEntity)
                 .collect(Collectors.toList());
     }
 
     @Override
-    public List<UserInfoDTO> getApprovers(String processDefinitionKey, String taskId,
-            Map<String, Object> businessData) {
+    public List<UserInfoDTO> getApprovers(
+            String processDefinitionKey, String taskId, Map<String, Object> businessData) {
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         if (task != null) {
             return rbacIntegrationService.getCandidateApprovers(
@@ -180,18 +198,20 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public ProcessDefinition getProcessDefinition(String processDefinitionKey) {
-        List<ProcessDefinition> definitions = repositoryService
-                .createProcessDefinitionQuery()
-                .processDefinitionKey(processDefinitionKey)
-                .latestVersion()
-                .list();
+        List<ProcessDefinition> definitions =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionKey(processDefinitionKey)
+                        .latestVersion()
+                        .list();
 
         return definitions.isEmpty() ? null : definitions.get(0);
     }
 
     @Override
     public List<String> getProcessExecutionPath(String processInstanceId) {
-        return runtimeService.createExecutionQuery()
+        return runtimeService
+                .createExecutionQuery()
                 .processInstanceId(processInstanceId)
                 .onlyChildExecutions()
                 .list()
@@ -204,11 +224,12 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public String getCurrentActivity(String processInstanceId) {
-        List<org.flowable.engine.runtime.Execution> executions = runtimeService
-                .createExecutionQuery()
-                .processInstanceId(processInstanceId)
-                .onlyChildExecutions()
-                .list();
+        List<org.flowable.engine.runtime.Execution> executions =
+                runtimeService
+                        .createExecutionQuery()
+                        .processInstanceId(processInstanceId)
+                        .onlyChildExecutions()
+                        .list();
 
         return executions.isEmpty() ? null : executions.get(0).getActivityId();
     }
@@ -218,12 +239,14 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         // 默认约定：BPMN 文件名必须与 processDefinitionKey 一致，且位于 classpath:processes/ 下
         // 例如 key 为 'leave'，则文件名为 'processes/leave.bpmn20.xml'
         String resourcePath = "processes/" + processDefinitionKey + ".bpmn20.xml";
-        
+
         try {
-            Deployment deployment = repositoryService.createDeployment()
-                    .addClasspathResource(resourcePath)
-                    .name(processDefinitionKey + "流程定义")
-                    .deploy();
+            Deployment deployment =
+                    repositoryService
+                            .createDeployment()
+                            .addClasspathResource(resourcePath)
+                            .name(processDefinitionKey + "流程定义")
+                            .deploy();
 
             log.info("流程定义部署成功: KEY={}, 部署ID={}", processDefinitionKey, deployment.getId());
         } catch (Exception e) {
@@ -234,15 +257,18 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public boolean isProcessDefinitionDeployed(String processDefinitionKey) {
-        return repositoryService.createProcessDefinitionQuery()
-                .processDefinitionKey(processDefinitionKey)
-                .active()
-                .count() > 0;
+        return repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionKey(processDefinitionKey)
+                        .active()
+                        .count()
+                > 0;
     }
 
     @Override
     public List<ProcessDefinition> getAllProcessDefinitions() {
-        return repositoryService.createProcessDefinitionQuery()
+        return repositoryService
+                .createProcessDefinitionQuery()
                 .latestVersion()
                 .orderByProcessDefinitionName()
                 .asc()
@@ -254,28 +280,39 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         log.info("导入BPMN文件: 流程定义KEY={}", request.getProcessDefinitionKey());
 
         try {
-            Deployment deployment = repositoryService.createDeployment()
-                    .name(request.getProcessDefinitionName() != null
-                            ? request.getProcessDefinitionName()
-                            : request.getProcessDefinitionKey())
-                    .addString(request.getProcessDefinitionKey() + ".bpmn20.xml", bpmnContent)
-                    .tenantId(request.getTenantId() != null
-                            ? String.valueOf(request.getTenantId())
-                            : "default")
-                    .deploy();
+            Deployment deployment =
+                    repositoryService
+                            .createDeployment()
+                            .name(
+                                    request.getProcessDefinitionName() != null
+                                            ? request.getProcessDefinitionName()
+                                            : request.getProcessDefinitionKey())
+                            .addString(
+                                    request.getProcessDefinitionKey() + ".bpmn20.xml", bpmnContent)
+                            .tenantId(
+                                    request.getTenantId() != null
+                                            ? String.valueOf(request.getTenantId())
+                                            : "default")
+                            .deploy();
 
-            log.info("BPMN文件导入成功: 部署ID={}, 流程定义KEY={}",
-                    deployment.getId(), request.getProcessDefinitionKey());
+            log.info(
+                    "BPMN文件导入成功: 部署ID={}, 流程定义KEY={}",
+                    deployment.getId(),
+                    request.getProcessDefinitionKey());
 
-            ProcessDefinition processDefinition = repositoryService
-                    .createProcessDefinitionQuery()
-                    .deploymentId(deployment.getId())
-                    .singleResult();
+            ProcessDefinition processDefinition =
+                    repositoryService
+                            .createProcessDefinitionQuery()
+                            .deploymentId(deployment.getId())
+                            .singleResult();
 
             return processDefinition.getId();
         } catch (Exception e) {
-            log.error("BPMN文件导入失败: 流程定义KEY={}, 错误={}",
-                    request.getProcessDefinitionKey(), e.getMessage(), e);
+            log.error(
+                    "BPMN文件导入失败: 流程定义KEY={}, 错误={}",
+                    request.getProcessDefinitionKey(),
+                    e.getMessage(),
+                    e);
             throw new RuntimeException("BPMN文件导入失败: " + e.getMessage(), e);
         }
     }
@@ -284,10 +321,11 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     public InputStream getProcessDiagram(String processDefinitionId) {
         log.info("获取流程图: 流程定义ID={}", processDefinitionId);
 
-        ProcessDefinition processDefinition = repositoryService
-                .createProcessDefinitionQuery()
-                .processDefinitionId(processDefinitionId)
-                .singleResult();
+        ProcessDefinition processDefinition =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionId(processDefinitionId)
+                        .singleResult();
 
         if (processDefinition == null) {
             throw new RuntimeException("流程定义不存在: " + processDefinitionId);
@@ -317,19 +355,21 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     public void deleteProcessDefinition(String processDefinitionId) {
         log.info("删除流程定义: {}", processDefinitionId);
 
-        ProcessDefinition processDefinition = repositoryService
-                .createProcessDefinitionQuery()
-                .processDefinitionId(processDefinitionId)
-                .singleResult();
+        ProcessDefinition processDefinition =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .processDefinitionId(processDefinitionId)
+                        .singleResult();
 
         if (processDefinition == null) {
             throw new RuntimeException("流程定义不存在: " + processDefinitionId);
         }
 
-        long runningCount = runtimeService
-                .createProcessInstanceQuery()
-                .processDefinitionId(processDefinitionId)
-                .count();
+        long runningCount =
+                runtimeService
+                        .createProcessInstanceQuery()
+                        .processDefinitionId(processDefinitionId)
+                        .count();
 
         if (runningCount > 0) {
             throw new RuntimeException("存在运行中的流程实例，无法删除流程定义: " + processDefinitionId);
@@ -341,30 +381,36 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     // ==================== 内部通用方法 ====================
 
-    /**
-     * 通用任务审批逻辑
-     */
+    /** 通用任务审批逻辑 */
     private void doApproveTask(ApproveTaskRequest request, String processDefinitionKey) {
-        log.info("审批任务: 任务ID={}, 审批人ID={}, 流程={}",
-                request.getTaskId(), request.getApproverId(), processDefinitionKey);
+        log.info(
+                "审批任务: 任务ID={}, 审批人ID={}, 流程={}",
+                request.getTaskId(),
+                request.getApproverId(),
+                processDefinitionKey);
 
-        Task task = taskService.createTaskQuery()
-                .taskId(request.getTaskId())
-                .taskAssignee(request.getApproverId().toString())
-                .processDefinitionKey(processDefinitionKey)
-                .singleResult();
+        Task task =
+                taskService
+                        .createTaskQuery()
+                        .taskId(request.getTaskId())
+                        .taskAssignee(request.getApproverId().toString())
+                        .processDefinitionKey(processDefinitionKey)
+                        .singleResult();
 
         if (task == null) {
-            throw new RuntimeException("任务不存在或不属于当前用户，或不是" + processDefinitionKey + "流程: " + request.getTaskId());
+            throw new RuntimeException(
+                    "任务不存在或不属于当前用户，或不是" + processDefinitionKey + "流程: " + request.getTaskId());
         }
 
         if (Boolean.TRUE.equals(request.getCosignature())) {
-            Map<String, Object> variables = CosignatureHandler.buildCosignatureVariables(
-                    request.getApproverId(), request.getComment());
-            CosignatureResult result = cosignatureHandler.process(task, request.getApproverId(),
-                    request.getComment(), variables);
-            actionRecorder.recordCosignatureAction(request, result.getCurrentCount(),
-                    result.getRequiredCount());
+            Map<String, Object> variables =
+                    CosignatureHandler.buildCosignatureVariables(
+                            request.getApproverId(), request.getComment());
+            CosignatureResult result =
+                    cosignatureHandler.process(
+                            task, request.getApproverId(), request.getComment(), variables);
+            actionRecorder.recordCosignatureAction(
+                    request, result.getCurrentCount(), result.getRequiredCount());
         } else {
             Map<String, Object> variables = new HashMap<>();
             variables.put("result", "pass");
@@ -377,21 +423,25 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         log.info("任务审批完成: 任务ID={}", request.getTaskId());
     }
 
-    /**
-     * 通用任务拒绝逻辑
-     */
+    /** 通用任务拒绝逻辑 */
     private void doRejectTask(RejectTaskRequest request, String processDefinitionKey) {
-        log.info("拒绝任务: 任务ID={}, 拒绝人ID={}, 流程={}",
-                request.getTaskId(), request.getApproverId(), processDefinitionKey);
+        log.info(
+                "拒绝任务: 任务ID={}, 拒绝人ID={}, 流程={}",
+                request.getTaskId(),
+                request.getApproverId(),
+                processDefinitionKey);
 
-        Task task = taskService.createTaskQuery()
-                .taskId(request.getTaskId())
-                .taskAssignee(request.getApproverId().toString())
-                .processDefinitionKey(processDefinitionKey)
-                .singleResult();
+        Task task =
+                taskService
+                        .createTaskQuery()
+                        .taskId(request.getTaskId())
+                        .taskAssignee(request.getApproverId().toString())
+                        .processDefinitionKey(processDefinitionKey)
+                        .singleResult();
 
         if (task == null) {
-            throw new RuntimeException("任务不存在或不属于当前用户，或不是" + processDefinitionKey + "流程: " + request.getTaskId());
+            throw new RuntimeException(
+                    "任务不存在或不属于当前用户，或不是" + processDefinitionKey + "流程: " + request.getTaskId());
         }
 
         Map<String, Object> variables = new HashMap<>();
@@ -404,16 +454,18 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         actionRecorder.recordTaskRejection(request);
     }
 
-    /**
-     * 通用流程回退逻辑
-     */
+    /** 通用流程回退逻辑 */
     private void doRollbackProcess(RollbackProcessRequest request, String processDefinitionKey) {
-        log.info("回退流程: 流程实例ID={}, 目标节点={}, 流程={}",
-                request.getProcessInstanceId(), request.getTargetNodeId(), processDefinitionKey);
+        log.info(
+                "回退流程: 流程实例ID={}, 目标节点={}, 流程={}",
+                request.getProcessInstanceId(),
+                request.getTargetNodeId(),
+                processDefinitionKey);
 
         // 1. 校验流程实例存在
         org.flowable.engine.runtime.ProcessInstance processInstance =
-                runtimeService.createProcessInstanceQuery()
+                runtimeService
+                        .createProcessInstanceQuery()
                         .processInstanceId(request.getProcessInstanceId())
                         .singleResult();
 
@@ -432,16 +484,18 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         actionRecorder.recordRollbackAction(request);
     }
 
-    /**
-     * 通用流程终止逻辑
-     */
+    /** 通用流程终止逻辑 */
     private void doTerminateProcess(TerminateProcessRequest request, String processDefinitionKey) {
-        log.info("终止流程: 流程实例ID={}, 原因={}, 流程={}",
-                request.getProcessInstanceId(), request.getReason(), processDefinitionKey);
+        log.info(
+                "终止流程: 流程实例ID={}, 原因={}, 流程={}",
+                request.getProcessInstanceId(),
+                request.getReason(),
+                processDefinitionKey);
 
         // 1. 校验流程实例存在
         org.flowable.engine.runtime.ProcessInstance processInstance =
-                runtimeService.createProcessInstanceQuery()
+                runtimeService
+                        .createProcessInstanceQuery()
                         .processInstanceId(request.getProcessInstanceId())
                         .singleResult();
 

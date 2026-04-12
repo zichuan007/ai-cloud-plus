@@ -10,8 +10,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * XSS 防护过滤器
- * 对请求参数中的 HTML 标签进行转义，防止跨站脚本攻击
+ * XSS 防护过滤器 对请求参数中的 HTML 标签进行转义，防止跨站脚本攻击
  *
  * @author libin
  * @version V1.0
