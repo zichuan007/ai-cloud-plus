@@ -112,7 +112,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public String login(String username, String password) {
+    public User login(String username, String password) {
         User user = userMapper.selectByUsername(username);
         if (user == null) {
             log.warn("登录失败：用户 {} 不存在", username);
@@ -129,7 +129,27 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             throw new TokenAuthenticationException("账户已被禁用");
         }
 
-        return generateToken(user);
+        // 补充角色信息 (用于生成 Token 和响应)
+        List<Long> roleIds = userMapper.selectRoleIdsByUserId(user.getId());
+        if (roleIds != null && !roleIds.isEmpty()) {
+            user.setRoleIds(
+                    roleIds.stream()
+                            .map(String::valueOf)
+                            .collect(java.util.stream.Collectors.joining(",")));
+        }
+
+        // 登录成功后，顺手将用户加入布隆过滤器和缓存 (防御性编程)
+        try {
+            bloomFilterUtil.add(CacheConstants.USER_BLOOM_FILTER, username, 100000);
+            String cacheKey = CacheConstants.USER_INFO_KEY + username;
+            redisTemplate
+                    .opsForValue()
+                    .set(cacheKey, objectMapper.writeValueAsString(user), 2, TimeUnit.HOURS);
+        } catch (Exception e) {
+            log.warn("登录时同步缓存/布隆过滤器失败: {}", e.getMessage());
+        }
+
+        return user;
     }
 
     @Override
@@ -277,6 +297,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             userMapper.insert(user);
             // 将初始密码添加到历史记录
             addPasswordToHistory(user.getId(), user.getPassword());
+            // 新增：将新注册用户加入布隆过滤器
+            bloomFilterUtil.add(CacheConstants.USER_BLOOM_FILTER, user.getUsername(), 100000);
         } else {
             userMapper.updateById(user);
         }

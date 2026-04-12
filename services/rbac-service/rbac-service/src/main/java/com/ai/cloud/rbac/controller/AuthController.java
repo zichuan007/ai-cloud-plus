@@ -13,9 +13,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.alibaba.csp.sentinel.annotation.SentinelResource;
-import com.alibaba.csp.sentinel.slots.block.BlockException;
-
 import com.ai.cloud.common.cache.RedisUtil;
 import com.ai.cloud.common.cache.lock.DistributedLock;
 import com.ai.cloud.common.core.response.EnhancedResult;
@@ -32,6 +29,8 @@ import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.service.IMenuService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.JwtBlacklistService;
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +61,7 @@ public class AuthController {
      * 用户登录
      *
      * @param loginDto 登录参数
-     * @param request 请求对象
+     * @param request  请求对象
      * @return 登录响应
      */
     @PostMapping("/login")
@@ -84,25 +83,29 @@ public class AuthController {
             String failKey = CacheConstants.LOGIN_FAIL_KEY + loginDto.getUsername();
             Object failCount = RedisUtil.get(failKey);
 
-            if (failCount != null && (Long) failCount >= MAX_LOGIN_ATTEMPTS) {
+            // 安全转换：Redis 可能将数字反序列化为 Integer 或 Long
+            if (failCount != null && ((Number) failCount).longValue() >= MAX_LOGIN_ATTEMPTS) {
                 return EnhancedResult.error("登录失败次数过多，账号已锁定30分钟");
             }
 
-            String accessToken = userService.login(loginDto.getUsername(), loginDto.getPassword());
-            User user = userService.findByUsername(loginDto.getUsername());
+            // 1. 登录验证 (直接返回 User 对象，无需再查库)
+            User user = userService.login(loginDto.getUsername(), loginDto.getPassword());
 
-            // 生成 Refresh Token
-            String refreshToken = "";
-            if (user != null) {
-                refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), user.getId());
-                // 存入 Redis，设置 7 天过期，用于实现可吊销
-                stringRedisTemplate
-                        .opsForValue()
-                        .set(
-                                CacheConstants.REFRESH_TOKEN_KEY + refreshToken,
-                                String.valueOf(user.getId()),
-                                java.time.Duration.ofDays(7));
-            }
+            // 2. 生成 Access Token
+            boolean isAdmin = user.getRoleIds() != null && user.getRoleIds().contains("1");
+            String accessToken =
+                    jwtUtil.generateTokenWithFullClaims(
+                            user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin);
+
+            // 3. 生成 Refresh Token
+            String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), user.getId());
+            // 存入 Redis，设置 7 天过期，用于实现可吊销
+            stringRedisTemplate
+                    .opsForValue()
+                    .set(
+                            CacheConstants.REFRESH_TOKEN_KEY + refreshToken,
+                            String.valueOf(user.getId()),
+                            java.time.Duration.ofDays(7));
 
             RedisUtil.delete(failKey);
 
@@ -114,13 +117,11 @@ public class AuthController {
                             .expiresIn(jwtUtil.getTokenRemainingTime(accessToken) / 1000)
                             .build();
 
-            if (user != null) {
-                response.setUserId(user.getId());
-                response.setUsername(user.getUsername());
+            response.setUserId(user.getId());
+            response.setUsername(user.getUsername());
 
-                String userInfoKey = CacheConstants.USER_INFO_KEY + user.getId();
-                RedisUtil.set(userInfoKey, user, Duration.ofMinutes(30));
-            }
+            String userInfoKey = CacheConstants.USER_INFO_KEY + user.getId();
+            RedisUtil.set(userInfoKey, user, Duration.ofMinutes(30));
 
             return EnhancedResult.success(response);
 
@@ -134,7 +135,9 @@ public class AuthController {
         }
     }
 
-    /** 用户登出 (操作日志 + 清理 Refresh Token) */
+    /**
+     * 用户登出 (操作日志 + 清理 Refresh Token)
+     */
     @PostMapping("/logout")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.LOGOUT, description = "用户登出")
     public EnhancedResult<String> logout(HttpServletRequest request) {
@@ -155,7 +158,9 @@ public class AuthController {
         return EnhancedResult.success("登出成功");
     }
 
-    /** 获取当前用户信息 (Redis 缓存) */
+    /**
+     * 获取当前用户信息 (Redis 缓存)
+     */
     @GetMapping("/info")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
     public EnhancedResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
@@ -182,7 +187,9 @@ public class AuthController {
         return EnhancedResult.success(user);
     }
 
-    /** 刷新令牌 (双 Token 机制 + Sentinel 限流) */
+    /**
+     * 刷新令牌 (双 Token 机制 + Sentinel 限流)
+     */
     @PostMapping("/refresh")
     @SentinelResource(value = "auth_refresh", blockHandler = "refreshBlockHandler")
     public EnhancedResult<AuthResponseDto> refreshToken(
@@ -238,7 +245,9 @@ public class AuthController {
         }
     }
 
-    /** 获取用户权限菜单树 */
+    /**
+     * 获取用户权限菜单树
+     */
     @GetMapping("/permissions")
     public EnhancedResult<List<Menu>> getUserPermissions(
             @RequestHeader("Authorization") String token) {
@@ -263,9 +272,13 @@ public class AuthController {
         return EnhancedResult.success(menuTree);
     }
 
-    /** Sentinel 登录接口降级方法 当触发流控规则时调用 */
+    /**
+     * Sentinel 登录接口降级方法 当触发流控规则时调用
+     */
     public EnhancedResult<AuthResponseDto> loginBlockHandler(
             LoginDto loginDto, HttpServletRequest request, BlockException ex) {
+
         return EnhancedResult.error(429, "登录请求过于频繁，请稍后再试");
     }
+
 }

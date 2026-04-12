@@ -36,6 +36,14 @@ public interface UserMapper extends BaseMapper<User> {
     List<String> selectRoleCodesByUserId(@Param("userId") Long userId);
 
     /**
+     * 根据用户ID查询角色ID列表
+     *
+     * @param userId 用户ID
+     * @return 角色ID列表
+     */
+    List<Long> selectRoleIdsByUserId(@Param("userId") Long userId);
+
+    /**
      * 根据用户ID查询权限列表
      *
      * @param userId 用户ID

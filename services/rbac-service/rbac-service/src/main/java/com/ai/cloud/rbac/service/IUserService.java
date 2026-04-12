@@ -45,9 +45,9 @@ public interface IUserService extends IService<User> {
      *
      * @param username 用户名
      * @param password 密码
-     * @return JWT Token
+     * @return 用户实体对象 (登录成功说明用户一定存在)
      */
-    String login(String username, String password);
+    User login(String username, String password);
 
     /**
      * 获取当前用户信息

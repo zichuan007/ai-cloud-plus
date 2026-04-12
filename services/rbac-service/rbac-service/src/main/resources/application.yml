@@ -13,7 +13,7 @@ spring:
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
         namespace: ${NACOS_NAMESPACE:public}
-        enabled: false
+        enabled: true
     sentinel:
       transport:
         dashboard: localhost:8085
