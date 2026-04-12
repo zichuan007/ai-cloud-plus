@@ -11,6 +11,12 @@ spring:
       idle-timeout: 300000
       max-lifetime: 1200000
 
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: 123456
+    database: 0
+
 # MyBatis-Plus 生产环境关闭 SQL 日志
 mybatis-plus:
   configuration:
