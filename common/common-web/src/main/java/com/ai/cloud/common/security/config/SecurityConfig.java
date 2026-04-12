@@ -27,7 +27,9 @@ import com.ai.cloud.common.security.filter.UnifiedJwtFilter;
 import com.ai.cloud.common.security.handler.AccessDeniedHandlerImpl;
 import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 
-/** 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略 */
+/**
+ * 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略
+ */
 @Configuration
 @EnableWebSecurity
 @EnableGlobalMethodSecurity(prePostEnabled = true)
@@ -43,6 +45,7 @@ public class SecurityConfig {
             @Lazy UnifiedJwtFilter unifiedJwtFilter,
             AuthenticationEntryPointHandler authenticationEntryPointHandler,
             AccessDeniedHandlerImpl accessDeniedHandler) {
+
         this.headerContextFilter = headerContextFilter;
         this.unifiedJwtFilter = unifiedJwtFilter;
         this.authenticationEntryPointHandler = authenticationEntryPointHandler;
@@ -51,17 +54,20 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
+
         return new BCryptPasswordEncoder();
     }
 
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig)
             throws Exception {
+
         return authConfig.getAuthenticationManager();
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+
         http.csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(
@@ -78,9 +84,6 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(
                                                 new AntPathRequestMatcher("/auth/register", "POST"))
-                                        .permitAll()
-                                        .requestMatchers(
-                                                new AntPathRequestMatcher("/init-admin", "POST"))
                                         .permitAll()
                                         .requestMatchers(new AntPathRequestMatcher("/actuator/**"))
                                         .permitAll()
@@ -100,6 +103,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.addAllowedOriginPattern("*"); // 允许所有来源，生产环境建议具体指定
         configuration.addAllowedMethod("*");
@@ -110,7 +114,9 @@ public class SecurityConfig {
         return source;
     }
 
-    /** UserDetailsService Bean - 用于 JWT 过滤器验证用户 */
+    /**
+     * UserDetailsService Bean - 用于 JWT 过滤器验证用户
+     */
     @Bean
     @ConditionalOnMissingBean
     public UserDetailsService userDetailsService() {
@@ -127,4 +133,5 @@ public class SecurityConfig {
             throw new UsernameNotFoundException("User not found: " + username);
         };
     }
+
 }

@@ -12,7 +12,6 @@
         <module name="rbac-api" />
         <module name="wechat-oa-api" />
         <module name="wechat-oa-service" />
-        <module name="common-api" />
         <module name="rbac-service" />
         <module name="common-data" />
         <module name="wechat-oa-dao" />
@@ -25,6 +24,7 @@
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
+      <module name="common-api" target="11" />
       <module name="common-cache" target="11" />
       <module name="common-config" target="11" />
       <module name="common-crypto" target="11" />

@@ -4,30 +4,29 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
          http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    
+
     <groupId>com.ai.cloud</groupId>
     <artifactId>ai-cloud-plus</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
-    
+
     <name>AI Cloud Plus Root Project</name>
     <description>AI Cloud Plus Microservices Architecture</description>
-    
+
     <modules>
         <!-- 通用组件模块 (重构后) -->
         <module>common/common-core</module>
         <module>common/common-data</module>
         <module>common/common-web</module>
-        <module>common/common-api</module>
-        
+
         <!-- 工具模块 -->
         <!-- <module>tools/common-generator</module> -->
-        
+
         <!-- 微信公众号平台模块 -->
         <module>services/wechat-oa-service/wechat-oa-api</module>
         <module>services/wechat-oa-service/wechat-oa-dao</module>
         <module>services/wechat-oa-service/wechat-oa-service</module>
-        
+
         <!-- 服务模块 -->
         <module>services/rbac-service/rbac-api</module>
         <module>services/rbac-service/rbac-dao</module>
@@ -37,7 +36,7 @@
         <module>services/workflow-service/workflow-service</module>
         <module>services/gateway</module>
     </modules>
-    
+
     <properties>
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
@@ -50,7 +49,7 @@
         <hutool.version>5.8.25</hutool.version>
         <java.jwt.version>0.11.5</java.jwt.version>
     </properties>
-    
+
     <dependencyManagement>
         <dependencies>
             <dependency>
@@ -74,14 +73,14 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
-            
+
             <!-- Micrometer Core Dependencies -->
             <dependency>
                 <groupId>io.micrometer</groupId>
                 <artifactId>micrometer-core</artifactId>
                 <version>1.11.0</version>
             </dependency>
-            
+
             <dependency>
                 <groupId>org.aspectj</groupId>
                 <artifactId>aspectjweaver</artifactId>
@@ -89,7 +88,7 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-    
+
     <build>
         <defaultGoal>clean install</defaultGoal>
         <plugins>
@@ -103,7 +102,7 @@
                     <encoding>UTF-8</encoding>
                 </configuration>
             </plugin>
-            
+
             <!-- 代码格式化插件 -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
@@ -117,14 +116,14 @@
                             <style>AOSP</style>
                             <reflowLongStrings>true</reflowLongStrings>
                         </googleJavaFormat>
-                        
+
                         <!-- 导入排序 -->
                         <importOrder>
                             <order>java,javax,org,com,com.ai.cloud</order>
                         </importOrder>
-                        
+
                         <removeUnusedImports/>
-                        
+
                         <!-- 清理空行和尾随空格 -->
                         <trimTrailingWhitespace/>
                         <endWithNewline/>
@@ -139,7 +138,7 @@
                     </execution>
                 </executions>
             </plugin>
-            
+
             <!-- Checkstyle 代码规范检查 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -147,7 +146,6 @@
                 <version>3.3.1</version>
                 <configuration>
                     <configLocation>checkstyle.xml</configLocation>
-                    <encoding>UTF-8</encoding>
                     <consoleOutput>true</consoleOutput>
                     <failsOnError>true</failsOnError>
                     <linkXRef>false</linkXRef>
@@ -162,7 +160,7 @@
                     </execution>
                 </executions>
             </plugin>
-            
+
             <!-- Spring Boot Maven Plugin - 固定版本兼容 Java 11 -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>

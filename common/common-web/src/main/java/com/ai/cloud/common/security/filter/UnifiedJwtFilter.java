@@ -7,6 +7,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.springframework.core.Ordered;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,7 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class UnifiedJwtFilter extends OncePerRequestFilter {
+public class UnifiedJwtFilter extends OncePerRequestFilter implements Ordered {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
@@ -121,5 +122,12 @@ public class UnifiedJwtFilter extends OncePerRequestFilter {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write("{\"code\": 401, \"message\": \"无效的令牌\"}");
+    }
+
+    @Override
+    public int getOrder() {
+        // 在 HeaderContextFilter 之后执行（HeaderContextFilter 是 HIGHEST_PRECEDENCE + 5）
+        // 作为备用方案，当 Header 中无用户信息时尝试 JWT 解析
+        return Ordered.HIGHEST_PRECEDENCE + 10;
     }
 }

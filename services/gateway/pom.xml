@@ -108,13 +108,8 @@
         <!-- 排除已废弃/合并的模块 -->
         <!-- common-limit 已废弃 (改用 Sentinel) -->
         <!-- common-security 已合并到 common-web (Gateway 不应依赖 Servlet 体系) -->
+        <!-- common-api 已废弃 (响应码已移至 common-core 的 Constants) -->
 
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-api</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

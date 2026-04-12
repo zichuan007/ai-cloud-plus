@@ -44,9 +44,18 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
     private static final String HEADER_DEPT_ID = "X-Dept-Id";
     private static final String HEADER_IS_ADMIN = "X-Is-Admin";
     private static final String HEADER_TRACE_ID = "X-Trace-Id";
+    private static final String HEADER_SIGNATURE = "X-Gateway-Signature";
+    private static final String HEADER_TIMESTAMP = "X-Gateway-Timestamp";
 
     /** MDC Trace ID Key */
     private static final String MDC_TRACE_ID = "traceId";
+
+    /** 网关签名密钥（生产环境应使用环境变量） */
+    private static final String GATEWAY_SIGN_SECRET =
+            System.getenv().getOrDefault("GATEWAY_SIGN_SECRET", "gateway-sign-secret-change-me");
+
+    /** 签名有效期（毫秒） */
+    private static final long SIGNATURE_MAX_AGE_MS = 5000;
 
     @Override
     protected void doFilterInternal(
@@ -69,6 +78,36 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
             org.slf4j.MDC.put(MDC_TRACE_ID, traceId);
 
             if (StringUtils.hasText(userIdStr) && StringUtils.hasText(username)) {
+                // Gateway 透传模式：验证签名
+                String signature = request.getHeader(HEADER_SIGNATURE);
+                String timestampStr = request.getHeader(HEADER_TIMESTAMP);
+
+                if (StringUtils.hasText(signature) && StringUtils.hasText(timestampStr)) {
+                    try {
+                        long timestamp = Long.parseLong(timestampStr);
+                        boolean valid = com.ai.cloud.common.util.GatewaySignatureUtil.verifySignature(
+                                userIdStr, username, timestamp, signature, GATEWAY_SIGN_SECRET, SIGNATURE_MAX_AGE_MS);
+                        if (!valid) {
+                            log.warn("网关签名验证失败: userId={}, username={}", userIdStr, username);
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter()
+                                    .write("{\"code\":401,\"message\":\"网关签名验证失败\"}");
+                            return;
+                        }
+                    } catch (NumberFormatException e) {
+                        log.warn("网关签名时间戳格式错误: {}", timestampStr);
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        response.setContentType("application/json;charset=UTF-8");
+                        response.getWriter()
+                                .write("{\"code\":401,\"message\":\"签名时间戳格式错误\"}");
+                        return;
+                    }
+                } else {
+                    // 开发环境允许无签名（生产环境应禁止）
+                    log.debug("未提供网关签名，跳过验证（开发模式）");
+                }
+
                 // Gateway 透传模式：直接使用 Header 中的用户信息
                 Long userId = Long.parseLong(userIdStr);
                 Long deptId = StringUtils.hasText(deptIdStr) ? Long.parseLong(deptIdStr) : null;
@@ -116,9 +155,18 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
 
             filterChain.doFilter(request, response);
 
+        } catch (NumberFormatException e) {
+            log.warn("Header 用户信息格式错误: {}", e.getMessage());
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter()
+                    .write("{\"code\":401,\"message\":\"用户信息格式错误\"}");
         } catch (Exception e) {
             log.error("Header 上下文过滤器处理异常: {}", e.getMessage(), e);
-            filterChain.doFilter(request, response);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter()
+                    .write("{\"code\":401,\"message\":\"认证信息处理失败\"}");
         } finally {
             // 请求结束后清理上下文，防止内存泄漏
             UserContextHolder.clear();
