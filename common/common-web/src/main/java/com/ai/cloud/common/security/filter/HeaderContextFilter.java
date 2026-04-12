@@ -127,6 +127,26 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
 
                 UserContextHolder.setUserInfo(userInfo);
 
+                // 设置 Spring Security 上下文（查库获取权限）
+                if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                    try {
+                        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                        UsernamePasswordAuthenticationToken authToken =
+                                new UsernamePasswordAuthenticationToken(
+                                        userDetails, null, userDetails.getAuthorities());
+                        authToken.setDetails(
+                                new WebAuthenticationDetailsSource().buildDetails(request));
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                    } catch (Exception e) {
+                        // 查库失败，使用最小化认证
+                        log.debug("UserDetailsService 加载失败，使用最小化认证: {}", e.getMessage());
+                        UsernamePasswordAuthenticationToken authToken =
+                                new UsernamePasswordAuthenticationToken(
+                                        username, null, java.util.Collections.emptyList());
+                        SecurityContextHolder.getContext().setAuthentication(authToken);
+                    }
+                }
+
                 log.debug(
                         "Header 上下文设置成功: userId={}, username={}, deptId={}",
                         userId,
