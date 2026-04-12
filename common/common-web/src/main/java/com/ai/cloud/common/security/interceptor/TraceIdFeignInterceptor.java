@@ -47,8 +47,7 @@ public class TraceIdFeignInterceptor implements RequestInterceptor {
             }
 
             template.header(
-                    HEADER_IS_ADMIN,
-                    Boolean.TRUE.equals(userInfo.getIsAdmin()) ? "true" : "false");
+                    HEADER_IS_ADMIN, Boolean.TRUE.equals(userInfo.getIsAdmin()) ? "true" : "false");
         }
     }
 }

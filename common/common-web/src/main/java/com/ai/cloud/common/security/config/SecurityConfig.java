@@ -23,31 +23,25 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.ai.cloud.common.security.filter.HeaderContextFilter;
-import com.ai.cloud.common.security.filter.UnifiedJwtFilter;
 import com.ai.cloud.common.security.handler.AccessDeniedHandlerImpl;
 import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 
-/**
- * 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略
- */
+/** 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略 */
 @Configuration
 @EnableWebSecurity
 @EnableGlobalMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
     private final HeaderContextFilter headerContextFilter;
-    private final UnifiedJwtFilter unifiedJwtFilter;
     private final AuthenticationEntryPointHandler authenticationEntryPointHandler;
     private final AccessDeniedHandlerImpl accessDeniedHandler;
 
     public SecurityConfig(
             @Lazy HeaderContextFilter headerContextFilter,
-            @Lazy UnifiedJwtFilter unifiedJwtFilter,
             AuthenticationEntryPointHandler authenticationEntryPointHandler,
             AccessDeniedHandlerImpl accessDeniedHandler) {
 
         this.headerContextFilter = headerContextFilter;
-        this.unifiedJwtFilter = unifiedJwtFilter;
         this.authenticationEntryPointHandler = authenticationEntryPointHandler;
         this.accessDeniedHandler = accessDeniedHandler;
     }
@@ -95,8 +89,7 @@ public class SecurityConfig {
                                         .authenticated()
                                         .anyRequest()
                                         .authenticated())
-                .addFilterBefore(headerContextFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(unifiedJwtFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(headerContextFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -114,9 +107,7 @@ public class SecurityConfig {
         return source;
     }
 
-    /**
-     * UserDetailsService Bean - 用于 JWT 过滤器验证用户
-     */
+    /** UserDetailsService Bean - 用于 JWT 过滤器验证用户 */
     @Bean
     @ConditionalOnMissingBean
     public UserDetailsService userDetailsService() {
@@ -133,5 +124,4 @@ public class SecurityConfig {
             throw new UsernameNotFoundException("User not found: " + username);
         };
     }
-
 }

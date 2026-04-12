@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.idempotent.annotation.Idempotent;
 import com.ai.cloud.common.security.util.UserContextHolder;
-import com.ai.cloud.workflow.api.annotation.Idempotent;
 import com.ai.cloud.workflow.api.vo.AddSignerRequest;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.ApprovedQueryRequest;

@@ -85,22 +85,26 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
                 if (StringUtils.hasText(signature) && StringUtils.hasText(timestampStr)) {
                     try {
                         long timestamp = Long.parseLong(timestampStr);
-                        boolean valid = com.ai.cloud.common.util.GatewaySignatureUtil.verifySignature(
-                                userIdStr, username, timestamp, signature, GATEWAY_SIGN_SECRET, SIGNATURE_MAX_AGE_MS);
+                        boolean valid =
+                                com.ai.cloud.common.util.GatewaySignatureUtil.verifySignature(
+                                        userIdStr,
+                                        username,
+                                        timestamp,
+                                        signature,
+                                        GATEWAY_SIGN_SECRET,
+                                        SIGNATURE_MAX_AGE_MS);
                         if (!valid) {
                             log.warn("网关签名验证失败: userId={}, username={}", userIdStr, username);
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType("application/json;charset=UTF-8");
-                            response.getWriter()
-                                    .write("{\"code\":401,\"message\":\"网关签名验证失败\"}");
+                            response.getWriter().write("{\"code\":401,\"message\":\"网关签名验证失败\"}");
                             return;
                         }
                     } catch (NumberFormatException e) {
                         log.warn("网关签名时间戳格式错误: {}", timestampStr);
                         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                         response.setContentType("application/json;charset=UTF-8");
-                        response.getWriter()
-                                .write("{\"code\":401,\"message\":\"签名时间戳格式错误\"}");
+                        response.getWriter().write("{\"code\":401,\"message\":\"签名时间戳格式错误\"}");
                         return;
                     }
                 } else {
@@ -159,14 +163,12 @@ public class HeaderContextFilter extends OncePerRequestFilter implements Ordered
             log.warn("Header 用户信息格式错误: {}", e.getMessage());
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter()
-                    .write("{\"code\":401,\"message\":\"用户信息格式错误\"}");
+            response.getWriter().write("{\"code\":401,\"message\":\"用户信息格式错误\"}");
         } catch (Exception e) {
             log.error("Header 上下文过滤器处理异常: {}", e.getMessage(), e);
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter()
-                    .write("{\"code\":401,\"message\":\"认证信息处理失败\"}");
+            response.getWriter().write("{\"code\":401,\"message\":\"认证信息处理失败\"}");
         } finally {
             // 请求结束后清理上下文，防止内存泄漏
             UserContextHolder.clear();
