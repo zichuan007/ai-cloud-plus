@@ -66,7 +66,8 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
         log.debug("查询我发起的流程: 用户ID={}, 租户ID={}", userId, request.getTenantId());
 
         // 使用Flowable HistoryService查询已完成的流程
-        var historicQuery = historyService.createHistoricProcessInstanceQuery();
+        org.flowable.engine.history.HistoricProcessInstanceQuery historicQuery =
+                historyService.createHistoricProcessInstanceQuery();
         historicQuery.startedBy(userId.toString());
 
         // 添加查询条件
@@ -127,7 +128,8 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
     private List<ProcessInstanceVO> queryRunningProcesses(
             Long userId, ProcessQueryRequest request) {
 
-        var runningQuery = runtimeService.createProcessInstanceQuery();
+        org.flowable.engine.runtime.ProcessInstanceQuery runningQuery =
+                runtimeService.createProcessInstanceQuery();
         runningQuery.startedBy(userId.toString());
 
         if (request.getStatus() != null && "RUNNING".equals(request.getStatus())) {
@@ -153,7 +155,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
         log.debug("查询待审批: 用户ID={}, 租户ID={}", userId, request.getTenantId());
 
         // 使用Flowable TaskService查询待办任务
-        var taskQuery = taskService.createTaskQuery();
+        org.flowable.task.api.TaskQuery taskQuery = taskService.createTaskQuery();
         taskQuery.taskAssignee(userId.toString());
 
         if (request.getProcessDefinitionKey() != null
@@ -347,7 +349,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
             processInstanceVO.setStatus("RUNNING");
         } else {
             // 查询历史流程实例
-            var historicInstance =
+            org.flowable.engine.history.HistoricProcessInstance historicInstance =
                     historyService
                             .createHistoricProcessInstanceQuery()
                             .processInstanceId(processInstanceId)

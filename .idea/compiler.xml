@@ -9,38 +9,34 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="rbac-dao" />
-        <module name="common-security" />
-        <module name="common-util" />
         <module name="rbac-api" />
-        <module name="common-http" />
-        <module name="common-log" />
         <module name="wechat-oa-api" />
         <module name="wechat-oa-service" />
-        <module name="common-crypto" />
         <module name="common-api" />
         <module name="rbac-service" />
-        <module name="common-validation" />
-        <module name="common-id" />
-        <module name="common-kafka" />
+        <module name="common-data" />
         <module name="wechat-oa-dao" />
         <module name="workflow-dao" />
-        <module name="common-config" />
+        <module name="common-web" />
         <module name="workflow-service" />
-        <module name="common-limit" />
         <module name="workflow-api" />
         <module name="gateway" />
         <module name="common-core" />
-        <module name="common-cache" />
-      </profile>
-      <profile name="Annotation profile for AI Cloud Plus Root Project" enabled="true">
-        <sourceOutputDir name="target/generated-sources/annotations" />
-        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
-        <outputRelativeToContentRoot value="true" />
-        <processorPath useClasspath="false">
-          <entry name="$PROJECT_DIR$/../../MavenRespotion/org/projectlombok/lombok/1.18.28/lombok-1.18.28.jar" />
-        </processorPath>
-        <module name="common-file" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="common-cache" target="11" />
+      <module name="common-config" target="11" />
+      <module name="common-crypto" target="11" />
+      <module name="common-file" target="11" />
+      <module name="common-http" target="11" />
+      <module name="common-id" target="11" />
+      <module name="common-kafka" target="11" />
+      <module name="common-limit" target="11" />
+      <module name="common-log" target="11" />
+      <module name="common-security" target="11" />
+      <module name="common-util" target="11" />
+      <module name="common-validation" target="11" />
+    </bytecodeTargetLevel>
   </component>
 </project>

@@ -2,11 +2,8 @@ package com.ai.cloud.rbac.service;
 
 import java.util.List;
 
-import org.springframework.security.core.userdetails.UserDetailsService;
-
 import com.baomidou.mybatisplus.extension.service.IService;
 
-import com.ai.cloud.rbac.api.dto.RegisterDto;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
 import com.ai.cloud.rbac.dao.entity.User;
 
@@ -17,7 +14,7 @@ import com.ai.cloud.rbac.dao.entity.User;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-public interface IUserService extends IService<User>, UserDetailsService {
+public interface IUserService extends IService<User> {
 
     /**
      * 根据用户名查找用户
@@ -59,14 +56,6 @@ public interface IUserService extends IService<User>, UserDetailsService {
      * @return 用户信息
      */
     User getCurrentUser(String token);
-
-    /**
-     * 用户注册
-     *
-     * @param registerDto 注册信息
-     * @return 创建的用户
-     */
-    User register(RegisterDto registerDto);
 
     /**
      * 更新用户密码

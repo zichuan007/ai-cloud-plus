@@ -1,8 +1,6 @@
 package com.ai.cloud.workflow.service.impl;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,12 +14,15 @@ import org.flowable.task.api.Task;
 import org.flowable.task.api.history.HistoricTaskInstance;
 import org.springframework.stereotype.Service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
 import com.ai.cloud.workflow.api.vo.UserProcessStatsVO;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
 import com.ai.cloud.workflow.dao.mapper.WfProcessApprovalRecordsMapper;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
+import com.ai.cloud.workflow.util.WorkflowDateConverter;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,18 +45,6 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
     private final HistoryService historyService;
     private final RepositoryService repositoryService;
 
-    /**
-     * 根据多种条件查询流程实例
-     *
-     * @param processDefinitionKey 流程定义KEY
-     * @param status 流程状态
-     * @param initiatorId 发起人ID
-     * @param startTime 开始时间
-     * @param endTime 结束时间
-     * @param businessKey 业务键
-     * @param tenantId 租户ID
-     * @return 流程实例列表
-     */
     @Override
     public List<ProcessInstanceVO> queryProcessInstances(
             String processDefinitionKey,
@@ -75,11 +64,11 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                 businessKey,
                 tenantId);
 
-        // 合并查询运行中的和已完成的流程实例
         List<ProcessInstanceVO> result = new java.util.ArrayList<>();
 
-        // 查询运行中的流程实例
-        var runningQuery = runtimeService.createProcessInstanceQuery();
+        // 1. 查询运行中的流程实例（从 ACT_RU_EXECUTION 表）
+        org.flowable.engine.runtime.ProcessInstanceQuery runningQuery =
+                runtimeService.createProcessInstanceQuery();
         if (processDefinitionKey != null && !processDefinitionKey.isEmpty()) {
             runningQuery.processDefinitionKey(processDefinitionKey);
         }
@@ -90,21 +79,22 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             runningQuery.processInstanceBusinessKey(businessKey);
         }
         if (startTime != null) {
-            runningQuery.startedAfter(convertToDate(startTime));
+            runningQuery.startedAfter(WorkflowDateConverter.toDate(startTime));
         }
         if (endTime != null) {
-            runningQuery.startedBefore(convertToDate(endTime));
+            runningQuery.startedBefore(WorkflowDateConverter.toDate(endTime));
         }
 
         List<org.flowable.engine.runtime.ProcessInstance> runningInstances = runningQuery.list();
-        for (var instance : runningInstances) {
+        for (org.flowable.engine.runtime.ProcessInstance instance : runningInstances) {
             ProcessInstanceVO vo = convertRunningToVO(instance);
             vo.setStatus("RUNNING");
             result.add(vo);
         }
 
-        // 查询已完成的流程实例
-        var historicQuery = historyService.createHistoricProcessInstanceQuery();
+        // 2. 查询已完成的流程实例（从 ACT_HI_PROCINST 表）
+        org.flowable.engine.history.HistoricProcessInstanceQuery historicQuery =
+                historyService.createHistoricProcessInstanceQuery();
         if (processDefinitionKey != null && !processDefinitionKey.isEmpty()) {
             historicQuery.processDefinitionKey(processDefinitionKey);
         }
@@ -115,27 +105,25 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             historicQuery.processInstanceBusinessKey(businessKey);
         }
         if (startTime != null) {
-            historicQuery.startedAfter(convertToDate(startTime));
+            historicQuery.startedAfter(WorkflowDateConverter.toDate(startTime));
         }
         if (endTime != null) {
-            historicQuery.startedBefore(convertToDate(endTime));
+            historicQuery.startedBefore(WorkflowDateConverter.toDate(endTime));
         }
 
-        // 根据状态过滤
+        // 3. 根据状态过滤：只查已完成、只查运行中、或全部
         if (status != null && !status.isEmpty()) {
             if ("COMPLETED".equals(status)) {
                 historicQuery.finished();
             } else if ("RUNNING".equals(status)) {
-                // 运行中的已经在上面查询了
                 return result;
             }
         } else {
-            // 如果没有指定状态，查询已完成的
             historicQuery.finished();
         }
 
         List<HistoricProcessInstance> historicInstances = historicQuery.list();
-        for (var instance : historicInstances) {
+        for (HistoricProcessInstance instance : historicInstances) {
             ProcessInstanceVO vo = convertHistoricToVO(instance);
             vo.setStatus(instance.getEndTime() != null ? "COMPLETED" : "RUNNING");
             result.add(vo);
@@ -144,87 +132,58 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
         return result;
     }
 
-    /**
-     * 查询用户的任务
-     *
-     * @param request 任务查询请求
-     * @return 任务列表
-     */
     @Override
     public List<WfProcessApprovalRecords> queryUserTasks(TaskQueryRequest request) {
-        log.debug(
-                "查询用户任务: 用户 ID={}, 状态={}, 租户 ID={}",
-                request.getUserId(),
-                request.getStatus(),
-                request.getTenantId());
+        log.debug("查询用户任务: 用户 ID={}, 状态={}, 租户 ID={}",
+                request.getUserId(), request.getStatus(), request.getTenantId());
 
-        // 临时调试：查询所有任务
-        var taskQuery = taskService.createTaskQuery();
+        // 1. 构建任务查询：支持 Assignee（已签收）和 Candidate（待签收）两种模式
+        org.flowable.task.api.TaskQuery taskQuery = taskService.createTaskQuery();
 
-        // 注释掉用户过滤，查看所有任务
-        // taskQuery.or()
-        //     .taskAssignee(request.getUserId().toString())
-        //     .taskCandidateUser(request.getUserId().toString())
-        //     .endOr();
+        taskQuery.or()
+                .taskAssignee(request.getUserId().toString())
+                .taskCandidateUser(request.getUserId().toString())
+                .endOr();
 
         if (request.getProcessDefinitionKey() != null
                 && !request.getProcessDefinitionKey().isEmpty()) {
             taskQuery.processDefinitionKey(request.getProcessDefinitionKey());
         }
 
+        // 2. 按创建时间倒序排列
         List<Task> tasks = taskQuery.orderByTaskCreateTime().desc().list();
-        log.info("查询到 {} 个任务", tasks.size());
-        for (Task t : tasks) {
-            log.info("任务：{}, Assignee: {}", t.getName(), t.getAssignee());
-        }
+        log.info("用户 {} 查询到 {} 个待办任务", request.getUserId(), tasks.size());
 
-        // 转换为审批记录实体（用于兼容现有逻辑）
+        // 3. 转换为审批记录实体（用于兼容现有逻辑）
         return tasks.stream()
-                .map(
-                        task -> {
-                            WfProcessApprovalRecords record = new WfProcessApprovalRecords();
-                            record.setTaskId(task.getId());
-                            record.setProcessInstanceId(task.getProcessInstanceId());
-                            record.setApproverId(request.getUserId());
-                            record.setCurrentTaskStatus(task.getName());
-                            record.setCreateTime(convertToLocalDateTime(task.getCreateTime()));
-                            return record;
-                        })
+                .map(task -> {
+                    WfProcessApprovalRecords record = new WfProcessApprovalRecords();
+                    record.setTaskId(task.getId());
+                    record.setProcessInstanceId(task.getProcessInstanceId());
+                    record.setApproverId(request.getUserId());
+                    record.setCurrentTaskStatus(task.getName());
+                    record.setCreateTime(WorkflowDateConverter.toLocalDateTime(task.getCreateTime()));
+                    return record;
+                })
                 .collect(Collectors.toList());
     }
 
-    /**
-     * 查询流程实例的审批历史
-     *
-     * @param processInstanceId 流程实例 ID
-     * @param tenantId 租户 ID
-     * @return 审批记录列表
-     */
     @Override
     public List<WfProcessApprovalRecords> queryApprovalHistory(
             String processInstanceId, Long tenantId) {
         log.debug("查询审批历史: 流程实例ID={}, 租户ID={}", processInstanceId, tenantId);
 
-        // 从本地审批记录表查询
         return approvalRecordsMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<
-                                WfProcessApprovalRecords>()
+                new LambdaQueryWrapper<WfProcessApprovalRecords>()
                         .eq(WfProcessApprovalRecords::getProcessInstanceId, processInstanceId)
                         .eq(WfProcessApprovalRecords::getTenantId, tenantId)
                         .orderByAsc(WfProcessApprovalRecords::getApprovalTime));
     }
 
-    /**
-     * 查询流程实例的当前任务
-     *
-     * @param processInstanceId 流程实例ID
-     * @return 当前任务信息
-     */
     @Override
     public ProcessInstanceVO getCurrentTask(String processInstanceId) {
         log.debug("查询当前任务: 流程实例ID={}", processInstanceId);
 
-        // 查询运行中的任务
         List<Task> tasks =
                 taskService.createTaskQuery().processInstanceId(processInstanceId).list();
 
@@ -238,7 +197,6 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             return vo;
         }
 
-        // 如果没有运行中的任务，查询历史任务
         List<HistoricTaskInstance> historicTasks =
                 historyService
                         .createHistoricTaskInstanceQuery()
@@ -260,21 +218,12 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
         return null;
     }
 
-    /**
-     * 获取流程统计信息
-     *
-     * @param tenantId 租户ID
-     * @param userId 用户ID
-     * @return 流程统计信息
-     */
     @Override
     public UserProcessStatsVO getProcessStatistics(Long tenantId, Long userId) {
         log.debug("获取流程统计: 租户ID={}, 用户ID={}", tenantId, userId);
 
-        // 查询待办任务数量
         long pendingCount = taskService.createTaskQuery().taskAssignee(userId.toString()).count();
 
-        // 查询已办任务数量（历史任务）
         long approvedCount =
                 historyService
                         .createHistoricTaskInstanceQuery()
@@ -282,14 +231,12 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                         .finished()
                         .count();
 
-        // 查询发起的流程数量
         long initiatedCount =
                 historyService
                         .createHistoricProcessInstanceQuery()
                         .startedBy(userId.toString())
                         .count();
 
-        // 查询已完成的流程数量
         long completedCount =
                 historyService
                         .createHistoricProcessInstanceQuery()
@@ -304,7 +251,7 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                 .approvedCount(approvedCount)
                 .initiatedCount(initiatedCount)
                 .completedCount(completedCount)
-                .rejectedCount(0L) // 需要从审批记录中统计
+                .rejectedCount(0L)
                 .avgProcessingTime(0)
                 .efficiencyScore(java.math.BigDecimal.valueOf(0.0))
                 .build();
@@ -436,11 +383,10 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                         .processInstanceId(entity.getId())
                         .processDefinitionKey(entity.getProcessDefinitionKey())
                         .businessKey(entity.getBusinessKey())
-                        .startTime(convertToLocalDateTime(entity.getStartTime()))
+                        .startTime(WorkflowDateConverter.toLocalDateTime(entity.getStartTime()))
                         .build();
 
-        // 获取流程定义名称
-        var processDefinition =
+        org.flowable.engine.repository.ProcessDefinition processDefinition =
                 repositoryService
                         .createProcessDefinitionQuery()
                         .processDefinitionId(entity.getProcessDefinitionId())
@@ -449,23 +395,24 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             vo.setProcessDefinitionName(processDefinition.getName());
         }
 
-        // 获取发起人信息
         Object initiatorId = runtimeService.getVariable(entity.getId(), "initiatorId");
         if (initiatorId != null) {
-            vo.setInitiatorId(Long.parseLong(initiatorId.toString()));
+            try {
+                vo.setInitiatorId(Long.parseLong(initiatorId.toString()));
+            } catch (NumberFormatException e) {
+                // 忽略格式错误
+            }
         }
         Object initiatorName = runtimeService.getVariable(entity.getId(), "initiatorName");
         if (initiatorName != null) {
             vo.setInitiatorName(initiatorName.toString());
         }
 
-        // 获取业务数据摘要
         Object businessData = runtimeService.getVariable(entity.getId(), "businessData");
         if (businessData != null) {
             vo.setBusinessDataSummary(businessData.toString());
         }
 
-        // 获取当前任务
         List<Task> tasks = taskService.createTaskQuery().processInstanceId(entity.getId()).list();
         if (!tasks.isEmpty()) {
             Task task = tasks.get(0);
@@ -484,12 +431,11 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                         .processInstanceId(entity.getId())
                         .processDefinitionKey(entity.getProcessDefinitionKey())
                         .businessKey(entity.getBusinessKey())
-                        .startTime(convertToLocalDateTime(entity.getStartTime()))
-                        .endTime(convertToLocalDateTime(entity.getEndTime()))
+                        .startTime(WorkflowDateConverter.toLocalDateTime(entity.getStartTime()))
+                        .endTime(WorkflowDateConverter.toLocalDateTime(entity.getEndTime()))
                         .build();
 
-        // 获取流程定义名称
-        var processDefinition =
+        org.flowable.engine.repository.ProcessDefinition processDefinition =
                 repositoryService
                         .createProcessDefinitionQuery()
                         .processDefinitionId(entity.getProcessDefinitionId())
@@ -498,16 +444,14 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             vo.setProcessDefinitionName(processDefinition.getName());
         }
 
-        // 设置发起人
         if (entity.getStartUserId() != null) {
             try {
                 vo.setInitiatorId(Long.parseLong(entity.getStartUserId()));
             } catch (NumberFormatException e) {
-                // 忽略
+                // 忽略格式错误
             }
         }
 
-        // 计算耗时
         if (entity.getStartTime() != null && entity.getEndTime() != null) {
             long duration = entity.getEndTime().getTime() - entity.getStartTime().getTime();
             vo.setDurationSeconds((int) (duration / 1000));
@@ -516,40 +460,14 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
         return vo;
     }
 
-    /** 将Date转换为LocalDateTime */
-    private LocalDateTime convertToLocalDateTime(java.util.Date date) {
-        if (date == null) {
-            return null;
-        }
-        return Instant.ofEpochMilli(date.getTime())
-                .atZone(ZoneId.systemDefault())
-                .toLocalDateTime();
-    }
-
-    /** 将LocalDateTime转换为Date */
-    private java.util.Date convertToDate(LocalDateTime localDateTime) {
-        if (localDateTime == null) {
-            return null;
-        }
-        return java.util.Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant());
-    }
-
-    /**
-     * 获取任务表单数据 获取指定任务的表单数据（如果流程定义了表单）
-     *
-     * @param taskId 任务ID
-     * @return 表单数据
-     */
     @Override
     public Object getTaskFormData(String taskId) {
         log.debug("获取任务表单数据: 任务ID={}", taskId);
 
-        // 查询任务是否存在
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         HistoricTaskInstance historicTask = null;
 
         if (task == null) {
-            // 可能是历史任务
             historicTask =
                     historyService.createHistoricTaskInstanceQuery().taskId(taskId).singleResult();
             if (historicTask == null) {
@@ -557,8 +475,6 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
             }
         }
 
-        // 获取表单属性（如果流程定义了表单）
-        // Flowable 支持多种方式定义表单，这里返回基本的任务信息作为表单数据
         Map<String, Object> formData = new java.util.HashMap<>();
         formData.put("taskId", taskId);
         formData.put("taskName", task != null ? task.getName() : historicTask.getName());
@@ -568,9 +484,6 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
         formData.put(
                 "processInstanceId",
                 task != null ? task.getProcessInstanceId() : historicTask.getProcessInstanceId());
-
-        // 如果有表单属性，可以进一步获取
-        // List<FormProperty> formProperties = formService.getTaskFormData(taskId);
 
         return formData;
     }

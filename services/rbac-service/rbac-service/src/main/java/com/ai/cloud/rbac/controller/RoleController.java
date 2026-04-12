@@ -1,5 +1,7 @@
 package com.ai.cloud.rbac.controller;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -20,7 +22,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.rbac.dao.entity.Role;
+import com.ai.cloud.rbac.dao.entity.RoleMenu;
+import com.ai.cloud.rbac.dao.entity.User;
+import com.ai.cloud.rbac.service.IRoleMenuService;
 import com.ai.cloud.rbac.service.IRoleService;
+import com.ai.cloud.rbac.service.IUserService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -37,6 +43,8 @@ import lombok.RequiredArgsConstructor;
 public class RoleController extends BaseController {
 
     private final IRoleService roleService;
+    private final IUserService userService;
+    private final IRoleMenuService roleMenuService;
 
     /** 分页查询角色列表 */
     @GetMapping("/page")
@@ -140,11 +148,24 @@ public class RoleController extends BaseController {
             return EnhancedResult.notFound("角色不存在");
         }
 
-        // TODO: 实现角色权限关联表逻辑，这里简化处理
         List<Long> menuIds = permissionData.get("menuIds");
-        // 实际应该保存到 role_menu 关联表
 
-        return EnhancedResult.success("分配权限成功（待实现关联表）");
+        // 1. 删除该角色原有的权限关联
+        roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", id));
+
+        // 2. 批量插入新的权限关联
+        if (menuIds != null && !menuIds.isEmpty()) {
+            List<RoleMenu> roleMenus = new ArrayList<>();
+            for (Long menuId : menuIds) {
+                RoleMenu roleMenu = new RoleMenu();
+                roleMenu.setRoleId(id);
+                roleMenu.setMenuId(menuId);
+                roleMenus.add(roleMenu);
+            }
+            roleMenuService.saveBatch(roleMenus);
+        }
+
+        return EnhancedResult.success("分配权限成功");
     }
 
     /** 分配角色用户 */
@@ -157,10 +178,37 @@ public class RoleController extends BaseController {
             return EnhancedResult.notFound("角色不存在");
         }
 
-        // TODO: 实现用户角色关联表逻辑，这里简化处理
         List<Long> userIds = userData.get("userIds");
-        // 实际应该更新 user 表的 role_ids 字段
+        if (userIds == null || userIds.isEmpty()) {
+            return EnhancedResult.error("请选择要分配的用户");
+        }
 
-        return EnhancedResult.success("分配用户成功（待实现关联逻辑）");
+        // ✅ 修复：实现真实的用户角色分配逻辑
+        // 逻辑：将当前角色 ID 追加到对应用户的 roleIds 字段中
+        List<User> usersToUpdate = new ArrayList<>();
+        String roleIdStr = String.valueOf(id);
+
+        for (Long userId : userIds) {
+            User user = userService.getById(userId);
+            if (user != null) {
+                String currentRoleIds = user.getRoleIds();
+                if (currentRoleIds == null || currentRoleIds.isEmpty()) {
+                    user.setRoleIds(roleIdStr);
+                } else {
+                    // 检查是否已存在，避免重复
+                    List<String> existingIds = Arrays.asList(currentRoleIds.split(","));
+                    if (!existingIds.contains(roleIdStr)) {
+                        user.setRoleIds(currentRoleIds + "," + roleIdStr);
+                    }
+                }
+                usersToUpdate.add(user);
+            }
+        }
+
+        if (!usersToUpdate.isEmpty()) {
+            userService.updateBatchById(usersToUpdate);
+        }
+
+        return EnhancedResult.success("分配用户成功");
     }
 }

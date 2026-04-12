@@ -2,7 +2,5 @@
 <project version="4">
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/giteeProjectai-cloud-plushermes-agent" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/hermes-agent" vcs="Git" />
   </component>
 </project>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- 引入 Spring Boot 默认配置 -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- 控制台输出 JSON 格式 -->
+    <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- 自定义固定字段 -->
+            <customFields>{"app":"rbac-service","env":"${spring.profiles.active:-dev}"}</customFields>
+            
+            <!-- 字段名映射 -->
+            <fieldNames>
+                <timestamp>time</timestamp>
+                <logger>logger</logger>
+                <level>level</level>
+                <thread>thread</thread>
+            </fieldNames>
+            
+            <!-- 包含 MDC 字段 (TraceId, UserId 等) -->
+            
+            <!-- 异常堆栈输出 -->
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                <maxLength>2048</maxLength>
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <!-- 开发环境使用普通控制台日志，生产环境使用 JSON -->
+    <springProfile name="dev">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+        <logger name="com.ai.cloud.rbac" level="DEBUG"/>
+    </springProfile>
+
+    <!-- 默认配置 (防止 profile 未激活时日志丢失) -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+    <logger name="com.ai.cloud.rbac" level="DEBUG"/>
+
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_JSON"/>
+        </root>
+        <logger name="com.ai.cloud.rbac" level="INFO"/>
+    </springProfile>
+</configuration>

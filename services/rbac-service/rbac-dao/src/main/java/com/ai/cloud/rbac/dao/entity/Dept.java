@@ -22,7 +22,7 @@ public class Dept extends BaseEntity {
 
     /** 部门名称 */
     @TableField("name")
-    private String deptName;
+    private String name;
 
     /** 父级 ID */
     private Long parentId;

@@ -1,6 +1,7 @@
 package com.ai.cloud.workflow.service.impl;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -8,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
@@ -253,5 +255,28 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
         }
 
         return result;
+    }
+
+    @Override
+    public List<String> getUserGroupIds(Long userId) {
+        if (userId == null) return Collections.emptyList();
+
+        QueryWrapper<WfGroupMembers> wrapper = new QueryWrapper<>();
+        wrapper.eq("member_id", userId).eq("status", 1);
+
+        List<WfGroupMembers> members = groupMemberMapper.selectList(wrapper);
+        return members.stream()
+                .map(m -> String.valueOf(m.getGroupId()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public String resolveGroupIdByNodeKey(String nodeKey, Map<String, Object> variables) {
+        Object varGroupId = variables.get(nodeKey + "_groupId");
+        if (varGroupId != null) {
+            return String.valueOf(varGroupId);
+        }
+        // 兜底逻辑：可根据实际节点配置表扩展，此处返回 null 交由 BPMN 默认处理
+        return null;
     }
 }

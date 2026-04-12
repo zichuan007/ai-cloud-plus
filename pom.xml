@@ -14,21 +14,14 @@
     <description>AI Cloud Plus Microservices Architecture</description>
     
     <modules>
-        <!-- 通用组件模块必须首先构建 -->
+        <!-- 通用组件模块 (重构后) -->
         <module>common/common-core</module>
-        <module>common/common-util</module>
-        <module>common/common-config</module>
-        <module>common/common-security</module>
-        <module>common/common-kafka</module>
-        <module>common/common-file</module>
-        <module>common/common-cache</module>
-        <module>common/common-id</module>
-        <module>common/common-http</module>
-        <module>common/common-limit</module>
-        <module>common/common-crypto</module>
-        <module>common/common-log</module>
-        <module>common/common-validation</module>
+        <module>common/common-data</module>
+        <module>common/common-web</module>
         <module>common/common-api</module>
+        
+        <!-- 工具模块 -->
+        <!-- <module>tools/common-generator</module> -->
         
         <!-- 微信公众号平台模块 -->
         <module>services/wechat-oa-service/wechat-oa-api</module>

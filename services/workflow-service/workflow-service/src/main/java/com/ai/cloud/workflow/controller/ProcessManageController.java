@@ -24,9 +24,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.ai.cloud.common.cache.RedisUtil;
 import com.ai.cloud.common.core.response.EnhancedResult;
-import com.ai.cloud.common.limit.annotation.Idempotent;
-import com.ai.cloud.common.limit.annotation.RateLimit;
+import com.ai.cloud.common.idempotent.annotation.Idempotent;
 import com.ai.cloud.common.log.annotation.OperationLog;
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
 import com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
@@ -53,10 +54,10 @@ public class ProcessManageController {
     private static final String PROCESS_DEF_CACHE_PREFIX = "workflow:def:";
     private static final Duration CACHE_DURATION = Duration.ofMinutes(30);
 
-    /** 导入BPMN文件 (幂等性保护 + 操作日志) */
+    /** 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流) */
     @PostMapping("/import")
-    @Idempotent(key = "#request.processDefinitionKey", expire = 10)
-    @RateLimit(key = "workflow:import", limit = 10, period = 60)
+    @Idempotent(expire = 10)
+    @SentinelResource(value = "workflow_import", blockHandler = "importBlockHandler")
     @OperationLog(
             module = "流程管理",
             type = OperationLog.OperationType.IMPORT,
@@ -80,9 +81,11 @@ public class ProcessManageController {
         }
     }
 
-    /** 查询流程定义列表 (Redis 缓存) */
+    /**
+     * 查询流程定义列表 (Redis 缓存 + Sentinel 限流)
+     */
     @GetMapping
-    @RateLimit(key = "workflow:list", limit = 100, period = 60)
+    @SentinelResource(value = "workflow_list", blockHandler = "listBlockHandler")
     @OperationLog(
             module = "流程管理",
             type = OperationLog.OperationType.QUERY,
@@ -100,32 +103,12 @@ public class ProcessManageController {
                         .map(
                                 def -> {
                                     Map<String, Object> map = new java.util.HashMap<>();
-                                    try {
-                                        map.put(
-                                                "id",
-                                                def.getClass().getMethod("getId").invoke(def));
-                                        map.put(
-                                                "name",
-                                                def.getClass().getMethod("getName").invoke(def));
-                                        map.put(
-                                                "key",
-                                                def.getClass().getMethod("getKey").invoke(def));
-                                        map.put(
-                                                "version",
-                                                def.getClass().getMethod("getVersion").invoke(def));
-                                        map.put(
-                                                "category",
-                                                def.getClass()
-                                                        .getMethod("getCategory")
-                                                        .invoke(def));
-                                        map.put(
-                                                "description",
-                                                def.getClass()
-                                                        .getMethod("getDescription")
-                                                        .invoke(def));
-                                    } catch (Exception e) {
-                                        log.error("转换流程定义失败", e);
-                                    }
+                                    map.put("id", def.getId());
+                                    map.put("name", def.getName());
+                                    map.put("key", def.getKey());
+                                    map.put("version", def.getVersion());
+                                    map.put("category", def.getCategory());
+                                    map.put("description", def.getDescription());
                                     return map;
                                 })
                         .collect(java.util.stream.Collectors.toList());
@@ -206,5 +189,16 @@ public class ProcessManageController {
             log.error("删除流程定义失败", e);
             return EnhancedResult.error("删除流程定义失败: " + e.getMessage());
         }
+    }
+
+    /** Sentinel 导入接口降级方法 */
+    public EnhancedResult<String> importBlockHandler(
+            MultipartFile file, ImportProcessDefinitionRequest request, BlockException ex) {
+        return EnhancedResult.error(429, "导入过于频繁，请稍后再试");
+    }
+
+    /** Sentinel 列表接口降级方法 */
+    public EnhancedResult<List<Map<String, Object>>> listBlockHandler(BlockException ex) {
+        return EnhancedResult.error(429, "查询过于频繁，请稍后再试");
     }
 }

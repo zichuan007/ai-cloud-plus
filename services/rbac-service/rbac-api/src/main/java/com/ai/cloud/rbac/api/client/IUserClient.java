@@ -1,5 +1,7 @@
 package com.ai.cloud.rbac.api.client;
 
+import java.util.List;
+
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -8,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
-import com.ai.cloud.rbac.api.dto.RegisterDto;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
 import com.ai.cloud.rbac.api.dto.UserDto;
 
@@ -21,9 +22,6 @@ import com.ai.cloud.rbac.api.dto.UserDto;
  */
 @FeignClient(name = "rbac-service", path = "/users")
 public interface IUserClient {
-
-    @PostMapping("/register")
-    EnhancedResult<UserDto> register(@RequestBody RegisterDto registerDto);
 
     @PostMapping("/update-password")
     EnhancedResult<Boolean> updatePassword(@RequestBody UpdatePasswordDto updatePasswordDto);
@@ -38,4 +36,8 @@ public interface IUserClient {
     EnhancedResult<Boolean> checkUserExists(
             @RequestParam("username") String username,
             @RequestParam(value = "email", required = false) String email);
+
+    /** 批量查询用户 (供工作流引擎审批组配人使用) */
+    @PostMapping("/batch-query")
+    EnhancedResult<List<UserDto>> batchQueryUsers(@RequestBody List<Long> userIds);
 }

@@ -1,7 +1,10 @@
 package com.ai.cloud.wechat.oas.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.concurrent.TimeUnit;
 
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +32,7 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
         implements IWechatAccountService {
 
     private final StringRedisTemplate stringRedisTemplate;
+    private final RedissonClient redissonClient; // 引入 Redisson 客户端
 
     @Override
     public boolean refreshAccessToken(Long accountId) {
@@ -65,7 +69,7 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
 
     @Override
     public String getValidAccessToken(Long accountId) {
-        // 先从 Redis 获取
+        // 1. 优先从 Redis 获取
         String redisKey = WechatOaConstants.RedisKey.ACCESS_TOKEN + accountId;
         String token = stringRedisTemplate.opsForValue().get(redisKey);
 
@@ -73,30 +77,53 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
             return token;
         }
 
-        // Redis 没有则从数据库获取
-        WechatAccount account = getById(accountId);
-        if (account == null) {
-            log.warn("公众号不存在, accountId={}", accountId);
+        // 2. Redis 没有，尝试获取分布式锁进行刷新
+        String lockKey = "wechat:token:refresh:lock:" + accountId;
+        RLock lock = redissonClient.getLock(lockKey);
+
+        try {
+            // 尝试获取锁，等待 1 秒，锁过期时间 10 秒
+            if (lock.tryLock(1, 10, TimeUnit.SECONDS)) {
+                try {
+                    // 双重检查：获取锁后再次检查 Redis，防止其他线程已经刷新
+                    token = stringRedisTemplate.opsForValue().get(redisKey);
+                    if (token != null) {
+                        return token;
+                    }
+
+                    // 检查数据库是否过期
+                    WechatAccount account = getById(accountId);
+                    if (account != null
+                            && account.getAccessToken() != null
+                            && account.getTokenExpireTime() != null
+                            && account.getTokenExpireTime().isAfter(LocalDateTime.now())) {
+                        
+                        token = account.getAccessToken();
+                        long seconds =
+                                java.time.Duration.between(LocalDateTime.now(), account.getTokenExpireTime())
+                                        .getSeconds();
+                        stringRedisTemplate
+                                .opsForValue()
+                                .set(redisKey, token, seconds, java.util.concurrent.TimeUnit.SECONDS);
+                        return token;
+                    }
+
+                    // 确实过期了，执行刷新
+                    refreshAccessToken(accountId);
+                    return stringRedisTemplate.opsForValue().get(redisKey);
+
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                // 获取锁失败，说明有其他线程正在刷新，等待一下再试
+                Thread.sleep(500);
+                return stringRedisTemplate.opsForValue().get(redisKey);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取 Token 刷新锁被中断", e);
             return null;
         }
-
-        // 检查是否过期
-        if (account.getAccessToken() != null
-                && account.getTokenExpireTime() != null
-                && account.getTokenExpireTime().isAfter(LocalDateTime.now())) {
-            token = account.getAccessToken();
-            // 重新写入 Redis
-            long seconds =
-                    java.time.Duration.between(LocalDateTime.now(), account.getTokenExpireTime())
-                            .getSeconds();
-            stringRedisTemplate
-                    .opsForValue()
-                    .set(redisKey, token, seconds, java.util.concurrent.TimeUnit.SECONDS);
-            return token;
-        }
-
-        // Token 过期，刷新
-        refreshAccessToken(accountId);
-        return stringRedisTemplate.opsForValue().get(redisKey);
     }
 }

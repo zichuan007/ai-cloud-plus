@@ -1,6 +1,9 @@
 package com.ai.cloud.workflow.controller;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
@@ -22,6 +25,8 @@ import com.ai.cloud.workflow.api.dto.UserInfoDTO;
 import com.ai.cloud.workflow.dao.entity.WfApprovalGroup;
 import com.ai.cloud.workflow.dao.entity.WfGroupMembers;
 import com.ai.cloud.workflow.service.ApprovalGroupService;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -119,13 +124,13 @@ public class ApprovalGroupController {
                                     g ->
                                             g.getGroupName() != null
                                                     && g.getGroupName().contains(name))
-                            .collect(java.util.stream.Collectors.toList());
+                            .collect(Collectors.toList());
         }
         if (status != null) {
             groups =
                     groups.stream()
                             .filter(g -> g.getStatus().equals(status))
-                            .collect(java.util.stream.Collectors.toList());
+                            .collect(Collectors.toList());
         }
         return EnhancedResult.success(groups);
     }
@@ -217,11 +222,10 @@ public class ApprovalGroupController {
     public EnhancedResult<List<UserInfoDTO>> getDynamicApprovers(
             @PathVariable Long groupId, @RequestParam(required = false) String businessData) {
         try {
-            java.util.Map<String, Object> data = new java.util.HashMap<>();
+            Map<String, Object> data = new HashMap<>();
             if (businessData != null) {
-                com.fasterxml.jackson.databind.ObjectMapper mapper =
-                        new com.fasterxml.jackson.databind.ObjectMapper();
-                data = mapper.readValue(businessData, java.util.Map.class);
+                ObjectMapper mapper = new ObjectMapper();
+                data = mapper.readValue(businessData, Map.class);
             }
             List<UserInfoDTO> approvers = approvalGroupService.getDynamicApprovers(groupId, data);
             return EnhancedResult.success(approvers);

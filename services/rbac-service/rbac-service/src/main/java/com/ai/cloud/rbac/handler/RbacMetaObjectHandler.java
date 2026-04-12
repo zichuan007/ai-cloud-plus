@@ -3,11 +3,11 @@ package com.ai.cloud.rbac.handler;
 import java.time.LocalDateTime;
 
 import org.apache.ibatis.reflection.MetaObject;
+import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;
 
-import com.ai.cloud.common.core.util.TraceIdUtil;
 import com.ai.cloud.common.security.util.UserContextHolder;
 
 /**
@@ -27,7 +27,7 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
         // 填充标准审计字段
         this.strictInsertFill(metaObject, "createTime", LocalDateTime.class, now);
         this.strictInsertFill(metaObject, "updateTime", LocalDateTime.class, now);
-        this.strictInsertFill(metaObject, "traceId", String.class, TraceIdUtil.getTraceId());
+        this.strictInsertFill(metaObject, "traceId", String.class, MDC.get("traceId"));
         this.strictInsertFill(metaObject, "deleteFlag", Integer.class, 0);
         this.strictInsertFill(metaObject, "validStatus", Integer.class, 1);
         this.strictInsertFill(metaObject, "dataVersion", Integer.class, 0);
@@ -45,7 +45,7 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
     @Override
     public void updateFill(MetaObject metaObject) {
         this.strictUpdateFill(metaObject, "updateTime", LocalDateTime.class, LocalDateTime.now());
-        this.strictUpdateFill(metaObject, "traceId", String.class, TraceIdUtil.getTraceId());
+        this.strictUpdateFill(metaObject, "traceId", String.class, MDC.get("traceId"));
 
         Long currentUserId = UserContextHolder.getCurrentUserId();
         String currentUsername = UserContextHolder.getCurrentUsername();

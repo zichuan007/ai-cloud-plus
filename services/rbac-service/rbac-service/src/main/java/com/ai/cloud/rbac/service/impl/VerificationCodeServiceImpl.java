@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 import com.ai.cloud.common.core.exception.BusinessException;
+import com.ai.cloud.rbac.common.CacheConstants;
 import com.ai.cloud.rbac.dao.entity.VerificationCode;
 import com.ai.cloud.rbac.dao.mapper.VerificationCodeMapper;
 import com.ai.cloud.rbac.service.IVerificationCodeService;
@@ -64,7 +65,7 @@ public class VerificationCodeServiceImpl
         verificationCodeMapper.insert(verificationCode);
 
         // 同时存入Redis缓存，便于快速查询和控制频率
-        String cacheKey = "verification_code:" + type + ":" + email;
+        String cacheKey = CacheConstants.VERIFICATION_CODE_KEY + type + ":" + email;
         redisTemplate.opsForValue().set(cacheKey, code, expireMinutes, TimeUnit.MINUTES);
 
         return code;
@@ -73,7 +74,7 @@ public class VerificationCodeServiceImpl
     @Override
     public VerificationCode validateCode(String email, String type, String code) {
         // 先从Redis缓存中验证，如果缓存没有再从数据库验证
-        String cacheKey = "verification_code:" + type + ":" + email;
+        String cacheKey = CacheConstants.VERIFICATION_CODE_KEY + type + ":" + email;
         String cachedCode = redisTemplate.opsForValue().get(cacheKey);
 
         if (cachedCode != null && cachedCode.equals(code)) {
@@ -116,7 +117,8 @@ public class VerificationCodeServiceImpl
             int result = verificationCodeMapper.updateById(code);
 
             // 同时删除Redis缓存
-            String cacheKey = "verification_code:" + code.getType() + ":" + code.getEmail();
+            String cacheKey =
+                    CacheConstants.VERIFICATION_CODE_KEY + code.getType() + ":" + code.getEmail();
             redisTemplate.delete(cacheKey);
 
             return result > 0;

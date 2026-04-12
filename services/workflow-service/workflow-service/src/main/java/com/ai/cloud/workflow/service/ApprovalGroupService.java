@@ -119,4 +119,21 @@ public interface ApprovalGroupService {
      */
     List<WfApprovalGroup> getApprovalGroupsByCondition(
             String conditionExpression, Map<String, Object> businessData);
+
+    /**
+     * 获取用户所属的审批组 ID 列表
+     *
+     * @param userId 用户 ID
+     * @return 审批组 ID 列表
+     */
+    List<String> getUserGroupIds(Long userId);
+
+    /**
+     * 根据节点 Key 动态解析审批组 ID
+     *
+     * @param nodeKey 节点 Key
+     * @param variables 流程变量
+     * @return 审批组 ID
+     */
+    String resolveGroupIdByNodeKey(String nodeKey, Map<String, Object> variables);
 }

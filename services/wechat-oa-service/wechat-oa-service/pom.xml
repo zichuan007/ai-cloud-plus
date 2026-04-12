@@ -29,57 +29,20 @@
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-api</artifactId>
-            <version>${java.jwt.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-impl</artifactId>
-            <version>${java.jwt.version}</version>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <version>${java.jwt.version}</version>
-            <scope>runtime</scope>
-        </dependency>
-        
+        <!-- Nacos 注册与配置 -->
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
         </dependency>
         
+        <!-- OpenFeign 远程调用 -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
-        
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-loadbalancer</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-        
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         
         <dependency>
@@ -88,75 +51,16 @@
             <optional>true</optional>
         </dependency>
         
-        <dependency>
-            <groupId>com.alibaba</groupId>
-            <artifactId>transmittable-thread-local</artifactId>
-            <version>2.12.2</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>cn.hutool</groupId>
-            <artifactId>hutool-all</artifactId>
-            <version>5.8.10</version>
-        </dependency>
-        
+        <!-- 重构后的通用组件 (已包含 Web, Security, Redis, Actuator, Hutool, TTL, Log, Validation, File 等) -->
         <dependency>
             <groupId>com.ai.cloud</groupId>
-            <artifactId>common-security</artifactId>
+            <artifactId>common-web</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         
         <dependency>
             <groupId>com.ai.cloud</groupId>
-            <artifactId>common-core</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-util</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-config</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-cache</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-id</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-limit</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-crypto</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-log</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-validation</artifactId>
+            <artifactId>common-data</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         
@@ -166,10 +70,10 @@
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
         
+        <!-- Sentinel 流量防卫 -->
         <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-file</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
         </dependency>
     </dependencies>
     

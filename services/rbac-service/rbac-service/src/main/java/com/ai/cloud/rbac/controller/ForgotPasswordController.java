@@ -21,6 +21,7 @@ import com.ai.cloud.rbac.dao.entity.VerificationCode;
 import com.ai.cloud.rbac.service.IMailService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.IVerificationCodeService;
+import com.ai.cloud.rbac.service.PasswordService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +40,7 @@ public class ForgotPasswordController extends BaseController {
     private final IVerificationCodeService verificationCodeService;
     private final IUserService userService;
     private final IMailService mailService;
+    private final PasswordService passwordService;
 
     @Value("${app.forgot-password.expire-minutes:5}")
     private int forgotPasswordExpireMinutes;
@@ -115,8 +117,7 @@ public class ForgotPasswordController extends BaseController {
         verificationCodeService.markAsUsed(verificationCode.getId());
 
         // 更新用户密码
-        cn.hutool.crypto.digest.BCrypt bcrypt = new cn.hutool.crypto.digest.BCrypt();
-        String hashedPassword = bcrypt.hashpw(forgotPasswordDto.getNewPassword(), bcrypt.gensalt());
+        String hashedPassword = passwordService.encode(forgotPasswordDto.getNewPassword());
         user.setPassword(hashedPassword);
 
         boolean result = userService.updateById(user);

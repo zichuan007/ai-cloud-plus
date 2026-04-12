@@ -1,45 +1,43 @@
 package com.ai.cloud.rbac.service.impl;
 
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Primary;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.ai.cloud.common.cache.bloom.BloomFilterUtil;
 import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
-import com.ai.cloud.rbac.api.dto.RegisterDto;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
+import com.ai.cloud.rbac.common.CacheConstants;
 import com.ai.cloud.rbac.dao.entity.PasswordHistory;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.dao.mapper.UserMapper;
 import com.ai.cloud.rbac.service.IPasswordHistoryService;
 import com.ai.cloud.rbac.service.IUserService;
+import com.ai.cloud.rbac.service.PasswordService;
 
-import cn.hutool.crypto.digest.BCrypt;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 用户服务实现类 提供用户注册、登录、密码修改等业务逻辑
+ * 用户服务实现类 提供用户登录、密码修改等业务逻辑
  *
  * @author libin
  * @version V1.0
  * @since 2026-04-02 01:20
  */
 @Service
-@Primary
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 @Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
@@ -47,6 +45,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     private final UserMapper userMapper;
     private final IPasswordHistoryService passwordHistoryService;
     private final JwtUtil jwtUtil;
+    private final StringRedisTemplate redisTemplate;
+    private final BloomFilterUtil bloomFilterUtil;
+    private final ObjectMapper objectMapper;
+    private final PasswordService passwordService;
+
+    // 缓存键前缀已迁移至 CacheConstants
 
     @Value("${app.password-history.check-count:3}")
     private int passwordHistoryCheckCount;
@@ -54,104 +58,93 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Value("${app.password-history.max-count:5}")
     private int maxPasswordHistoryCount;
 
-    /** 加载用户详情（实现 UserDetailsService 接口） */
-    @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-
-        User user = findByUsername(username);
-        if (user == null) {
-            throw new UsernameNotFoundException("User not found: " + username);
-        }
-
-        // 获取用户权限
-        List<String> permissions = findPermissionsByUserId(user.getId());
-        List<SimpleGrantedAuthority> authorities =
-                permissions.stream()
-                        .map(permission -> new SimpleGrantedAuthority(permission))
-                        .collect(Collectors.toList());
-
-        // 构建 Spring Security 的 UserDetails 对象
-        return org.springframework.security.core.userdetails.User.builder()
-                .username(user.getUsername())
-                .password(user.getPassword())
-                .authorities(authorities)
-                .accountExpired(false) // 账户未过期
-                .accountLocked(false) // 账户未锁定
-                .credentialsExpired(false) // 凭证未过期
-                .disabled(user.getStatus() != 1) // 如果状态不是1（启用），则禁用账户
-                .build();
-    }
-
     @Override
     public User findByUsername(String username) {
+        String cacheKey = CacheConstants.USER_INFO_KEY + username;
 
-        return userMapper.selectByUsername(username);
+        // 1. 查缓存
+        try {
+            String cachedJson = redisTemplate.opsForValue().get(cacheKey);
+            if (cachedJson != null) {
+                if ("NULL".equals(cachedJson)) {
+                    return null;
+                }
+                return objectMapper.readValue(cachedJson, User.class);
+            }
+        } catch (Exception e) {
+            log.warn("Redis 缓存读取失败: {}", e.getMessage());
+        }
+
+        // 2. 查布隆过滤器
+        if (!bloomFilterUtil.mightContain(CacheConstants.USER_BLOOM_FILTER, username, 100000)) {
+            log.debug("布隆过滤器拦截: username={}", username);
+            return null;
+        }
+
+        // 3. 查 DB
+        User user = userMapper.selectByUsername(username);
+
+        // 4. 回填缓存和布隆过滤器
+        try {
+            if (user != null) {
+                redisTemplate
+                        .opsForValue()
+                        .set(cacheKey, objectMapper.writeValueAsString(user), 2, TimeUnit.HOURS);
+                bloomFilterUtil.add(CacheConstants.USER_BLOOM_FILTER, username, 100000);
+            } else {
+                redisTemplate.opsForValue().set(cacheKey, "NULL", 5, TimeUnit.MINUTES);
+            }
+        } catch (Exception e) {
+            log.warn("Redis 缓存写入失败: {}", e.getMessage());
+        }
+
+        return user;
     }
 
     @Override
     public List<String> findRoleCodesByUserId(Long userId) {
-
         return userMapper.selectRoleCodesByUserId(userId);
     }
 
     @Override
     public List<String> findPermissionsByUserId(Long userId) {
-
         return userMapper.selectPermissionsByUserId(userId);
     }
 
     @Override
     public String login(String username, String password) {
-
         User user = userMapper.selectByUsername(username);
         if (user == null) {
-            // 用户不存在，为了安全起见，统一返回相同的错误消息
             log.warn("登录失败：用户 {} 不存在", username);
             throw new TokenAuthenticationException("用户名或密码错误");
         }
 
-        if (!BCrypt.checkpw(password, user.getPassword())) {
+        if (!passwordService.matches(password, user.getPassword())) {
             log.warn("登录失败：用户 {} 密码错误", username);
             throw new TokenAuthenticationException("用户名或密码错误");
         }
 
-        // 检查用户状态
         if (user.getStatus() == 0) {
             log.warn("登录失败：用户 {} 账户被禁用", username);
             throw new TokenAuthenticationException("账户已被禁用");
         }
 
-        // 生成JWT token
         return generateToken(user);
     }
 
     @Override
     public User getCurrentUser(String token) {
-        // 实际实现中需要解析JWT token获取用户信息
-        // 这里只是示例，实际应从token中解析用户ID并查询用户信息
         Long userId = getUserIdFromToken(token);
         return this.getById(userId);
     }
 
-    /**
-     * 生成JWT token
-     *
-     * @param user 用户信息
-     * @return token
-     */
     private String generateToken(User user) {
-        // 使用JWT工具类生成token，并包含用户ID等信息
-        return jwtUtil.generateTokenWithClaims(user.getUsername(), user.getId());
+        boolean isAdmin = user.getRoleIds() != null && user.getRoleIds().contains("1");
+        return jwtUtil.generateTokenWithFullClaims(
+                user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin);
     }
 
-    /**
-     * 从token中解析用户ID
-     *
-     * @param token token
-     * @return 用户ID
-     */
     private Long getUserIdFromToken(String token) {
-        // 解析JWT token获取用户ID
         Claims claims = jwtUtil.parseClaims(token);
         if (claims != null) {
             return claims.get(Constants.USER_ID_CLAIM, Long.class);
@@ -160,40 +153,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public User register(RegisterDto registerDto) {
-        // 检查用户名是否已存在
-        User existingUser = userMapper.selectByUsername(registerDto.getUsername());
-        if (existingUser != null) {
-            throw new BusinessException("用户名已存在");
-        }
-
-        // 验证密码复杂度
-        if (!isValidPassword(registerDto.getPassword())) {
-            throw new BusinessException("密码必须包含大小写字母、数字和特殊字符，且长度不少于8位");
-        }
-
-        // 创建新用户
-        User user = new User();
-        user.setUsername(registerDto.getUsername());
-        user.setNickname(registerDto.getNickname());
-        user.setEmail(registerDto.getEmail());
-        user.setPhone(registerDto.getPhone());
-        String plainPassword = registerDto.getPassword(); // 临时变量用于密码加密
-        String hashedPassword = BCrypt.hashpw(plainPassword, BCrypt.gensalt()); // 存储加密密码
-        user.setPassword(hashedPassword);
-        user.setStatus(1); // 默认启用
-
-        userMapper.insert(user);
-
-        // 将初始密码添加到历史记录
-        addPasswordToHistory(user.getId(), hashedPassword);
-
-        return user;
-    }
-
-    @Override
     public boolean updatePassword(Long userId, UpdatePasswordDto updatePasswordDto) {
-        // 验证输入参数
         if (!updatePasswordDto.getNewPassword().equals(updatePasswordDto.getConfirmPassword())) {
             throw new BusinessException("新密码与确认密码不一致");
         }
@@ -203,57 +163,40 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             throw new BusinessException("用户不存在");
         }
 
-        // 验证旧密码
-        if (!BCrypt.checkpw(updatePasswordDto.getOldPassword(), user.getPassword())) {
+        if (!passwordService.matches(updatePasswordDto.getOldPassword(), user.getPassword())) {
             throw new BusinessException("原密码不正确");
         }
 
         String newPassword = updatePasswordDto.getNewPassword();
-
-        // 验证密码复杂度
-        if (!isValidPassword(newPassword)) {
+        if (!PasswordStrengthUtil.isValidPassword(newPassword)) {
             throw new BusinessException("密码必须包含大小写字母、数字和特殊字符，且长度不少于8位");
         }
 
-        // 检查新密码是否与历史密码相同
         if (isPasswordInHistory(userId, newPassword, passwordHistoryCheckCount)) {
             throw new BusinessException("新密码不能与最近使用的" + passwordHistoryCheckCount + "个密码相同");
         }
 
-        // 更新密码
-        String hashedPassword = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+        String hashedPassword = passwordService.encode(newPassword);
         user.setPassword(hashedPassword);
 
         boolean result = userMapper.updateById(user) > 0;
-
         if (result) {
-            // 将新密码添加到历史记录
             addPasswordToHistory(userId, hashedPassword);
         }
 
         return result;
     }
 
-    /** 验证密码复杂度 */
-    private boolean isValidPassword(String password) {
-
-        return PasswordStrengthUtil.isValidPassword(password);
-    }
-
     @Override
     public boolean isTokenValidForRefresh(String token) {
-        // 检查令牌是否有效且即将过期
         if (!jwtUtil.validateToken(token)) {
             return false;
         }
-
-        // 使用JWT工具类检查令牌是否即将过期
         return jwtUtil.isTokenExpiringSoon(token);
     }
 
     @Override
     public String refreshToken(String token) {
-        // 解析当前令牌获取用户信息
         Claims claims = jwtUtil.parseClaims(token);
         if (claims == null || claims.getSubject() == null) {
             throw new BusinessException("无效的令牌");
@@ -263,7 +206,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         Long userId = claims.get(Constants.USER_ID_CLAIM, Long.class);
 
         if (userId == null) {
-            // 从数据库查找用户ID
             User user = findByUsername(username);
             if (user != null) {
                 userId = user.getId();
@@ -271,7 +213,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
 
         if (username != null && userId != null) {
-            // 生成新令牌
             return jwtUtil.generateTokenWithClaims(username, userId);
         }
 
@@ -280,13 +221,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public boolean isPasswordInHistory(Long userId, String newPassword, int historyCount) {
-
         List<PasswordHistory> histories =
                 passwordHistoryService.getRecentPasswords(userId, historyCount);
 
         for (PasswordHistory history : histories) {
-            if (BCrypt.checkpw(newPassword, history.getPassword())) {
-                return true; // 密码与历史记录中的某个密码相同
+            if (passwordService.matches(newPassword, history.getPassword())) {
+                return true;
             }
         }
         return false;
@@ -294,17 +234,62 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public boolean addPasswordToHistory(Long userId, String hashedPassword) {
-
         return passwordHistoryService.addPasswordToHistory(userId, hashedPassword);
     }
 
-    /** 重写save方法，委托给createUser方法处理 */
+    /** 核心保存逻辑 (合并了 createUser 和 save 的重复部分) */
+    private User saveUser(User user) {
+        // 1. 检查用户名是否已存在
+        // 逻辑：如果是新增 (id==null) 或者 修改了用户名 (username 变了)，都需要检查
+        User existingUser = userMapper.selectByUsername(user.getUsername());
+        if (existingUser != null) {
+            // 如果是更新操作，且查到的用户就是自己，则允许通过
+            if (user.getId() == null || !user.getId().equals(existingUser.getId())) {
+                throw new BusinessException("用户名已存在");
+            }
+        }
+
+        // 2. 处理密码加密
+        if (user.getPassword() == null || user.getPassword().isEmpty()) {
+            // 如果是更新且没传密码，保留原密码 (不覆盖)
+            if (user.getId() != null) {
+                User oldUser = userMapper.selectById(user.getId());
+                if (oldUser != null) {
+                    user.setPassword(oldUser.getPassword());
+                }
+            } else {
+                // 新增时没密码，使用默认密码
+                user.setPassword(passwordService.encode("Aa123456!"));
+                log.info("用户 {} 未提供密码，使用默认初始密码", user.getUsername());
+            }
+        } else if (!passwordService.isEncoded(user.getPassword())) {
+            // 如果传入的是明文，加密它
+            user.setPassword(passwordService.encode(user.getPassword()));
+        }
+
+        // 3. 设置默认状态为启用
+        if (user.getStatus() == null) {
+            user.setStatus(1);
+        }
+
+        // 4. 插入或更新数据库
+        if (user.getId() == null) {
+            userMapper.insert(user);
+            // 将初始密码添加到历史记录
+            addPasswordToHistory(user.getId(), user.getPassword());
+        } else {
+            userMapper.updateById(user);
+        }
+
+        return user;
+    }
+
+    /** 重写save方法，委托给 saveUser 方法处理 */
     @Override
     public boolean save(User entity) {
-
         try {
-            User savedUser = createUser(entity);
-            return savedUser != null;
+            saveUser(entity);
+            return true;
         } catch (Exception e) {
             log.error("保存用户失败", e);
             return false;
@@ -314,53 +299,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     /** 重写updateById方法，处理密码字段更新 */
     @Override
     public boolean updateById(User entity) {
-        // 如果更新密码字段且密码不为null，则加密密码
-        if (entity.getPassword() != null) {
-            if (!entity.getPassword().isEmpty()) {
-                String hashedPassword = BCrypt.hashpw(entity.getPassword(), BCrypt.gensalt());
-                entity.setPassword(hashedPassword);
+        if (entity.getPassword() != null && !entity.getPassword().isEmpty()) {
+            if (!passwordService.isEncoded(entity.getPassword())) {
+                entity.setPassword(passwordService.encode(entity.getPassword()));
             }
         }
-
         return super.updateById(entity);
-    }
-
-    /** 创建用户，处理必要字段的默认值设置 */
-    public User createUser(User user) {
-        // 检查用户名是否已存在
-        User existingUser = userMapper.selectByUsername(user.getUsername());
-        if (existingUser != null) {
-            throw new BusinessException("用户名已存在");
-        }
-
-        // 如果密码为空，设置默认密码并加密
-        if (user.getPassword() == null || user.getPassword().isEmpty()) {
-            String defaultPassword = "123456";
-            String hashedPassword = BCrypt.hashpw(defaultPassword, BCrypt.gensalt());
-            user.setPassword(hashedPassword);
-            log.info("用户 {} 未提供密码，使用默认密码 '123456'", user.getUsername());
-        } else {
-            // 如果提供了密码，则加密它
-            String hashedPassword = BCrypt.hashpw(user.getPassword(), BCrypt.gensalt());
-            user.setPassword(hashedPassword);
-        }
-
-        // 设置默认状态为启用
-        if (user.getStatus() == null) {
-            user.setStatus(1);
-        }
-
-        // 插入用户
-        userMapper.insert(user);
-
-        // 将初始密码添加到历史记录
-        addPasswordToHistory(user.getId(), user.getPassword());
-
-        return user;
     }
 
     @Override
     public String encodePassword(String rawPassword) {
-        return BCrypt.hashpw(rawPassword, BCrypt.gensalt());
+        return passwordService.encode(rawPassword);
     }
 }

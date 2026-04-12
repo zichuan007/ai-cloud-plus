@@ -1,70 +1,77 @@
 package com.ai.cloud.workflow.service;
 
+import java.util.List;
 import java.util.Map;
 
-import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
-import com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext;
+import com.ai.cloud.workflow.api.vo.AddSignerRequest;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
-import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
+import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
+import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
+import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
-import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
-import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 
 /**
- * 工作流核心服务接口 定义流程启动、审批、回退、终止等核心操作
+ * 工作流核心服务接口 提供高级流程操作（撤回/委派/加签/跳转/挂起）
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-02 01:20
+ * @since 2026-04-02
  */
 public interface WorkflowCoreService {
 
     /**
-     * 启动流程实例 根据流程定义KEY启动一个新的流程实例，并设置初始变量
+     * 撤回流程 发起人发现填错，在下一节点审批前撤回修改
      *
-     * @param request 启动流程请求对象
-     * @return 流程实例ID
+     * @param request 撤回请求
      */
-    String initiateProcess(InitiateProcessRequest request);
+    void recallProcess(RecallProcessRequest request);
 
     /**
-     * 审批任务 - 同意 处理用户对任务的同意操作，完成任务并推进流程
+     * 委派任务 审批人临时授权他人代为审批，完成后自动回归
      *
-     * @param request 审批任务请求对象
+     * @param request 委派请求
      */
-    void approveTask(ApproveTaskRequest request);
+    void delegateTask(DelegateTaskRequest request);
 
     /**
-     * 审批任务 - 拒绝 处理用户对任务的拒绝操作，可能终止流程或退回上一节点
+     * 加签 审批过程中临时增加审批人
      *
-     * @param request 拒绝任务请求对象
+     * @param request 加签请求
      */
-    void rejectTask(RejectTaskRequest request);
+    void addSigners(AddSignerRequest request);
 
     /**
-     * 会签任务 处理多人同时审批同一任务的情况，需达到指定人数的同意才能通过
+     * 自由跳转 管理员强制将流程跳转到任意节点
+     *
+     * @param request 跳转请求
+     */
+    void jumpProcess(JumpProcessRequest request);
+
+    /**
+     * 挂起流程实例 暂停流程执行
+     *
+     * @param processInstanceId 流程实例ID
+     * @param reason 挂起原因
+     */
+    void suspendProcessInstance(String processInstanceId, String reason);
+
+    /**
+     * 激活流程实例 恢复流程执行
+     *
+     * @param processInstanceId 流程实例ID
+     */
+    void activateProcessInstance(String processInstanceId);
+
+    /**
+     * 会签任务 处理多人同时审批同一任务的情况
      *
      * @param request 会签任务请求对象
      */
     void cosignTask(ApproveTaskRequest request);
 
     /**
-     * 回退流程 将流程实例回退到指定节点，通常用于修正错误或重新审批
-     *
-     * @param request 回退流程请求对象
-     */
-    void rollbackProcess(RollbackProcessRequest request);
-
-    /**
-     * 终止流程 强制终止流程实例，不再继续执行后续节点
-     *
-     * @param request 终止流程请求对象
-     */
-    void terminateProcess(TerminateProcessRequest request);
-
-    /**
-     * 获取流程实例详情 根据流程实例ID获取完整的流程实例信息
+     * 获取流程实例详情
      *
      * @param processInstanceId 流程实例ID
      * @return 流程实例详情
@@ -72,7 +79,7 @@ public interface WorkflowCoreService {
     WfProcessInstancesView getProcessInstanceDetail(String processInstanceId);
 
     /**
-     * 获取流程变量 获取指定流程实例的变量信息
+     * 获取流程变量
      *
      * @param processInstanceId 流程实例ID
      * @return 流程变量映射
@@ -80,7 +87,7 @@ public interface WorkflowCoreService {
     Map<String, Object> getProcessVariables(String processInstanceId);
 
     /**
-     * 设置流程变量 为指定流程实例设置变量
+     * 设置流程变量
      *
      * @param processInstanceId 流程实例ID
      * @param variables 变量映射
@@ -88,22 +95,7 @@ public interface WorkflowCoreService {
     void setProcessVariables(String processInstanceId, Map<String, Object> variables);
 
     /**
-     * 记录审批操作 在审批操作完成后记录审批日志
-     *
-     * @param context 审批操作上下文
-     */
-    void recordApprovalAction(ApprovalActionContext context);
-
-    /**
-     * 更新流程实例视图 更新流程实例视图表中的相关信息
-     *
-     * @param processInstanceId 流程实例ID
-     * @param context 更新上下文
-     */
-    void updateProcessInstanceView(String processInstanceId, ProcessInstanceUpdateContext context);
-
-    /**
-     * 转办任务 将任务转办给其他用户处理
+     * 转办任务
      *
      * @param taskId 任务ID
      * @param targetUserId 目标用户ID

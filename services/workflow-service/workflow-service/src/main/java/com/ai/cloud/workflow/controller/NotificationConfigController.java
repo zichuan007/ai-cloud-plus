@@ -1,0 +1,122 @@
+package com.ai.cloud.workflow.controller;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.workflow.service.NotificationDispatchService;
+import com.ai.cloud.workflow.service.notification.NotificationChannel;
+import com.ai.cloud.workflow.service.notification.NotificationResult;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * 通知配置控制器
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-11
+ */
+@Slf4j
+@RestController
+@RequestMapping("/workflow/notification")
+@RequiredArgsConstructor
+public class NotificationConfigController {
+
+    private final Map<String, NotificationChannel> channelMap;
+    private final NotificationDispatchService dispatchService;
+
+    /** 获取所有可用渠道列表 */
+    @GetMapping("/channels")
+    @OperationLog(
+            module = "通知配置",
+            type = OperationLog.OperationType.QUERY,
+            description = "获取通知渠道列表")
+    public EnhancedResult<List<Map<String, Object>>> getChannels() {
+        List<Map<String, Object>> channels =
+                channelMap.values().stream()
+                        .map(
+                                channel -> {
+                                    Map<String, Object> map = new HashMap<>();
+                                    map.put("code", channel.getChannelCode());
+                                    map.put("name", getChannelName(channel.getChannelCode()));
+                                    map.put("available", true);
+                                    return map;
+                                })
+                        .collect(Collectors.toList());
+
+        return EnhancedResult.success(channels);
+    }
+
+    /** 测试渠道连接 */
+    @PostMapping("/test-channel")
+    @OperationLog(
+            module = "通知配置",
+            type = OperationLog.OperationType.OTHER,
+            description = "测试通知渠道连接")
+    public EnhancedResult<String> testChannel(@RequestBody Map<String, Object> request) {
+        String channelCode = (String) request.get("channelCode");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> config = (Map<String, Object>) request.get("config");
+
+        NotificationChannel channel = channelMap.get(channelCode);
+        if (channel == null) {
+            return EnhancedResult.error("渠道不存在: " + channelCode);
+        }
+
+        boolean valid = channel.validateConfig(config);
+        if (!valid) {
+            return EnhancedResult.error("渠道配置不完整");
+        }
+
+        try {
+            NotificationResult result = channel.send("test_user", "测试消息", "这是一条测试消息", config);
+            return result.isSuccess()
+                    ? EnhancedResult.success("连接测试成功")
+                    : EnhancedResult.error("连接测试失败: " + result.getErrorMessage());
+        } catch (Exception e) {
+            return EnhancedResult.error("连接测试异常: " + e.getMessage());
+        }
+    }
+
+    /** 发送测试通知 */
+    @PostMapping("/send-test")
+    @OperationLog(module = "通知配置", type = OperationLog.OperationType.OTHER, description = "发送测试通知")
+    public EnhancedResult<String> sendTestNotification(@RequestBody Map<String, Object> request) {
+        @SuppressWarnings("unchecked")
+        List<String> channels = (List<String>) request.get("channels");
+        @SuppressWarnings("unchecked")
+        Map<String, Map<String, Object>> configs =
+                (Map<String, Map<String, Object>>) request.get("configs");
+
+        dispatchService.dispatchNotification(
+                "test_instance",
+                null,
+                "TEST",
+                "test_user",
+                "测试用户",
+                "测试通知",
+                "这是一条测试通知消息",
+                channels,
+                configs);
+
+        return EnhancedResult.success("测试通知已发送");
+    }
+
+    private String getChannelName(String code) {
+        if ("feishu".equals(code)) return "飞书";
+        if ("dingtalk".equals(code)) return "钉钉";
+        if ("wechat_work".equals(code)) return "企业微信";
+        return code;
+    }
+}

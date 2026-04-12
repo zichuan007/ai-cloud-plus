@@ -1,13 +1,18 @@
 package com.ai.cloud.workflow.config;
 
 import org.flowable.common.engine.api.delegate.event.FlowableEventListener;
+import org.flowable.engine.RuntimeService;
+import org.flowable.engine.TaskService;
 import org.flowable.spring.SpringProcessEngineConfiguration;
 import org.flowable.spring.boot.EngineConfigurationConfigurer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 
+import com.ai.cloud.workflow.service.ApprovalRecordService;
 import com.ai.cloud.workflow.service.WorkflowEventListener;
+import com.ai.cloud.workflow.util.CosignatureHandler;
+import com.ai.cloud.workflow.util.WorkflowActionRecorder;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,7 +44,6 @@ public class WorkflowConfiguration {
 
         return configuration -> {
             log.info("配置工作流引擎参数");
-            // 配置其他工作流参数
             configuration.setEnableEventDispatcher(true); // 启用事件分发
             configuration.setDbHistoryUsed(true); // 启用历史数据存储
             configuration.setAsyncExecutorActivate(false); // 禁用异步执行器（开发环境）
@@ -57,5 +61,23 @@ public class WorkflowConfiguration {
     public FlowableEventListener customFlowableEventListener() {
 
         return workflowEventListener;
+    }
+
+    /**
+     * 会签任务处理器
+     */
+    @Bean
+    public CosignatureHandler cosignatureHandler(RuntimeService runtimeService, TaskService taskService) {
+        return new CosignatureHandler(runtimeService, taskService);
+    }
+
+    /**
+     * 工作流操作日志记录器
+     */
+    @Bean
+    public WorkflowActionRecorder workflowActionRecorder(
+            ApprovalRecordService approvalRecordService, TaskService taskService,
+            RuntimeService runtimeService) {
+        return new WorkflowActionRecorder(approvalRecordService, taskService, runtimeService);
     }
 }

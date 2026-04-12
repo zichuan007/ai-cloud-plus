@@ -74,6 +74,16 @@ public class MenuController extends BaseController {
         return EnhancedResult.success(menus);
     }
 
+    /** 查询菜单树（用于菜单管理页面展示） */
+    @GetMapping("/tree")
+    public EnhancedResult<List<Menu>> getMenuTree() {
+        // 1. 获取所有菜单
+        List<Menu> menus = menuService.list();
+        // 2. 构建树形结构
+        List<Menu> tree = menuService.buildRouterTree(menus);
+        return EnhancedResult.success(tree);
+    }
+
     /** 查询菜单详情 */
     @GetMapping("/{id}")
     public EnhancedResult<Menu> getMenuById(@PathVariable Long id) {

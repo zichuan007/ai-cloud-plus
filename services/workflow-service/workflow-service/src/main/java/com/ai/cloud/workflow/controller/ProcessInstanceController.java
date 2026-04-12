@@ -6,17 +6,26 @@ import java.util.List;
 import javax.validation.Valid;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
+import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
+import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
 import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.WorkflowCoreService;
+import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 
 /**
@@ -31,15 +40,24 @@ import com.ai.cloud.workflow.service.WorkflowQueryService;
 public class ProcessInstanceController extends BaseController {
 
     private final WorkflowCoreService workflowCoreService;
+    private final WorkflowProcessService workflowProcessService;
     private final WorkflowQueryService workflowQueryService;
 
     public ProcessInstanceController(
-            WorkflowCoreService workflowCoreService, WorkflowQueryService workflowQueryService) {
+            WorkflowCoreService workflowCoreService,
+            WorkflowProcessService workflowProcessService,
+            WorkflowQueryService workflowQueryService) {
+
         this.workflowCoreService = workflowCoreService;
+        this.workflowProcessService = workflowProcessService;
         this.workflowQueryService = workflowQueryService;
     }
 
-    /** 启动流程实例 */
+    /**
+     * 启动流程实例
+     *
+     * @param request 启动请求
+     */
     @PostMapping
     public EnhancedResult<String> initiateProcess(
             @RequestBody @Valid InitiateProcessRequest request) {
@@ -47,22 +65,38 @@ public class ProcessInstanceController extends BaseController {
         request.setInitiatorId(UserContextHolder.getCurrentUserId());
         request.setInitiatorName(UserContextHolder.getCurrentUsername());
 
-        String processInstanceId = workflowCoreService.initiateProcess(request);
+        // 使用统一流程启动入口
+        String processInstanceId = workflowProcessService.startProcess(
+                request.getProcessDefinitionKey(), request);
         return EnhancedResult.success(processInstanceId);
     }
 
-    /** 查询流程实例列表 */
+    /**
+     * 查询流程实例列表
+     *
+     * @param processDefinitionKey 流程定义KEY（可选）
+     * @param status               流程状态（RUNNING/COMPLETED）
+     * @param initiatorId          发起人ID（可选）
+     * @param startTime            开始时间（可选）
+     * @param endTime              结束时间（可选）
+     * @param businessKey          业务键（可选）
+     * @param tenantId             租户ID
+     * @param pageNum              页码
+     * @param pageSize             每页条数
+     */
     @GetMapping
     public EnhancedResult<List<ProcessInstanceVO>> listProcessInstances(
             @RequestParam(required = false) String processDefinitionKey,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long initiatorId,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-                    LocalDateTime startTime,
+            LocalDateTime startTime,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-                    LocalDateTime endTime,
+            LocalDateTime endTime,
             @RequestParam(required = false) String businessKey,
-            @RequestParam(defaultValue = "1") Long tenantId) {
+            @RequestParam(defaultValue = "1") Long tenantId,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
 
         List<ProcessInstanceVO> processInstances =
                 workflowQueryService.queryProcessInstances(
@@ -74,38 +108,114 @@ public class ProcessInstanceController extends BaseController {
                         businessKey,
                         tenantId);
 
-        return EnhancedResult.successPage(processInstances, (long) processInstances.size(), 1, 10);
+        return EnhancedResult.successPage(processInstances, (long) processInstances.size(), pageNum, pageSize);
     }
 
-    /** 查询流程实例详情 */
+    /**
+     * 查询流程实例详情
+     */
     @GetMapping("/{id}")
     public EnhancedResult<WfProcessInstancesView> getProcessInstanceDetail(
             @PathVariable String id) {
+
         WfProcessInstancesView detail = workflowCoreService.getProcessInstanceDetail(id);
         return EnhancedResult.success(detail);
     }
 
-    /** 终止流程实例 */
+    /**
+     * 终止流程实例
+     *
+     * @param id      流程实例ID
+     * @param request 终止请求
+     */
     @PostMapping("/{id}/terminate")
     public EnhancedResult<Void> terminateProcess(
             @PathVariable String id, @RequestBody @Valid TerminateProcessRequest request) {
+
         request.setProcessInstanceId(id);
         request.setOperatorId(UserContextHolder.getCurrentUserId());
         request.setOperatorName(UserContextHolder.getCurrentUsername());
 
-        workflowCoreService.terminateProcess(request);
+        workflowProcessService.terminateProcess(null, request);
         return EnhancedResult.success(null);
     }
 
-    /** 回退流程实例 */
+    /**
+     * 回退流程实例
+     *
+     * @param id      流程实例ID
+     * @param request 回退请求
+     */
     @PostMapping("/{id}/rollback")
     public EnhancedResult<Void> rollbackProcess(
             @PathVariable String id, @RequestBody @Valid RollbackProcessRequest request) {
+
         request.setProcessInstanceId(id);
         request.setOperatorId(UserContextHolder.getCurrentUserId());
         request.setOperatorName(UserContextHolder.getCurrentUsername());
 
-        workflowCoreService.rollbackProcess(request);
+        workflowProcessService.rollbackProcess(null, request);
         return EnhancedResult.success(null);
     }
+
+    /**
+     * 撤回流程
+     *
+     * @param id     流程实例ID
+     * @param reason 撤回原因
+     */
+    @PostMapping("/{id}/recall")
+    public EnhancedResult<Void> recallProcess(
+            @PathVariable String id, @RequestParam(required = false) String reason) {
+
+        RecallProcessRequest request = new RecallProcessRequest();
+        request.setProcessInstanceId(id);
+        request.setInitiatorId(UserContextHolder.getCurrentUserId());
+        request.setReason(reason);
+
+        workflowCoreService.recallProcess(request);
+        return EnhancedResult.success(null);
+    }
+
+    /**
+     * 自由跳转
+     *
+     * @param id      流程实例ID
+     * @param request 跳转请求
+     */
+    @PostMapping("/{id}/jump")
+    public EnhancedResult<Void> jumpProcess(
+            @PathVariable String id, @RequestBody @Valid JumpProcessRequest request) {
+
+        request.setProcessInstanceId(id);
+        workflowCoreService.jumpProcess(request);
+        return EnhancedResult.success(null);
+    }
+
+    /**
+     * 挂起流程实例
+     *
+     * @param id     流程实例ID
+     * @param reason 挂起原因
+     */
+    @PostMapping("/{id}/suspend")
+    public EnhancedResult<Void> suspendProcess(
+            @PathVariable String id, @RequestParam(required = false) String reason) {
+
+        workflowCoreService.suspendProcessInstance(id, reason);
+        return EnhancedResult.success(null);
+    }
+
+    /**
+     * 激活流程实例
+     *
+     * @param id 流程实例ID
+     */
+    @PostMapping("/{id}/activate")
+    public EnhancedResult<Void> activateProcess(@PathVariable String id) {
+
+        workflowCoreService.activateProcessInstance(id);
+        return EnhancedResult.success(null);
+    }
+
 }

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.common.security.util.JwtUtil;
 
+import cn.hutool.crypto.SecureUtil;
+
 /** JWT 黑名单服务 用于处理 JWT 登出功能，将令牌加入黑名单以防止在有效期内继续使用 */
 @Service
 @lombok.RequiredArgsConstructor(onConstructor = @__(@Autowired))
@@ -26,8 +28,8 @@ public class JwtBlacklistService {
     public boolean addToBlacklist(String token) {
 
         try {
-            // 使用令牌的哈希值作为唯一标识符
-            String tokenHash = getHash(token);
+            // 使用令牌的 SHA-256 哈希值作为唯一标识符
+            String tokenHash = SecureUtil.sha256(token);
 
             // 获取令牌剩余有效时间
             long remainingTime = jwtUtil.getTokenRemainingTime(token);
@@ -58,7 +60,7 @@ public class JwtBlacklistService {
     public boolean isInBlacklist(String token) {
 
         try {
-            String tokenHash = getHash(token);
+            String tokenHash = SecureUtil.sha256(token);
 
             String blacklisted =
                     redisTemplate.opsForValue().get(Constants.JWT_BLACKLIST_PREFIX + tokenHash);
@@ -79,35 +81,13 @@ public class JwtBlacklistService {
     public boolean removeFromBlacklist(String token) {
 
         try {
-            String tokenHash = getHash(token);
+            String tokenHash = SecureUtil.sha256(token);
 
             redisTemplate.delete(Constants.JWT_BLACKLIST_PREFIX + tokenHash);
             return true;
         } catch (Exception e) {
             e.printStackTrace();
             return false;
-        }
-    }
-
-    /** 获取令牌哈希值 */
-    private String getHash(String token) {
-
-        try {
-            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            StringBuilder hexString = new StringBuilder();
-
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) {
-                    hexString.append('0');
-                }
-                hexString.append(hex);
-            }
-
-            return hexString.toString();
-        } catch (Exception e) {
-            throw new RuntimeException("生成令牌哈希值失败", e);
         }
     }
 }

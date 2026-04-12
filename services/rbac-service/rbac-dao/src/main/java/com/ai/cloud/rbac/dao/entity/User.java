@@ -4,7 +4,9 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
+import com.ai.cloud.common.core.annotation.Sensitive;
 import com.ai.cloud.common.core.entity.BaseEntity;
+import com.ai.cloud.common.core.enums.DesensitizedType;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -38,9 +40,11 @@ public class User extends BaseEntity {
     private String nickname;
 
     /** 邮箱 */
+    @Sensitive(type = DesensitizedType.EMAIL)
     private String email;
 
     /** 手机号 */
+    @Sensitive(type = DesensitizedType.PHONE)
     private String phone;
 
     /** 头像 */

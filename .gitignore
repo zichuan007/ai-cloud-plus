@@ -108,6 +108,8 @@ config/application-local.properties
 .env.test.local
 .env.production.local
 .env.staging.local
+# 但保留示例文件供参考
+!.env.example
 
 # Docker
 .dockerignore

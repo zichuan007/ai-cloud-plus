@@ -2,7 +2,6 @@ package com.ai.cloud.workflow.client;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -58,17 +57,24 @@ public class UserInfoServiceClient {
      * @return 用户信息列表
      */
     public List<UserDto> getUsersByIds(List<Long> userIds) {
-
         log.debug("批量获取用户信息: userIds={}", userIds);
 
         if (userIds == null || userIds.isEmpty()) {
             return Collections.emptyList();
         }
 
-        return userIds.stream()
-                .map(this::getUserById)
-                .filter(userDto -> userDto != null)
-                .collect(Collectors.toList());
+        try {
+            EnhancedResult<List<UserDto>> response = userClient.batchQueryUsers(userIds);
+            if (response != null && response.getData() != null) {
+                return response.getData();
+            } else {
+                log.warn("批量获取用户信息失败: userIds={}, 响应={}", userIds, response);
+                return Collections.emptyList();
+            }
+        } catch (Exception e) {
+            log.error("批量调用用户服务失败: userIds={}, 错误={}", userIds, e.getMessage(), e);
+            return Collections.emptyList();
+        }
     }
 
     /**

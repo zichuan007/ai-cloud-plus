@@ -1,6 +1,7 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
@@ -40,7 +43,7 @@ public class WechatMenuController {
         List<MenuDto> dtoList =
                 menus.stream()
                         .map(this::convertToDto)
-                        .collect(java.util.stream.Collectors.toList());
+                        .collect(Collectors.toList());
         return EnhancedResult.success(dtoList);
     }
 
@@ -54,9 +57,7 @@ public class WechatMenuController {
     public EnhancedResult<String> saveMenus(
             @RequestParam Long accountId, @RequestBody List<WechatMenu> menus) {
         // 先删除旧菜单
-        menuService.remove(
-                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<WechatMenu>()
-                        .eq("account_id", accountId));
+        menuService.remove(new QueryWrapper<WechatMenu>().eq("account_id", accountId));
 
         // 保存新菜单
         for (WechatMenu menu : menus) {

@@ -70,6 +70,12 @@ flowable:
   history-level: full
   # 作业执行器激活
   job-executor-activate: false
+  # 历史数据清理配置 (异步清理，防止历史表无限膨胀)
+  async-history-executor-activate: true
+  history-cleanup-strategy: time-based
+  history-cleanup-time: 02:00 # 每天凌晨2点执行清理
+  history-cleanup-batch-size: 100 # 每批清理100条
+  history-cleanup-max-retention-time: P30D # 保留30天历史数据
 
 # 日志配置
 logging:

@@ -75,67 +75,44 @@
             <scope>test</scope>
         </dependency>
         
-        <!-- 通用组件 -->
+        <!-- 重构后的通用组件 -->
         <dependency>
             <groupId>com.ai.cloud</groupId>
             <artifactId>common-core</artifactId>
             <version>1.0.0-SNAPSHOT</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-web</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
         
+        <!-- 引入 common-data 但排除阻塞式 Redis，Gateway 必须用 Reactive Redis -->
         <dependency>
             <groupId>com.ai.cloud</groupId>
-            <artifactId>common-cache</artifactId>
+            <artifactId>common-data</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-web</artifactId>
+                    <artifactId>spring-boot-starter-data-redis</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
         
+        <!-- Sentinel 流量防卫 (网关层限流) -->
         <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-id</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-alibaba-sentinel-gateway</artifactId>
         </dependency>
         
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-limit</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
+        <!-- 排除已废弃/合并的模块 -->
+        <!-- common-limit 已废弃 (改用 Sentinel) -->
+        <!-- common-security 已合并到 common-web (Gateway 不应依赖 Servlet 体系) -->
+
         <dependency>
             <groupId>com.ai.cloud</groupId>
             <artifactId>common-api</artifactId>
             <version>1.0.0-SNAPSHOT</version>
-        </dependency>
-        
-        <dependency>
-            <groupId>com.ai.cloud</groupId>
-            <artifactId>common-security</artifactId>
-            <version>1.0.0-SNAPSHOT</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-web</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-jdbc</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>com.baomidou</groupId>
-                    <artifactId>mybatis-plus-boot-starter</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
         
         <dependency>
@@ -150,6 +127,13 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
