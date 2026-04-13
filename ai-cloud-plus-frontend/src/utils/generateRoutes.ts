@@ -13,8 +13,8 @@ export function transformMenuToRoutes(menuTree: any[]): RouteRecordRaw[] {
   const routes: RouteRecordRaw[] = [];
 
   menuTree.forEach((menu) => {
-    // 跳过隐藏菜单
-    if (menu.hidden) return;
+    // 跳过隐藏菜单 (visible=0 表示隐藏)
+    if (menu.visible === 0) return;
 
     const componentPath = menu.component;
     let routeComponent: any;

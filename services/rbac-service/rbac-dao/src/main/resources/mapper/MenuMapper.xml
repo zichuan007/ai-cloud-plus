@@ -13,13 +13,18 @@
         <result column="component" property="component"/>
         <result column="permission" property="permission"/>
         <result column="sort" property="sort"/>
+        <result column="visible" property="visible"/>
+        <result column="keep_alive" property="keepAlive"/>
         <result column="status" property="status"/>
+        <result column="delete_flag" property="deleteFlag"/>
+        <result column="valid_status" property="validStatus"/>
     </resultMap>
 
     <!-- 根据角色ID查询菜单列表 -->
     <select id="selectMenusByRoleId" resultMap="MenuResultMap">
         SELECT m.id, m.name, m.parent_id, m.type, m.icon, m.path, m.component,
-               m.permission, m.sort, m.status
+               m.permission, m.sort, m.visible, m.keep_alive, m.status,
+               m.delete_flag, m.valid_status
         FROM sys_menu m
         INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
         WHERE rm.role_id = #{roleId}
@@ -32,7 +37,8 @@
     <!-- 根据用户ID查询菜单列表 -->
     <select id="selectMenusByUserId" resultMap="MenuResultMap">
         SELECT DISTINCT m.id, m.name, m.parent_id, m.type, m.icon, m.path, m.component,
-               m.permission, m.sort, m.status
+               m.permission, m.sort, m.visible, m.keep_alive, m.status,
+               m.delete_flag, m.valid_status
         FROM sys_menu m
         INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
         INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id

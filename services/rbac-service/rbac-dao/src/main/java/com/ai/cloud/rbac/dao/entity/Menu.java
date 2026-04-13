@@ -50,6 +50,12 @@ public class Menu extends BaseEntity {
     /** 排序 */
     private Integer sort;
 
+    /** 是否显示：0-隐藏，1-显示 */
+    private Integer visible;
+
+    /** 是否缓存：0-否，1-是 */
+    private Integer keepAlive;
+
     /** 状态：0-禁用，1-启用 */
     private Integer status;
 

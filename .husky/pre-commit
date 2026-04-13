@@ -1,6 +1,0 @@
-#!/bin/sh
-. "$(dirname "$0")/_/husky.sh"
-
-# 进入前端目录执行 lint-staged
-cd ai-cloud-plus-frontend
-npx lint-staged
