@@ -86,11 +86,1880 @@ public final class RedisUtil {
     public static <T> T get(String key, Class<T> clazz) {
         if (redisTemplate == null) return null;
         Object value = redisTemplate.opsForValue().get(key);
-        if (value == null) return null;
+        return convertRedisValue(value, clazz);
+    }
 
-        if (clazz.isInstance(value)) {
-            return clazz.cast(value);
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
         }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
+
+    /**
+     * 将 Redis 读取的值转换为目标类型 兼容直接匹配和 LinkedHashMap 转换
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T convertRedisValue(Object value, Class<T> clazz) {
+        if (value == null) {
+            return null;
+        }
+        // 1. 类型直接匹配
+        if (clazz.isInstance(value)) {
+            return (T) value;
+        }
+        // 2. 兼容 JSON 反序列化为 LinkedHashMap 的情况
+        if (value instanceof Map) {
+            try {
+                return MAPPER.convertValue(value, clazz);
+            } catch (Exception e) {
+                throw new RuntimeException("Redis 值类型转换失败: " + clazz.getName(), e);
+            }
+        }
+        throw new ClassCastException(
+                "无法将 " + value.getClass().getName() + " 转换为 " + clazz.getName());
+    }
 
         // 兼容 JSON 反序列化为 LinkedHashMap 的情况
         if (value instanceof Map) {

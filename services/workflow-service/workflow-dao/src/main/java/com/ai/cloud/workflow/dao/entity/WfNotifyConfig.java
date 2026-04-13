@@ -28,31 +28,27 @@ public class WfNotifyConfig extends BaseEntity {
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    /** 规则名称 */
-    @TableField("rule_name")
-    private String ruleName;
+    /** 流程定义 Key (为空表示全局) */
+    @TableField("process_key")
+    private String processKey;
 
-    /** 触发事件类型 (如：APPROVE, REJECT, TIMEOUT) */
+    /** 节点 ID (为空表示全局) */
+    @TableField("node_id")
+    private String nodeId;
+
+    /** 事件类型 (TASK_CREATED/TASK_COMPLETED/PROCESS_COMPLETED) */
     @TableField("event_type")
     private String eventType;
 
-    /** 通知渠道 (如：feishu, dingtalk, wechat_work) */
-    @TableField("channel")
-    private String channel;
+    /** 启用的渠道编码 (逗号分隔) */
+    @TableField("channel_codes")
+    private String channelCodes;
 
-    /** 接收人配置 (JSON) */
-    @TableField("receivers")
-    private String receivers;
+    /** 消息模板编码 */
+    @TableField("template_code")
+    private String templateCode;
 
-    /** 消息模板内容 */
-    @TableField("template_content")
-    private String templateContent;
-
-    /** 是否启用：0-禁用 1-启用 */
-    @TableField("status")
-    private Integer status;
-
-    /** 租户ID */
-    @TableField("tenant_id")
-    private Long tenantId;
+    /** 规则启用状态 (0:禁用 1:启用) */
+    @TableField("enabled")
+    private Integer enabled;
 }

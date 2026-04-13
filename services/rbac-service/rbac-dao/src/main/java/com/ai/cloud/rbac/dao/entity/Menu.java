@@ -1,11 +1,10 @@
 package com.ai.cloud.rbac.dao.entity;
 
+import com.ai.cloud.common.core.entity.BaseEntity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-
-import com.ai.cloud.common.core.entity.BaseEntity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -32,7 +31,7 @@ public class Menu extends BaseEntity {
     /** 父级ID */
     private Long parentId;
 
-    /** 菜单类型：0-目录，1-菜单，2-按钮 */
+    /** 菜单类型：1-目录，2-菜单，3-按钮 */
     private Integer type;
 
     /** 路由地址 */

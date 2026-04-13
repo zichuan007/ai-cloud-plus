@@ -1,7 +1,5 @@
 package com.ai.cloud.workflow.dao.entity;
 
-import java.math.BigDecimal;
-
 import com.baomidou.mybatisplus.annotation.*;
 
 import com.ai.cloud.common.core.entity.BaseEntity;
@@ -29,7 +27,7 @@ public class WfProcessNodeGroups extends BaseEntity {
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    /** 流程定义Key */
+    /** 流程定义KEY */
     @TableField("process_definition_key")
     private String processDefinitionKey;
 
@@ -42,32 +40,16 @@ public class WfProcessNodeGroups extends BaseEntity {
     private String nodeName;
 
     /** 审批组ID */
-    @TableField("approval_group_id")
-    private Long approvalGroupId;
+    @TableField("group_id")
+    private Long groupId;
 
-    /** 节点执行条件表达式 */
+    /** 组类型：APPROVER-审批人, CC-抄送 */
+    @TableField("group_type")
+    private String groupType;
+
+    /** 条件表达式 */
     @TableField("condition_expression")
     private String conditionExpression;
-
-    /** 执行顺序 */
-    @TableField("execution_order")
-    private Integer executionOrder;
-
-    /** 是否必需：0-否，1-是 */
-    @TableField("is_required")
-    private Integer isRequired;
-
-    /** 自动审批阈值 */
-    @TableField("auto_approve_threshold")
-    private BigDecimal autoApproveThreshold;
-
-    /** 超时分钟数 */
-    @TableField("timeout_minutes")
-    private Integer timeoutMinutes;
-
-    /** 升级审批组ID */
-    @TableField("escalation_group_id")
-    private Long escalationGroupId;
 
     /** 租户ID */
     @TableField("tenant_id")

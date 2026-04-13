@@ -33,10 +33,6 @@ public class WfUserDynamicRoles extends BaseEntity {
     @TableField("user_id")
     private Long userId;
 
-    /** 角色类型：TEMPORARY-临时,CONDITIONAL-条件驱动,BUSINESS-业务相关 */
-    @TableField("role_type")
-    private String roleType;
-
     /** 角色编码 */
     @TableField("role_code")
     private String roleCode;
@@ -45,15 +41,11 @@ public class WfUserDynamicRoles extends BaseEntity {
     @TableField("role_name")
     private String roleName;
 
-    /** 业务条件表达式，用于动态判断用户是否具备此角色 */
-    @TableField("business_condition")
-    private String businessCondition;
-
-    /** 有效开始时间 */
+    /** 生效开始时间 */
     @TableField("valid_from")
     private LocalDateTime validFrom;
 
-    /** 有效结束时间 */
+    /** 生效结束时间 */
     @TableField("valid_to")
     private LocalDateTime validTo;
 

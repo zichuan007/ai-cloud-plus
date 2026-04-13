@@ -30,9 +30,8 @@ public class Role extends BaseEntity {
     /** 角色标识 */
     private String roleCode;
 
-    /** 角色描述 */
-    @com.baomidou.mybatisplus.annotation.TableField(exist = false)
-    private String description;
+    /** 数据权限范围：1-全部 2-本部门及下级 3-本部门 4-仅本人 5-自定义 */
+    private Integer dataScope;
 
     /** 状态：0-禁用，1-启用 */
     private Integer status;

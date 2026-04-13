@@ -43,7 +43,7 @@ public class MenuServiceImpl extends ServiceImpl<MenuMapper, Menu> implements IM
                 menus,
                 Menu::getId,
                 Menu::getParentId,
-                id -> id == 0L || id == null, // 判断是否为根节点
+                parentId -> parentId == null || parentId == 0L, // 判断是否为根节点 (parentId=0 或 null)
                 Menu::setChildren // 设置子节点
                 );
     }

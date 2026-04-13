@@ -29,45 +29,33 @@ public class WfPermissionIntegration extends BaseEntity {
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
-    /** 集成类型：HR_SYSTEM-人力资源系统,LDAP-LDAP目录,API-API接口,CUSTOM-自定义 */
-    @TableField("integration_type")
-    private String integrationType;
-
-    /** 来源系统标识 */
+    /** 来源系统，如HR_SYSTEM */
     @TableField("source_system")
     private String sourceSystem;
 
-    /** 实体类型：USER-用户,DEPT-部门,ROLE-角色,POSITION-职位 */
+    /** 实体类型：USER-用户, ROLE-角色, DEPT-部门 */
     @TableField("entity_type")
     private String entityType;
 
-    /** 来源系统ID */
-    @TableField("source_id")
-    private String sourceId;
+    /** 源系统实体ID */
+    @TableField("entity_id")
+    private String entityId;
 
-    /** 目标类型：WF_USER-工作流用户,WF_GROUP-工作流组,WF_ROLE-工作流角色 */
+    /** 映射目标类型 */
     @TableField("target_type")
     private String targetType;
 
-    /** 目标ID */
+    /** 映射目标ID */
     @TableField("target_id")
     private Long targetId;
 
-    /** 同步状态：ACTIVE-激活,INACTIVE-停用,ERROR-错误,PENDING-待同步 */
+    /** 同步状态：ACTIVE-有效, INACTIVE-无效 */
     @TableField("sync_status")
     private String syncStatus;
 
     /** 最后同步时间 */
-    @TableField("last_sync_time")
-    private LocalDateTime lastSyncTime;
-
-    /** 同步频率：HOURLY-小时,DAILY-天,MANUAL-手动 */
-    @TableField("sync_frequency")
-    private String syncFrequency;
-
-    /** 配置参数（JSON格式） */
-    @TableField("config_params")
-    private String configParams;
+    @TableField("sync_time")
+    private LocalDateTime syncTime;
 
     /** 租户ID */
     @TableField("tenant_id")

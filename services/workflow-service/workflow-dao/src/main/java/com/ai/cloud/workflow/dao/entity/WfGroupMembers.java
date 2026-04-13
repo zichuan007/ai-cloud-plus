@@ -1,7 +1,5 @@
 package com.ai.cloud.workflow.dao.entity;
 
-import java.math.BigDecimal;
-
 import com.baomidou.mybatisplus.annotation.*;
 
 import com.ai.cloud.common.core.entity.BaseEntity;
@@ -41,17 +39,13 @@ public class WfGroupMembers extends BaseEntity {
     @TableField("member_id")
     private Long memberId;
 
-    /** 成员值（用于动态条件） */
-    @TableField("member_value")
-    private String memberValue;
+    /** 成员名称 */
+    @TableField("member_name")
+    private String memberName;
 
-    /** 分配顺序 */
-    @TableField("assignment_order")
-    private Integer assignmentOrder;
-
-    /** 权重 */
-    @TableField("weight")
-    private BigDecimal weight;
+    /** 优先级（数值越大越优先） */
+    @TableField("priority")
+    private Integer priority;
 
     /** 状态：0-禁用，1-启用 */
     @TableField("status")

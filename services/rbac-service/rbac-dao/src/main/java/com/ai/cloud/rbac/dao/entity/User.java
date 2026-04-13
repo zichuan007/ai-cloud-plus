@@ -59,6 +59,12 @@ public class User extends BaseEntity {
     /** 部门ID */
     private Long departmentId;
 
+    /** 最后登录IP */
+    private String loginIp;
+
+    /** 最后登录时间 */
+    private java.time.LocalDateTime loginDate;
+
     /** 角色ID（逗号分隔多个角色，非数据库字段） */
     @com.baomidou.mybatisplus.annotation.TableField(exist = false)
     private String roleIds;

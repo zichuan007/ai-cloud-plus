@@ -1,13 +1,16 @@
 package com.ai.cloud.rbac.dao.entity;
 
+import java.time.LocalDateTime;
+
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
-import com.ai.cloud.common.core.entity.BaseEntity;
+import com.fasterxml.jackson.annotation.JsonFormat;
 
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 
 /**
  * 角色菜单关联实体类 对应数据库表 sys_role_menu
@@ -17,9 +20,8 @@ import lombok.EqualsAndHashCode;
  * @since 2026-04-02 01:20
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @TableName("sys_role_menu")
-public class RoleMenu extends BaseEntity {
+public class RoleMenu {
     /** 主键ID */
     @TableId(type = IdType.AUTO)
     private Long id;
@@ -29,4 +31,9 @@ public class RoleMenu extends BaseEntity {
 
     /** 菜单ID */
     private Long menuId;
+
+    /** 创建时间 */
+    @TableField(value = "create_time", fill = FieldFill.INSERT)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createTime;
 }
