@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
+
 import com.ai.cloud.common.cache.RedisUtil;
 import com.ai.cloud.common.cache.lock.DistributedLock;
 import com.ai.cloud.common.core.response.EnhancedResult;
@@ -22,15 +25,15 @@ import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
-import com.ai.cloud.rbac.api.dto.RefreshTokenDto;
+import com.ai.cloud.rbac.api.dto.RefreshRequest;
 import com.ai.cloud.rbac.common.CacheConstants;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.service.IMenuService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.JwtBlacklistService;
-import com.alibaba.csp.sentinel.annotation.SentinelResource;
-import com.alibaba.csp.sentinel.slots.block.BlockException;
+import com.ai.cloud.rbac.service.TokenService;
+import com.ai.cloud.rbac.service.TokenService.TokenPair;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +55,7 @@ public class AuthController {
     private final JwtUtil jwtUtil;
     private final JwtBlacklistService jwtBlacklistService;
     private final IMenuService menuService;
+    private final TokenService tokenService;
     private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     // 缓存键前缀已迁移至 CacheConstants
@@ -61,7 +65,7 @@ public class AuthController {
      * 用户登录
      *
      * @param loginDto 登录参数
-     * @param request  请求对象
+     * @param request 请求对象
      * @return 登录响应
      */
     @PostMapping("/login")
@@ -97,15 +101,12 @@ public class AuthController {
                     jwtUtil.generateTokenWithFullClaims(
                             user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin);
 
-            // 3. 生成 Refresh Token
-            String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), user.getId());
-            // 存入 Redis，设置 7 天过期，用于实现可吊销
-            stringRedisTemplate
-                    .opsForValue()
-                    .set(
-                            CacheConstants.REFRESH_TOKEN_KEY + refreshToken,
-                            String.valueOf(user.getId()),
-                            java.time.Duration.ofDays(7));
+            // 3. 生成 Refresh Token (UUID)
+            String refreshToken = java.util.UUID.randomUUID().toString().replace("-", "");
+
+            // 4. 存储 Refresh Token 元数据 (使用 TokenService)
+            String deviceFingerprint = generateDeviceFingerprint(request);
+            tokenService.storeRefreshToken(refreshToken, user.getId(), deviceFingerprint);
 
             RedisUtil.delete(failKey);
 
@@ -135,9 +136,7 @@ public class AuthController {
         }
     }
 
-    /**
-     * 用户登出 (操作日志 + 清理 Refresh Token)
-     */
+    /** 用户登出 (操作日志 + 清理 Refresh Token) */
     @PostMapping("/logout")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.LOGOUT, description = "用户登出")
     public EnhancedResult<String> logout(HttpServletRequest request) {
@@ -158,9 +157,7 @@ public class AuthController {
         return EnhancedResult.success("登出成功");
     }
 
-    /**
-     * 获取当前用户信息 (Redis 缓存)
-     */
+    /** 获取当前用户信息 (Redis 缓存) */
     @GetMapping("/info")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
     public EnhancedResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
@@ -187,67 +184,37 @@ public class AuthController {
         return EnhancedResult.success(user);
     }
 
-    /**
-     * 刷新令牌 (双 Token 机制 + Sentinel 限流)
-     */
+    /** 刷新令牌 (双 Token 机制 + Sentinel 限流 + 令牌轮转) */
     @PostMapping("/refresh")
     @SentinelResource(value = "auth_refresh", blockHandler = "refreshBlockHandler")
     public EnhancedResult<AuthResponseDto> refreshToken(
-            @Valid @RequestBody RefreshTokenDto refreshTokenDto) {
+            @Valid @RequestBody RefreshRequest refreshRequest, HttpServletRequest request) {
 
-        String refreshToken = refreshTokenDto.getToken();
-        String redisKey = CacheConstants.REFRESH_TOKEN_KEY + refreshToken;
+        // 使用 TokenService 进行刷新 (包含轮转、设备校验、绝对上限校验)
+        String deviceFingerprint = generateDeviceFingerprint(request);
+        TokenPair pair = tokenService.refresh(refreshRequest.getRefreshToken(), deviceFingerprint);
 
-        // 1. 校验 Refresh Token 是否在 Redis 中存在 (防吊销/注销)
-        String userIdStr = stringRedisTemplate.opsForValue().get(redisKey);
-        if (userIdStr == null) {
-            throw new TokenAuthenticationException("登录已过期，请重新登录");
+        // 获取用户信息用于响应
+        Long userId = jwtUtil.getUserIdFromToken(pair.getAccessToken());
+        User user = userService.getById(userId);
+
+        AuthResponseDto response =
+                AuthResponseDto.builder()
+                        .accessToken(pair.getAccessToken())
+                        .refreshToken(pair.getRefreshToken())
+                        .tokenType("Bearer")
+                        .expiresIn(jwtUtil.getTokenRemainingTime(pair.getAccessToken()) / 1000)
+                        .build();
+
+        if (user != null) {
+            response.setUserId(user.getId());
+            response.setUsername(user.getUsername());
         }
 
-        try {
-            // 2. 验证 Refresh Token 签名和过期时间
-            if (!jwtUtil.validateToken(refreshToken)) {
-                throw new TokenAuthenticationException("无效的 Refresh Token");
-            }
-
-            // 3. 解析用户信息，生成新的 Access Token
-            Long userId = jwtUtil.getUserIdFromToken(refreshToken);
-            String username = jwtUtil.getUsernameFromToken(refreshToken);
-            User user = userService.findByUsername(username);
-
-            if (user == null || !user.getId().equals(userId)) {
-                throw new TokenAuthenticationException("用户信息不匹配");
-            }
-
-            String newAccessToken =
-                    jwtUtil.generateTokenWithFullClaims(
-                            user.getUsername(),
-                            user.getId(),
-                            user.getDepartmentId(),
-                            user.getRoleIds() != null && user.getRoleIds().contains("1"));
-
-            // 4. (可选) 刷新 Refresh Token 的过期时间，保持活跃用户不掉线
-            stringRedisTemplate.expire(redisKey, java.time.Duration.ofDays(7));
-
-            AuthResponseDto response =
-                    AuthResponseDto.builder()
-                            .accessToken(newAccessToken)
-                            .refreshToken(refreshToken) // 返回原 Refresh Token
-                            .tokenType("Bearer")
-                            .expiresIn(jwtUtil.getTokenRemainingTime(newAccessToken) / 1000)
-                            .build();
-
-            return EnhancedResult.success(response);
-        } catch (io.jsonwebtoken.ExpiredJwtException e) {
-            // Refresh Token 过期，清理 Redis
-            stringRedisTemplate.delete(redisKey);
-            throw new TokenAuthenticationException("Refresh Token 已过期，请重新登录");
-        }
+        return EnhancedResult.success(response);
     }
 
-    /**
-     * 获取用户权限菜单树
-     */
+    /** 获取用户权限菜单树 */
     @GetMapping("/permissions")
     public EnhancedResult<List<Menu>> getUserPermissions(
             @RequestHeader("Authorization") String token) {
@@ -272,13 +239,23 @@ public class AuthController {
         return EnhancedResult.success(menuTree);
     }
 
-    /**
-     * Sentinel 登录接口降级方法 当触发流控规则时调用
-     */
+    /** Sentinel 登录接口降级方法 当触发流控规则时调用 */
     public EnhancedResult<AuthResponseDto> loginBlockHandler(
             LoginDto loginDto, HttpServletRequest request, BlockException ex) {
 
         return EnhancedResult.error(429, "登录请求过于频繁，请稍后再试");
     }
 
+    /** Sentinel 刷新接口降级方法 */
+    public EnhancedResult<AuthResponseDto> refreshBlockHandler(
+            RefreshRequest req, HttpServletRequest request, BlockException ex) {
+        return EnhancedResult.error(429, "刷新请求过于频繁，请稍后再试");
+    }
+
+    /** 生成设备指纹 (用于绑定 Refresh Token) */
+    private String generateDeviceFingerprint(HttpServletRequest request) {
+        String ua = request.getHeader("User-Agent");
+        String ip = request.getRemoteAddr();
+        return (ua != null ? ua : "unknown") + "|" + ip;
+    }
 }

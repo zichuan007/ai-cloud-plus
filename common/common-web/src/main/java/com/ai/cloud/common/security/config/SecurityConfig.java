@@ -3,7 +3,6 @@ package com.ai.cloud.common.security.config;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
@@ -22,7 +21,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import com.ai.cloud.common.security.filter.HeaderContextFilter;
+import com.ai.cloud.common.security.filter.GatewayAuthFilter;
 import com.ai.cloud.common.security.handler.AccessDeniedHandlerImpl;
 import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 
@@ -32,16 +31,13 @@ import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 @EnableGlobalMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
-    private final HeaderContextFilter headerContextFilter;
     private final AuthenticationEntryPointHandler authenticationEntryPointHandler;
     private final AccessDeniedHandlerImpl accessDeniedHandler;
 
     public SecurityConfig(
-            @Lazy HeaderContextFilter headerContextFilter,
             AuthenticationEntryPointHandler authenticationEntryPointHandler,
             AccessDeniedHandlerImpl accessDeniedHandler) {
 
-        this.headerContextFilter = headerContextFilter;
         this.authenticationEntryPointHandler = authenticationEntryPointHandler;
         this.accessDeniedHandler = accessDeniedHandler;
     }
@@ -89,9 +85,14 @@ public class SecurityConfig {
                                         .authenticated()
                                         .anyRequest()
                                         .authenticated())
-                .addFilterBefore(headerContextFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(gatewayAuthFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public GatewayAuthFilter gatewayAuthFilter() {
+        return new GatewayAuthFilter();
     }
 
     @Bean

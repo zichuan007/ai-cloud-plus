@@ -187,7 +187,7 @@ class RequestClient {
     try {
       // 尝试刷新 Token
       const response = await this.instance.post("/auth/refresh", {
-        token: refreshToken,
+        refreshToken: refreshToken,
       });
 
       if (response.data.code === 200 || response.data.code === 0) {

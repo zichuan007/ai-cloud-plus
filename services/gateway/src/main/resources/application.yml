@@ -76,5 +76,34 @@ management:
       enabled: true
 
 jwt:
-  secret: 022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b
+  secret: ${JWT_SECRET:022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b}
   expire: 7200
+
+# 网关安全配置
+gateway:
+  security:
+    # 白名单路径（无需鉴权）
+    white-list:
+      - /api/auth/login
+      - /api/auth/register
+      - /api/auth/captcha
+      - /api/forgot-password/**
+      - /api/wechat-oa/callback/**
+      - /actuator/**
+      - /doc.html
+      - /webjars/**
+      - /swagger-resources/**
+      - /v3/api-docs/**
+    # 透传 Header 配置
+    headers:
+      user-id: X-User-Id
+      username: X-Username
+      dept-id: X-Dept-Id
+      is-admin: X-Is-Admin
+      trace-id: X-Trace-Id
+      authorization: Authorization
+      signature: X-Gateway-Signature
+      timestamp: X-Gateway-Timestamp
+    # 签名配置
+    sign-secret: ${GATEWAY_SIGN_SECRET:gateway-sign-secret-change-me}
+    signature-max-age-ms: 5000

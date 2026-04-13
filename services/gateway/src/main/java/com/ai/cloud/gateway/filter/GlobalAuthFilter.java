@@ -2,12 +2,15 @@ package com.ai.cloud.gateway.filter;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
@@ -15,11 +18,15 @@ import org.springframework.util.AntPathMatcher;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ServerWebExchange;
 
+import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.common.id.snowflake.IdGenerator;
+import com.ai.cloud.gateway.config.GatewaySecurityProperties;
 
+import cn.hutool.crypto.SecureUtil;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
@@ -32,43 +39,14 @@ import reactor.core.publisher.Mono;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class GlobalAuthFilter implements GlobalFilter, Ordered {
 
-    /** JWT 密钥（与后端服务保持一致） */
-    private static final String JWT_SECRET =
-            "022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b";
+    private final ReactiveStringRedisTemplate redisTemplate;
+    private final GatewaySecurityProperties securityProperties;
 
-    /** 白名单路径（无需鉴权） */
-    private static final String[] WHITE_LIST = {
-        "/api/auth/login",
-        "/api/auth/register",
-        "/api/auth/captcha",
-        "/api/forgot-password/**",
-        "/api/wechat-oa/callback/**",
-        "/actuator/**",
-        "/doc.html",
-        "/webjars/**",
-        "/swagger-resources/**",
-        "/v3/api-docs/**"
-    };
-
-    /** Header 常量 */
-    private static final String HEADER_USER_ID = "X-User-Id";
-
-    private static final String HEADER_USERNAME = "X-Username";
-    private static final String HEADER_DEPT_ID = "X-Dept-Id";
-    private static final String HEADER_IS_ADMIN = "X-Is-Admin";
-    private static final String HEADER_TRACE_ID = "X-Trace-Id";
-    private static final String HEADER_AUTHORIZATION = "Authorization";
-    private static final String HEADER_SIGNATURE = "X-Gateway-Signature";
-    private static final String HEADER_TIMESTAMP = "X-Gateway-Timestamp";
-
-    /** 网关签名密钥（生产环境应使用环境变量） */
-    private static final String GATEWAY_SIGN_SECRET =
-            System.getenv().getOrDefault("GATEWAY_SIGN_SECRET", "gateway-sign-secret-change-me");
-
-    /** 签名有效期（毫秒） */
-    private static final long SIGNATURE_MAX_AGE_MS = 5000;
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
@@ -96,55 +74,82 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
                 return unauthorizedResponse(exchange, "认证令牌已过期或无效");
             }
 
-            // 4. 提取用户信息
-            Long userId = claims.get("userId", Long.class);
-            String username = claims.getSubject();
-            Long deptId = claims.get("deptId", Long.class);
-            Boolean isAdmin = claims.get("isAdmin", Boolean.class);
+            // 4. 检查 Token 是否在黑名单中 (用户被禁用/登出)
+            String tokenHash = SecureUtil.sha256(token);
+            String blacklistKey = Constants.JWT_BLACKLIST_PREFIX + tokenHash;
 
-            if (userId == null) {
-                return unauthorizedResponse(exchange, "认证令牌格式错误");
-            }
-
-            // 5. 生成 Trace ID
-            String traceId = IdGenerator.nextIdStr();
-
-            // 6. 生成网关签名（防止伪造 Header）
-            long timestamp = System.currentTimeMillis();
-            String userIdStr = String.valueOf(userId);
-            String signature =
-                    com.ai.cloud.common.util.GatewaySignatureUtil.generateSignature(
-                            userIdStr, username, timestamp, GATEWAY_SIGN_SECRET);
-
-            // 7. 将用户信息注入 Header 透传给下游
-            // 确保 isAdmin 始终有值 ("true" 或 "false")，防止下游解析 null 报错
-            String isAdminStr = (isAdmin != null && isAdmin) ? "true" : "false";
-            String deptIdStr = (deptId != null) ? String.valueOf(deptId) : "";
-
-            ServerHttpRequest mutatedRequest =
-                    request.mutate()
-                            .header(HEADER_USER_ID, userIdStr)
-                            .header(HEADER_USERNAME, username)
-                            .header(HEADER_TRACE_ID, traceId)
-                            .header(HEADER_DEPT_ID, deptIdStr)
-                            .header(HEADER_IS_ADMIN, isAdminStr)
-                            .header(HEADER_SIGNATURE, signature)
-                            .header(HEADER_TIMESTAMP, String.valueOf(timestamp))
-                            .build();
-
-            log.debug(
-                    "网关鉴权通过: userId={}, username={}, path={}, traceId={}",
-                    userId,
-                    username,
-                    path,
-                    traceId);
-
-            return chain.filter(exchange.mutate().request(mutatedRequest).build());
+            return redisTemplate
+                    .hasKey(blacklistKey)
+                    .flatMap(
+                            isBlacklisted -> {
+                                if (Boolean.TRUE.equals(isBlacklisted)) {
+                                    log.warn("网关拦截：Token 已在黑名单中, userId={}", claims.get("userId"));
+                                    return unauthorizedResponse(exchange, "认证令牌已失效，请重新登录");
+                                }
+                                return processTokenAndForward(
+                                        exchange, chain, request, claims, token, path);
+                            });
 
         } catch (Exception e) {
             log.error("网关鉴权失败: path={}, error={}", path, e.getMessage());
             return unauthorizedResponse(exchange, "认证令牌解析失败");
         }
+    }
+
+    /**
+     * Token 校验通过，处理并转发
+     */
+    private Mono<Void> processTokenAndForward(
+            ServerWebExchange exchange,
+            GatewayFilterChain chain,
+            ServerHttpRequest request,
+            Claims claims,
+            String token,
+            String path) {
+
+        Long userId = claims.get("userId", Long.class);
+        String username = claims.getSubject();
+        Long deptId = claims.get("deptId", Long.class);
+        Boolean isAdmin = claims.get("isAdmin", Boolean.class);
+
+        if (userId == null) {
+            return unauthorizedResponse(exchange, "认证令牌格式错误");
+        }
+
+        // 5. 生成 Trace ID
+        String traceId = IdGenerator.nextIdStr();
+
+        // 6. 生成网关签名（防止伪造 Header）
+        long timestamp = System.currentTimeMillis();
+        String userIdStr = String.valueOf(userId);
+        String signature =
+                com.ai.cloud.common.util.GatewaySignatureUtil.generateSignature(
+                        userIdStr, username, timestamp, securityProperties.getSignSecret());
+
+        // 7. 将用户信息注入 Header 透传给下游
+        GatewaySecurityProperties.Headers headers = securityProperties.getHeaders();
+        String isAdminStr = (isAdmin != null && isAdmin) ? "true" : "false";
+        String deptIdStr = (deptId != null) ? String.valueOf(deptId) : "";
+
+        ServerHttpRequest mutatedRequest =
+                request.mutate()
+                        .header(headers.getUserId(), userIdStr)
+                        .header(headers.getUsername(), username)
+                        .header(headers.getTraceId(), traceId)
+                        .header(headers.getDeptId(), deptIdStr)
+                        .header(headers.getIsAdmin(), isAdminStr)
+                        .header(headers.getSignature(), signature)
+                        .header(headers.getTimestamp(), String.valueOf(timestamp))
+                        .build();
+
+        log.debug(
+                "网关鉴权通过: userId={}, username={}, path={}, traceId={}",
+                userId,
+                username,
+                path,
+                traceId);
+
+        return chain.filter(exchange.mutate().request(mutatedRequest).build());
     }
 
     @Override
@@ -153,10 +158,16 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return Ordered.HIGHEST_PRECEDENCE + 20;
     }
 
-    /** 判断是否为白名单路径 */
+    /**
+     * 判断是否为白名单路径
+     */
     private boolean isWhiteList(String path) {
 
-        for (String pattern : WHITE_LIST) {
+        List<String> whiteList = securityProperties.getWhiteList();
+        if (whiteList == null || whiteList.isEmpty()) {
+            return false;
+        }
+        for (String pattern : whiteList) {
             if (pathMatcher.match(pattern, path)) {
                 return true;
             }
@@ -164,12 +175,15 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return false;
     }
 
-    /** 从请求头提取 Token */
+    /**
+     * 从请求头提取 Token
+     */
     private String extractToken(ServerHttpRequest request) {
 
-        String bearerToken = request.getHeaders().getFirst(HEADER_AUTHORIZATION);
-        if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
-            return bearerToken.substring(7);
+        String authHeader =
+                request.getHeaders().getFirst(securityProperties.getHeaders().getAuthorization());
+        if (StringUtils.hasText(authHeader) && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
         }
         // 兼容 URL 参数传递 token
         String tokenParam = request.getQueryParams().getFirst("token");
@@ -183,23 +197,32 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return null;
     }
 
-    /** 解析 JWT Token */
+    /**
+     * 解析 JWT Token
+     */
     private Claims parseToken(String token) {
 
-        SecretKey key = Keys.hmacShaKeyFor(JWT_SECRET.getBytes(StandardCharsets.UTF_8));
+        SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
         return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
     }
 
-    /** 添加 Trace ID 并放行（白名单路径） */
+    /**
+     * 添加 Trace ID 并放行（白名单路径）
+     */
     private Mono<Void> addTraceIdAndForward(ServerWebExchange exchange, GatewayFilterChain chain) {
 
         String traceId = IdGenerator.nextIdStr();
         ServerHttpRequest mutatedRequest =
-                exchange.getRequest().mutate().header(HEADER_TRACE_ID, traceId).build();
+                exchange.getRequest()
+                        .mutate()
+                        .header(securityProperties.getHeaders().getTraceId(), traceId)
+                        .build();
         return chain.filter(exchange.mutate().request(mutatedRequest).build());
     }
 
-    /** 返回 401 未授权响应 */
+    /**
+     * 返回 401 未授权响应
+     */
     private Mono<Void> unauthorizedResponse(ServerWebExchange exchange, String message) {
 
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
@@ -214,4 +237,5 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
                                         .bufferFactory()
                                         .wrap(body.getBytes(StandardCharsets.UTF_8))));
     }
+
 }
