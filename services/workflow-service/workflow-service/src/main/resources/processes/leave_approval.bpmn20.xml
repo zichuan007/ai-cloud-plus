@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://www.ai-cloud-plus.com/workflow"
+             xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL https://www.omg.org/spec/BPMN/20100524/BPMN20.xsd">
+
+    <!-- 简单请假审批流程 -->
+    <process id="leave_approval" name="请假审批流程" isExecutable="true">
+
+        <!-- 流程描述 -->
+        <documentation>
+            简单请假审批流程：
+            1. 员工提交请假申请
+            2. 部门经理审批（审批组：部门经理组）
+            3. 总监审批（审批组：总监组）
+            4. 流程结束
+        </documentation>
+
+        <!-- 开始事件 -->
+        <startEvent id="start" name="开始"/>
+
+        <!-- 部门经理审批节点 -->
+        <userTask id="dept_manager_approval" name="部门经理审批"
+                  flowable:candidateGroups="${deptManagerGroupId}">
+            <documentation>部门经理对请假申请进行审批</documentation>
+        </userTask>
+
+        <!-- 总监审批节点 -->
+        <userTask id="director_approval" name="总监审批"
+                  flowable:candidateGroups="${directorGroupId}">
+            <documentation>总监对请假申请进行最终审批</documentation>
+        </userTask>
+
+        <!-- 结束事件 -->
+        <endEvent id="end" name="结束"/>
+
+        <!-- 流程连线 -->
+        <sequenceFlow id="flow1" sourceRef="start" targetRef="dept_manager_approval"/>
+        <sequenceFlow id="flow2" sourceRef="dept_manager_approval" targetRef="director_approval"/>
+        <sequenceFlow id="flow3" sourceRef="director_approval" targetRef="end"/>
+
+    </process>
+
+</definitions>

@@ -9,12 +9,19 @@ const modules = import.meta.glob("@/views/**/*.vue");
  * @param menuTree 后端菜单树
  * @returns Vue Router 路由数组
  */
-export function transformMenuToRoutes(menuTree: any[]): RouteRecordRaw[] {
+export function transformMenuToRoutes(
+  menuTree: any[],
+  isRoot: boolean = true,
+): RouteRecordRaw[] {
   const routes: RouteRecordRaw[] = [];
 
   menuTree.forEach((menu) => {
     // 跳过隐藏菜单 (visible=0 表示隐藏)
     if (menu.visible === 0) return;
+    // 跳过按钮类型 (type=3 不生成路由)
+    if (menu.type === 3) return;
+    // 跳过无 path 的菜单
+    if (!menu.path) return;
 
     const componentPath = menu.component;
     let routeComponent: any;
@@ -22,9 +29,11 @@ export function transformMenuToRoutes(menuTree: any[]): RouteRecordRaw[] {
     if (componentPath === "Layout" || !componentPath) {
       routeComponent = Layout;
     } else {
-      // 匹配组件路径，例如 'rbac/users/index' -> '/src/views/rbac/users/index.vue'
-      const path = `/src/views/${componentPath}.vue`;
-      routeComponent = modules[path];
+      // 匹配组件路径，兼容 ./src/views/ 和 /src/views/ 前缀
+      const targetPath = Object.keys(modules).find((key) =>
+        key.endsWith(`${componentPath}.vue`)
+      );
+      routeComponent = targetPath ? modules[targetPath] : undefined;
     }
 
     if (!routeComponent) {
@@ -32,8 +41,12 @@ export function transformMenuToRoutes(menuTree: any[]): RouteRecordRaw[] {
       return;
     }
 
+    // 顶级路由必须以 "/" 开头
+    const routePath =
+      isRoot && !menu.path.startsWith("/") ? `/${menu.path}` : menu.path;
+
     const route: RouteRecordRaw = {
-      path: menu.path,
+      path: routePath,
       name: menu.name || menu.path.replace(/\//g, "_"),
       component: routeComponent,
       meta: {
@@ -42,10 +55,10 @@ export function transformMenuToRoutes(menuTree: any[]): RouteRecordRaw[] {
         roles: menu.roles || [],
         permissions: menu.permissions || [],
       },
-      // 递归处理子路由
+      // 递归处理子路由（子路由使用相对路径）
       children:
         menu.children && menu.children.length > 0
-          ? transformMenuToRoutes(menu.children)
+          ? transformMenuToRoutes(menu.children, false)
           : [],
     };
 

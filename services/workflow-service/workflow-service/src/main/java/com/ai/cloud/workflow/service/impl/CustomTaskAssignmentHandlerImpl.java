@@ -1,7 +1,9 @@
 package com.ai.cloud.workflow.service.impl;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
+import org.flowable.engine.TaskService;
 import org.springframework.stereotype.Component;
 
 import com.ai.cloud.workflow.api.dto.UserInfoDTO;
@@ -24,6 +26,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CustomTaskAssignmentHandlerImpl implements CustomTaskAssignmentHandler {
 
     private final RbacIntegrationService rbacIntegrationService;
+    private final TaskService taskService;
 
     /**
      * 分配任务给合适的审批人 根据流程定义、节点配置和业务数据，从RBAC系统获取合适的审批人
@@ -180,11 +183,15 @@ public class CustomTaskAssignmentHandlerImpl implements CustomTaskAssignmentHand
         log.debug("使用全体分配策略（会签）");
 
         if (!candidateApprovers.isEmpty()) {
-            // 添加所有候选人为任务候选人
+            // 提取所有候选人 ID 列表
+            List<String> userIds = candidateApprovers.stream()
+                    .map(u -> String.valueOf(u.getId()))
+                    .collect(Collectors.toList());
 
-            log.debug("会签分配: 添加{}个候选用户", candidateApprovers.size());
+            // 设置流程变量 assigneeList，供 BPMN 多实例配置使用
+            taskService.setVariable(taskId, "assigneeList", userIds);
 
-            // 设置会签相关的变量
+            log.info("会签分配完成: 任务ID={}, 会签人数={}", taskId, userIds.size());
         }
     }
 

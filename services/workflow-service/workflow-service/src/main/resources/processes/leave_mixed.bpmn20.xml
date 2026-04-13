@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://www.ai-cloud-plus.com/workflow"
+             xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL https://www.omg.org/spec/BPMN/20100524/BPMN20.xsd">
+
+    <!-- 请假审批流程 - 混合模式 -->
+    <process id="leave_mixed" name="请假审批(混合)" isExecutable="true">
+        <documentation>混合模式：部门经理或签（任意一人） -> 总监会签（所有人）。</documentation>
+
+        <startEvent id="start" name="开始"/>
+
+        <!-- 部门经理审批（或签） -->
+        <userTask id="dept_manager_approval" name="部门经理审批(或签)"
+                  flowable:candidateGroups="${deptManagerGroupId}">
+            <documentation>组内任意一人审批即可</documentation>
+        </userTask>
+
+        <!-- 总监审批（会签） -->
+        <userTask id="director_approval" name="总监审批(会签)">
+            <documentation>组内所有人必须全部审批通过</documentation>
+            <multiInstanceLoopCharacteristics isSequential="false"
+                flowable:collection="${assigneeList}"
+                flowable:elementVariable="assignee">
+                <completionCondition>${nrOfCompletedInstances == nrOfInstances}</completionCondition>
+            </multiInstanceLoopCharacteristics>
+        </userTask>
+
+        <endEvent id="end" name="结束"/>
+
+        <sequenceFlow id="flow1" sourceRef="start" targetRef="dept_manager_approval"/>
+        <sequenceFlow id="flow2" sourceRef="dept_manager_approval" targetRef="director_approval"/>
+        <sequenceFlow id="flow3" sourceRef="director_approval" targetRef="end"/>
+    </process>
+</definitions>

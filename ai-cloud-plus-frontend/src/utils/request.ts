@@ -191,8 +191,9 @@ class RequestClient {
       });
 
       if (response.data.code === 200 || response.data.code === 0) {
-        const { accessToken, refreshToken: newRefreshToken } = response.data.data;
-        
+        const { accessToken, refreshToken: newRefreshToken } =
+          response.data.data;
+
         // 更新 Cookie
         Cookies.set("access_token", accessToken, { expires: 1 });
         if (newRefreshToken) {

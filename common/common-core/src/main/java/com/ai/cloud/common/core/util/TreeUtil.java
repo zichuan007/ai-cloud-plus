@@ -38,7 +38,7 @@ public class TreeUtil {
 
         // 1. 找到所有根节点
         for (T item : list) {
-            if (isRoot.test(getId.apply(item))) {
+            if (isRoot.test(getParentId.apply(item))) {
                 result.add(item);
             }
         }

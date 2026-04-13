@@ -6,58 +6,32 @@ import {
 import NProgress from "nprogress";
 import "nprogress/nprogress.css";
 import { useUserStore } from "@/stores/user";
-import { transformMenuToRoutes } from "@/utils/generateRoutes";
 import { getPermissions } from "@/api/auth";
 
 NProgress.configure({ showSpinner: false });
 
-// 静态路由 (无需权限)
+// 静态路由（不需要登录）
 const constantRoutes: RouteRecordRaw[] = [
   {
     path: "/login",
     name: "Login",
     component: () => import("@/views/auth/login/index.vue"),
-    meta: { title: "登录", requiresAuth: false },
+    meta: { title: "登录" },
   },
   {
     path: "/forgot-password",
     name: "ForgotPassword",
     component: () => import("@/views/auth/forgot-password/index.vue"),
-    meta: { title: "忘记密码", requiresAuth: false },
+    meta: { title: "忘记密码" },
   },
-  {
-    path: "/403",
-    name: "Forbidden",
-    component: () => import("@/views/error/403.vue"),
-    meta: { title: "无权限", requiresAuth: false },
-  },
-  {
-    path: "/500",
-    name: "ServerError",
-    component: () => import("@/views/error/500.vue"),
-    meta: { title: "服务器错误", requiresAuth: false },
-  },
-  // 404 必须放在最后面，动态路由添加后再添加此路由
 ];
-
-// 基础布局路由 (占位，子路由由后端动态生成)
-export const baseLayoutRoute: RouteRecordRaw = {
-  path: "/",
-  component: () => import("@/layouts/default/index.vue"),
-  redirect: "/dashboard",
-  children: [], // 动态填充
-};
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [...constantRoutes, baseLayoutRoute],
+  routes: constantRoutes,
 });
 
-// 白名单路由
-const whiteList = ["/login", "/forgot-password", "/403", "/404", "/500"];
-
-// 标记是否已加载动态路由
-let hasAddedDynamicRoutes = false;
+const whiteList = ["/login", "/forgot-password"];
 
 router.beforeEach(async (to, _from, next) => {
   NProgress.start();
@@ -65,57 +39,109 @@ router.beforeEach(async (to, _from, next) => {
   const userStore = useUserStore();
   const hasToken = userStore.isLoggedIn;
 
-  if (hasToken) {
-    if (to.path === "/login") {
-      next({ path: "/" });
-    } else {
-      // 首次进入，加载动态路由
-      if (!hasAddedDynamicRoutes) {
-        try {
-          // 1. 获取用户信息和权限菜单
-          await userStore.fetchUserInfo();
-          const { menus } = await getPermissions();
-
-          // 2. 转换并添加动态路由
-          const dynamicRoutes = transformMenuToRoutes(menus || []);
-          dynamicRoutes.forEach((route) => {
-            router.addRoute(baseLayoutRoute.name!, route);
-          });
-
-          // 3. 添加 404 兜底路由
-          router.addRoute({
-            path: "/:pathMatch(.*)*",
-            name: "NotFound",
-            component: () => import("@/views/error/404.vue"),
-            meta: { title: "页面不存在", requiresAuth: false },
-          });
-
-          hasAddedDynamicRoutes = true;
-
-          // 4. 重新导航到目标地址 (确保路由已注册)
-          next({ ...to, replace: true });
-        } catch (error) {
-          console.error("加载动态路由失败:", error);
-          userStore.resetState();
-          next(`/login?redirect=${to.path}`);
-        }
-      } else {
-        next();
-      }
-    }
-  } else {
-    if (whiteList.includes(to.path)) {
-      next();
-    } else {
-      next(`/login?redirect=${to.path}`);
-    }
+  // 已登录访问登录页，跳转到首页
+  if (hasToken && to.path === "/login") {
+    next({ path: "/" });
+    return;
   }
+
+  // 未登录访问需要权限的页面，跳转到登录页
+  if (!hasToken && !whiteList.includes(to.path)) {
+    next(`/login?redirect=${encodeURIComponent(to.fullPath)}`);
+    return;
+  }
+
+  // 已登录且动态路由未加载
+  if (hasToken && !sessionStorage.getItem("routesLoaded")) {
+    try {
+      await userStore.fetchUserInfo();
+      const { menus } = await getPermissions();
+
+      // 添加布局路由
+      router.addRoute({
+        path: "/",
+        name: "BaseLayout",
+        component: () => import("@/layouts/default/index.vue"),
+        redirect: "/dashboard",
+        children: buildRoutes(menus || []),
+      });
+
+      // 添加 404 路由
+      router.addRoute({
+        path: "/:pathMatch(.*)*",
+        name: "NotFound",
+        component: () => import("@/views/error/404.vue"),
+        meta: { title: "页面不存在" },
+      });
+
+      sessionStorage.setItem("routesLoaded", "true");
+
+      // 重新导航到目标路由
+      next({ ...to, replace: true });
+    } catch (error) {
+      console.error("加载路由失败:", error);
+      userStore.resetState();
+      next(`/login?redirect=${to.fullPath}`);
+    }
+    return;
+  }
+
+  next();
 });
 
-// 监听登出事件，重置标记
+function buildRoutes(menus: any[]): RouteRecordRaw[] {
+  const modules = import.meta.glob("/src/views/**/*.vue");
+
+  function toRoute(menu: any): RouteRecordRaw | null {
+    if (menu.type === 3 || menu.visible === 0 || !menu.path) {
+      return null;
+    }
+
+    const path = menu.path.startsWith("/") ? menu.path : `/${menu.path}`;
+
+    let component: any;
+    if (menu.component && menu.component !== "Layout") {
+      const key = `/src/views/${menu.component}.vue`;
+      component = modules[key];
+    }
+
+    const route: RouteRecordRaw = {
+      path,
+      name: menu.name || path.replace(/\//g, "_").replace(/^_/, ""),
+      meta: {
+        title: menu.title || menu.name,
+        icon: menu.icon,
+        keepAlive: menu.keepAlive === 1,
+      },
+    };
+
+    if (component) {
+      route.component = component;
+    }
+
+    if (menu.children?.length > 0) {
+      const children = menu.children
+        .map((c: any) => toRoute(c))
+        .filter((r: any): r is RouteRecordRaw => r !== null);
+
+      if (children.length > 0) {
+        if (!component) {
+          route.component = () => import("@/layouts/default/index.vue");
+        }
+        route.children = children;
+      }
+    }
+
+    return route;
+  }
+
+  return menus
+    .map((m) => toRoute(m))
+    .filter((r): r is RouteRecordRaw => r !== null);
+}
+
 window.addEventListener("logout", () => {
-  hasAddedDynamicRoutes = false;
-  // 重新加载页面以清除路由状态
+  sessionStorage.removeItem("routesLoaded");
   window.location.reload();
 });
 
