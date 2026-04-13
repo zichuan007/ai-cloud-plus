@@ -32,11 +32,11 @@ public interface WfProcessNodeGroupsMapper extends BaseMapper<WfProcessNodeGroup
     WfProcessNodeGroups selectByNodeAndGroup(
             @Param("processDefinitionKey") String processDefinitionKey,
             @Param("nodeId") String nodeId,
-            @Param("approvalGroupId") Long approvalGroupId);
+            @Param("groupId") Long groupId);
 
     /** 根据流程定义、节点ID和审批组ID删除配置 */
     int deleteByNodeAndGroup(
             @Param("processDefinitionKey") String processDefinitionKey,
             @Param("nodeId") String nodeId,
-            @Param("approvalGroupId") Long approvalGroupId);
+            @Param("groupId") Long groupId);
 }

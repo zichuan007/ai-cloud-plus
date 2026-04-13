@@ -1,7 +1,5 @@
 package com.ai.cloud.workflow.api.dto;
 
-import java.math.BigDecimal;
-
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
@@ -29,11 +27,11 @@ public class GroupMemberRequest {
     @NotNull(message = "成员ID不能为空")
     private Long memberId;
 
-    private String memberValue;
+    /** 成员名称 */
+    private String memberName;
 
-    private Integer assignmentOrder;
-
-    private BigDecimal weight;
+    /** 优先级（数值越大越优先） */
+    private Integer priority;
 
     private Integer status;
 }

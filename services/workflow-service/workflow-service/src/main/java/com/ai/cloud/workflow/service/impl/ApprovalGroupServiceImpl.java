@@ -78,9 +78,8 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
                 member.setGroupId(group.getId());
                 member.setMemberType(memberRequest.getMemberType());
                 member.setMemberId(memberRequest.getMemberId());
-                member.setMemberValue(memberRequest.getMemberValue());
-                member.setAssignmentOrder(memberRequest.getAssignmentOrder());
-                member.setWeight(memberRequest.getWeight());
+                member.setMemberName(memberRequest.getMemberName());
+                member.setPriority(memberRequest.getPriority());
                 member.setStatus(memberRequest.getStatus());
                 member.setTenantId(request.getTenantId());
                 member.setCreateUserId(
@@ -136,9 +135,8 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
             member.setGroupId(groupId);
             member.setMemberType(memberRequest.getMemberType());
             member.setMemberId(memberRequest.getMemberId());
-            member.setMemberValue(memberRequest.getMemberValue());
-            member.setAssignmentOrder(memberRequest.getAssignmentOrder());
-            member.setWeight(memberRequest.getWeight());
+            member.setMemberName(memberRequest.getMemberName());
+            member.setPriority(memberRequest.getPriority());
             member.setStatus(memberRequest.getStatus());
 
             groupMemberMapper.insert(member);
@@ -189,9 +187,8 @@ public class ApprovalGroupServiceImpl extends ServiceImpl<WfApprovalGroupMapper,
         member.setGroupId(groupId);
         member.setMemberType(request.getMemberType());
         member.setMemberId(request.getMemberId());
-        member.setMemberValue(request.getMemberValue());
-        member.setAssignmentOrder(request.getAssignmentOrder());
-        member.setWeight(request.getWeight());
+        member.setMemberName(request.getMemberName());
+        member.setPriority(request.getPriority());
         member.setStatus(request.getStatus());
         return groupMemberMapper.insert(member) > 0;
     }

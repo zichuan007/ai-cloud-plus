@@ -48,8 +48,8 @@ public interface ProcessNodeConfigService {
      *
      * @param processDefinitionKey 流程定义Key
      * @param nodeId 节点ID
-     * @param approvalGroupId 审批组ID
+     * @param groupId 审批组ID
      * @return 是否成功
      */
-    boolean deleteNodeGroupConfig(String processDefinitionKey, String nodeId, Long approvalGroupId);
+    boolean deleteNodeGroupConfig(String processDefinitionKey, String nodeId, Long groupId);
 }

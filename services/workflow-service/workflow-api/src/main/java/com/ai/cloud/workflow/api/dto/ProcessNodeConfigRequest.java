@@ -1,7 +1,5 @@
 package com.ai.cloud.workflow.api.dto;
 
-import java.math.BigDecimal;
-
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
@@ -32,19 +30,12 @@ public class ProcessNodeConfigRequest {
     private String nodeName;
 
     @NotNull(message = "审批组ID不能为空")
-    private Long approvalGroupId;
+    private Long groupId;
+
+    /** 组类型：APPROVER-审批人, CC-抄送 */
+    private String groupType;
 
     private String conditionExpression;
-
-    private Integer executionOrder;
-
-    private Integer isRequired;
-
-    private BigDecimal autoApproveThreshold;
-
-    private Integer timeoutMinutes;
-
-    private Long escalationGroupId;
 
     @NotNull(message = "租户ID不能为空")
     private Long tenantId;

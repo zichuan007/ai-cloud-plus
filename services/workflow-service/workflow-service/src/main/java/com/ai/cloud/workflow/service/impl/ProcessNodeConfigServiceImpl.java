@@ -38,16 +38,12 @@ public class ProcessNodeConfigServiceImpl implements ProcessNodeConfigService {
                 processNodeGroupsMapper.selectByNodeAndGroup(
                         request.getProcessDefinitionKey(),
                         request.getNodeId(),
-                        request.getApprovalGroupId());
+                        request.getGroupId());
 
         if (existingConfig != null) {
             // 更新现有配置
             existingConfig.setConditionExpression(request.getConditionExpression());
-            existingConfig.setExecutionOrder(request.getExecutionOrder());
-            existingConfig.setIsRequired(request.getIsRequired());
-            existingConfig.setAutoApproveThreshold(request.getAutoApproveThreshold());
-            existingConfig.setTimeoutMinutes(request.getTimeoutMinutes());
-            existingConfig.setEscalationGroupId(request.getEscalationGroupId());
+            existingConfig.setGroupType(request.getGroupType());
             existingConfig.setUpdateUserId(
                     request.getCreatedBy() != null ? request.getCreatedBy().toString() : null);
 
@@ -58,13 +54,9 @@ public class ProcessNodeConfigServiceImpl implements ProcessNodeConfigService {
             config.setProcessDefinitionKey(request.getProcessDefinitionKey());
             config.setNodeId(request.getNodeId());
             config.setNodeName(request.getNodeName());
-            config.setApprovalGroupId(request.getApprovalGroupId());
+            config.setGroupId(request.getGroupId());
+            config.setGroupType(request.getGroupType());
             config.setConditionExpression(request.getConditionExpression());
-            config.setExecutionOrder(request.getExecutionOrder());
-            config.setIsRequired(request.getIsRequired());
-            config.setAutoApproveThreshold(request.getAutoApproveThreshold());
-            config.setTimeoutMinutes(request.getTimeoutMinutes());
-            config.setEscalationGroupId(request.getEscalationGroupId());
             config.setTenantId(request.getTenantId());
             config.setCreateUserId(
                     request.getCreatedBy() != null ? request.getCreatedBy().toString() : null);
@@ -83,7 +75,7 @@ public class ProcessNodeConfigServiceImpl implements ProcessNodeConfigService {
         // 根据业务数据和条件表达式过滤有效的审批组
         return nodeGroups.stream()
                 .filter(group -> isConditionMet(group.getConditionExpression(), businessData))
-                .map(group -> approvalGroupService.getGroupById(group.getApprovalGroupId()))
+                .map(group -> approvalGroupService.getGroupById(group.getGroupId()))
                 .filter(
                         group ->
                                 group != null
@@ -100,10 +92,10 @@ public class ProcessNodeConfigServiceImpl implements ProcessNodeConfigService {
 
     @Override
     public boolean deleteNodeGroupConfig(
-            String processDefinitionKey, String nodeId, Long approvalGroupId) {
+            String processDefinitionKey, String nodeId, Long groupId) {
 
         return processNodeGroupsMapper.deleteByNodeAndGroup(
-                        processDefinitionKey, nodeId, approvalGroupId)
+                        processDefinitionKey, nodeId, groupId)
                 > 0;
     }
 

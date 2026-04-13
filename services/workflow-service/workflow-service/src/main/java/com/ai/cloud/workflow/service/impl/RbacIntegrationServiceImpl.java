@@ -262,22 +262,10 @@ public class RbacIntegrationServiceImpl implements RbacIntegrationService {
 
         List<WfUserDynamicRoles> dynamicRoles = userDynamicRolesMapper.selectList(wrapper);
 
-        // 根据业务数据条件进一步过滤
-        List<String> roles = new ArrayList<>();
-        for (WfUserDynamicRoles role : dynamicRoles) {
-            if (role.getBusinessCondition() != null && !role.getBusinessCondition().isEmpty()) {
-                // 使用条件表达式处理器评估条件
-                boolean conditionMet =
-                        conditionExpressionHandler.evaluateCondition(
-                                role.getBusinessCondition(), businessData);
-                if (conditionMet) {
-                    roles.add(role.getRoleCode());
-                }
-            } else {
-                // 如果没有条件表达式，直接添加角色
-                roles.add(role.getRoleCode());
-            }
-        }
+        // 提取角色编码
+        List<String> roles = dynamicRoles.stream()
+                .map(WfUserDynamicRoles::getRoleCode)
+                .collect(Collectors.toList());
 
         log.debug("获取动态角色完成: 用户ID={}, 角色数={}", userId, roles.size());
         return roles;
