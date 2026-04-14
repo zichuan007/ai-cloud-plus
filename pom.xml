@@ -14,27 +14,11 @@
     <description>AI Cloud Plus Microservices Architecture</description>
 
     <modules>
-        <!-- 通用组件模块 (重构后) -->
-        <module>common/common-core</module>
-        <module>common/common-data</module>
-        <module>common/common-web</module>
-
-        <!-- 工具模块 -->
-        <!-- <module>tools/common-generator</module> -->
-
-        <!-- 微信公众号平台模块 -->
-        <module>services/wechat-oa-service/wechat-oa-api</module>
-        <module>services/wechat-oa-service/wechat-oa-dao</module>
-        <module>services/wechat-oa-service/wechat-oa-service</module>
-
-        <!-- 服务模块 -->
-        <module>services/rbac-service/rbac-api</module>
-        <module>services/rbac-service/rbac-dao</module>
-        <module>services/rbac-service/rbac-service</module>
-        <module>services/workflow-service/workflow-api</module>
-        <module>services/workflow-service/workflow-dao</module>
-        <module>services/workflow-service/workflow-service</module>
-        <module>services/gateway</module>
+        <!-- 通用组件聚合 -->
+        <module>common</module>
+        
+        <!-- 微服务业务聚合 -->
+        <module>services</module>
     </modules>
 
     <properties>

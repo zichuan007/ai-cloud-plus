@@ -96,9 +96,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         }
     }
 
-    /**
-     * Token 校验通过，处理并转发
-     */
+    /** Token 校验通过，处理并转发 */
     private Mono<Void> processTokenAndForward(
             ServerWebExchange exchange,
             GatewayFilterChain chain,
@@ -158,9 +156,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return Ordered.HIGHEST_PRECEDENCE + 20;
     }
 
-    /**
-     * 判断是否为白名单路径
-     */
+    /** 判断是否为白名单路径 */
     private boolean isWhiteList(String path) {
 
         List<String> whiteList = securityProperties.getWhiteList();
@@ -175,9 +171,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return false;
     }
 
-    /**
-     * 从请求头提取 Token
-     */
+    /** 从请求头提取 Token */
     private String extractToken(ServerHttpRequest request) {
 
         String authHeader =
@@ -197,18 +191,14 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return null;
     }
 
-    /**
-     * 解析 JWT Token
-     */
+    /** 解析 JWT Token */
     private Claims parseToken(String token) {
 
         SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
         return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
     }
 
-    /**
-     * 添加 Trace ID 并放行（白名单路径）
-     */
+    /** 添加 Trace ID 并放行（白名单路径） */
     private Mono<Void> addTraceIdAndForward(ServerWebExchange exchange, GatewayFilterChain chain) {
 
         String traceId = IdGenerator.nextIdStr();
@@ -220,9 +210,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return chain.filter(exchange.mutate().request(mutatedRequest).build());
     }
 
-    /**
-     * 返回 401 未授权响应
-     */
+    /** 返回 401 未授权响应 */
     private Mono<Void> unauthorizedResponse(ServerWebExchange exchange, String message) {
 
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
@@ -237,5 +225,4 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
                                         .bufferFactory()
                                         .wrap(body.getBytes(StandardCharsets.UTF_8))));
     }
-
 }
