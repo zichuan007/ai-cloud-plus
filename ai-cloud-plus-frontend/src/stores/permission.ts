@@ -60,15 +60,13 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
     if (menu.type === 3 || menu.visible === 0 || !menu.path) return null;
 
     // 路径处理规则：
-    // - 根菜单 (parentId === 0)：使用绝对路径，如 /rbac
+    // - 所有路由都作为 BaseLayout 的子路由注册
+    // - 根菜单 (parentId === 0)：使用相对路径，如 rbac
     // - 子菜单：使用相对路径，如 users（Vue Router 会自动拼接成 /rbac/users）
-    // - 如果后端直接返回完整路径（以 / 开头），则直接使用
-    const path =
-      menu.path.startsWith("/") || menu.parentId === 0
-        ? menu.path.startsWith("/")
-          ? menu.path
-          : `/${menu.path}`
-        : menu.path;
+    // - 如果后端直接返回完整路径（以 / 开头），则去掉前缀
+    const path = menu.path.startsWith("/")
+      ? menu.path.slice(1)
+      : menu.path;
 
     let component: any;
     if (menu.component && menu.component !== "Layout") {
@@ -79,9 +77,11 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
       component = targetKey ? modules[targetKey] : undefined;
     }
 
-    // 关键修复：父菜单没有 component 时，直接使用 Layout
+    // 关键修复：父菜单没有 component 时，使用 ParentView 而非 Layout
+    // 因为路由已经注册在 BaseLayout 下，不需要再嵌套 Layout
     if (!component && menu.children?.length) {
-      component = () => import("@/layouts/default/index.vue");
+      // 使用一个简单的容器组件，避免双重 Layout 嵌套
+      component = { render: () => null };
     }
 
     const route: any = {

@@ -5,11 +5,10 @@ spring:
   application:
     name: api-gateway
   redis:
-    host: ${REDIS_HOST:localhost}
-    port: ${REDIS_PORT:6379}
-    password: 123456
-    database: 0
-    timeout: 2000ms
+    host: r-uf6n2z99jmv1gleure.redis.rds.aliyuncs.com
+    password: fwo:fwo3edcVFR$
+    port: 6379
+    connect-timeout: 1000
   cloud:
     nacos:
       discovery:
