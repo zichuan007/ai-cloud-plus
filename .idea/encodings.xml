@@ -33,6 +33,8 @@
     <file url="file://$PROJECT_DIR$/common/common-validation/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-web/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/common/common-web/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/gateway/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/gateway/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-api/src/main/java" charset="UTF-8" />
@@ -41,12 +43,20 @@
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-dao/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-service/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/rbac-service/rbac-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/rbac-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/rbac-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wechat-oa-service/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-api/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-api/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-dao/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-dao/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-service/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/wechat-oa-service/wechat-oa-service/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/workflow-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/workflow-service/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/workflow-service/workflow-api/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/workflow-service/workflow-api/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/services/workflow-service/workflow-dao/src/main/java" charset="UTF-8" />
