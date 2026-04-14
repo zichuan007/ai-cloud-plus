@@ -2,7 +2,6 @@ package com.ai.cloud.workflow.service.impl;
 
 import java.io.InputStream;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +16,6 @@ import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ai.cloud.workflow.api.dto.UserInfoDTO;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest;
 import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
@@ -26,7 +24,6 @@ import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.PersonalProcessQueryService;
-import com.ai.cloud.workflow.service.RbacIntegrationService;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 import com.ai.cloud.workflow.util.CosignatureHandler;
@@ -53,7 +50,6 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     private final RepositoryService repositoryService;
     private final PersonalProcessQueryService personalProcessQueryService;
     private final WorkflowQueryService workflowQueryService;
-    private final RbacIntegrationService rbacIntegrationService;
 
     // 共享工具组件
     private final CosignatureHandler cosignatureHandler;
@@ -173,17 +169,6 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                 .stream()
                 .map(this::convertToEntity)
                 .collect(Collectors.toList());
-    }
-
-    @Override
-    public List<UserInfoDTO> getApprovers(
-            String processDefinitionKey, String taskId, Map<String, Object> businessData) {
-        Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
-        if (task != null) {
-            return rbacIntegrationService.getCandidateApprovers(
-                    processDefinitionKey, task.getTaskDefinitionKey(), businessData);
-        }
-        return new ArrayList<>();
     }
 
     @Override

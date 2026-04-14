@@ -7,7 +7,6 @@ import java.util.Map;
 
 import org.flowable.engine.repository.ProcessDefinition;
 
-import com.ai.cloud.workflow.api.dto.UserInfoDTO;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest;
 import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
@@ -84,17 +83,6 @@ public interface WorkflowProcessService {
             LocalDateTime startTime,
             LocalDateTime endTime,
             Long tenantId);
-
-    /**
-     * 查询审批人员列表
-     *
-     * @param processDefinitionKey 流程定义KEY
-     * @param taskId 任务ID
-     * @param businessData 业务数据
-     * @return 审批人员列表
-     */
-    List<UserInfoDTO> getApprovers(
-            String processDefinitionKey, String taskId, Map<String, Object> businessData);
 
     /**
      * 获取流程变量

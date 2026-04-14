@@ -9,16 +9,16 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ai.cloud.workflow.dao.entity.WfApprovalGroup;
 
 /**
- * 审批组Mapper接口 对应数据库表 wf_approval_group
+ * 审批组定义 Mapper 对应数据库表 wf_approval_group
  *
  * @author libin
- * @version V1.0
- * @since 2026-04-02 01:20
+ * @version V2.0.0
+ * @since 2026-04-14
  */
 @Mapper
 public interface WfApprovalGroupMapper extends BaseMapper<WfApprovalGroup> {
 
     /** 根据审批组编码查询 */
-    @Select("SELECT * FROM wf_approval_groups WHERE group_code = #{groupCode} AND delete_flag = 0")
+    @Select("SELECT * FROM wf_approval_group WHERE group_code = #{groupCode}")
     WfApprovalGroup selectByGroupCode(@Param("groupCode") String groupCode);
 }

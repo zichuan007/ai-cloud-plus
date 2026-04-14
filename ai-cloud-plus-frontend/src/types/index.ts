@@ -232,24 +232,45 @@ export interface ModelUpdateDTO {
   description?: string;
 }
 
-/** 审批组 VO */
+/** 审批组 VO (V2.0) */
 export interface ApprovalGroupVO {
-  id: string;
-  groupName: string;
+  id: number;
   groupCode: string;
+  groupName: string;
   description?: string;
+  status: number;
   tenantId: number;
   createTime: string;
-  memberCount?: number;
+  updateTime: string;
 }
 
-/** 审批组成员 VO */
-export interface ApprovalGroupMemberVO {
-  id: string;
-  groupId: string;
-  memberType: string;
+/** 审批组成员 VO (V2.0) */
+export interface GroupMemberVO {
+  id: number;
+  groupId: number;
+  memberType: string; // USER/ROLE/DEPT
   memberId: number;
-  memberName?: string;
+  priority: number;
+  status: number;
+}
+
+/** 节点审批人配置 VO (V2.0 新增) */
+export interface NodeAssigneeConfigVO {
+  id?: number;
+  processDefKey: string;
+  nodeId: string;
+  nodeName?: string;
+  assigneeType: string; // GROUP/USER/ROLE/DEPT_LEADER/FORM_FIELD/STARTER自选
+  assigneeConfig?: string; // JSON 字符串
+  signType: string; // OR_SIGN/COUNTER_SIGN/SEQUENTIAL
+  emptyHandler?: string; // TO_ADMIN/TO_INITIATOR/SKIP/REJECT
+  allowTransfer?: number;
+  allowAddSign?: number;
+  timeoutHours?: number;
+  timeoutHandler?: string;
+  tenantId?: number;
+  createTime?: string;
+  updateTime?: string;
 }
 
 /** 流程查询参数 */

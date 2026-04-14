@@ -22,9 +22,9 @@
           @select="handleMenuSelect"
         >
           <sidebar-item
-            v-for="route in sidebarRoutes"
-            :key="route.path"
-            :item="route"
+            v-for="menu in permissionStore.menus"
+            :key="menu.id"
+            :menu="menu"
           />
         </el-menu>
       </el-scrollbar>
@@ -86,6 +86,7 @@
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useUserStore } from "@/stores/user";
+import { usePermissionStore } from "@/stores/permission";
 import { useAppStore } from "@/stores/app";
 import { Fold, Expand, ArrowDown } from "@element-plus/icons-vue";
 import SidebarItem from "./components/SidebarItem.vue";
@@ -93,74 +94,51 @@ import SidebarItem from "./components/SidebarItem.vue";
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
+const permissionStore = usePermissionStore();
 const appStore = useAppStore();
 
-// 当前激活菜单
 const activeMenu = computed(() => route.path);
-
-// 面包屑
 const breadcrumbs = computed(() =>
   route.matched.filter((item) => item.meta?.title),
 );
 
-// 侧边栏菜单路由
-const sidebarRoutes = computed(() => {
-  const routes = router.getRoutes();
-  const layout = routes.find((r) => r.name === "BaseLayout");
-  return layout?.children || [];
-});
-
-// 下拉菜单命令
 function handleCommand(command: string) {
-  if (command === "logout") {
-    userStore.logout();
-  }
+  if (command === "logout") userStore.logout();
 }
 
-// 菜单点击处理
 function handleMenuSelect(index: string) {
-  if (route.path !== index) {
-    router.push(index);
-  }
+  if (route.path !== index) router.push(index);
 }
 </script>
 
 <style scoped lang="scss">
-@import "@/assets/styles/tokens.scss";
-
 .app-layout {
   display: flex;
   height: 100vh;
-  width: 100%;
-  background: $color-bg-page;
+  background: #f0f2f5;
 
   .sidebar {
-    width: $sidebar-width;
-    background: $color-bg-sidebar;
-    transition: width $transition-slow;
+    width: 220px;
+    background: #fff;
+    transition: width 0.3s;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
-    border-right: 1px solid $color-border-light;
+    border-right: 1px solid #e8e8e8;
 
     .sidebar-logo {
-      height: $header-height;
+      height: 64px;
       display: flex;
       align-items: center;
-      justify-content: flex-start;
-      gap: $space-3;
-      padding: 0 $space-5;
-      border-bottom: 1px solid $color-border-light;
-      background: $color-bg-card;
+      padding: 0 20px;
+      border-bottom: 1px solid #e8e8e8;
 
       .logo-img {
         width: 32px;
         height: 32px;
       }
-
       .logo-text {
-        color: $color-text-primary;
-        font-size: $font-size-lg;
+        margin-left: 12px;
+        font-size: 18px;
         font-weight: 600;
         white-space: nowrap;
       }
@@ -168,67 +146,20 @@ function handleMenuSelect(index: string) {
 
     :deep(.el-menu) {
       border-right: none;
-      background: transparent;
-
-      .el-menu-item {
-        height: 44px;
-        line-height: 44px;
-        margin: 4px 8px;
-        padding: 0 16px !important;
-        border-radius: 8px;
-
-        &:hover {
-          background: rgba($color-primary, 0.06);
-          color: $color-primary;
-        }
-
-        &.is-active {
-          background: linear-gradient(
-            135deg,
-            rgba($color-primary, 0.15) 0%,
-            rgba($color-primary, 0.08) 100%
-          ) !important;
-          color: $color-primary !important;
-          font-weight: 600;
-
-          &::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 4px;
-            height: 24px;
-            background: $color-primary;
-            border-radius: 0 4px 4px 0;
-          }
-        }
-      }
-
+      .el-menu-item,
       .el-sub-menu__title {
         height: 44px;
         line-height: 44px;
         margin: 4px 8px;
-        padding: 0 16px !important;
         border-radius: 8px;
-
         &:hover {
-          background: rgba($color-primary, 0.06);
-          color: $color-primary;
+          background: rgba(24, 144, 255, 0.06);
         }
-      }
-
-      .el-sub-menu.is-opened > .el-sub-menu__title {
-        color: $color-text-primary;
-        font-weight: 600;
-        background: rgba($color-primary, 0.04) !important;
-      }
-    }
-
-    :deep(.el-scrollbar) {
-      flex: 1;
-      .el-scrollbar__wrap {
-        overflow-x: hidden;
+        &.is-active {
+          background: rgba(24, 144, 255, 0.1);
+          color: #1890ff;
+          font-weight: 600;
+        }
       }
     }
   }
@@ -237,105 +168,76 @@ function handleMenuSelect(index: string) {
     flex: 1;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
 
     .app-header {
-      height: $header-height;
-      background: $color-bg-card;
-      border-bottom: 1px solid $color-border-light;
+      height: 64px;
+      background: #fff;
+      border-bottom: 1px solid #e8e8e8;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 $space-6;
+      padding: 0 24px;
 
       .header-left {
         display: flex;
         align-items: center;
-        gap: $space-4;
-
+        gap: 16px;
         .collapse-btn {
           width: 40px;
           height: 40px;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 18px;
           cursor: pointer;
-          color: $color-text-secondary;
-          border-radius: $radius-sm;
-
+          font-size: 18px;
           &:hover {
-            color: $color-primary;
-            background: $color-bg-hover;
+            color: #1890ff;
+            background: #f0f7ff;
           }
         }
       }
 
-      .header-right {
-        .user-info {
-          display: flex;
-          align-items: center;
-          gap: $space-2;
-          cursor: pointer;
-          padding: $space-2 $space-3;
-          border-radius: $radius-sm;
-
-          &:hover {
-            background: $color-bg-hover;
-          }
-
-          .el-avatar {
-            background: $color-primary;
-          }
-
-          .username {
-            color: $color-text-primary;
-            max-width: 100px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        padding: 4px 12px;
+        border-radius: 6px;
+        &:hover {
+          background: #f5f5f5;
+        }
+        .username {
+          max-width: 100px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
       }
     }
 
     .app-main {
       flex: 1;
-      padding: $content-padding;
-      background: $color-bg-page;
+      padding: 24px;
       overflow-y: auto;
     }
   }
 }
 
-.sidebar-collapsed {
-  .sidebar {
-    width: $sidebar-collapsed-width;
-
-    .sidebar-logo {
-      justify-content: center;
-      padding: 0;
-
-      .logo-text {
-        display: none;
-      }
-    }
-  }
+.sidebar-collapsed .sidebar {
+  width: 64px;
 }
 
 .fade-slide-enter-active {
   transition: all 0.3s ease;
 }
-
 .fade-slide-leave-active {
   transition: all 0.2s ease;
 }
-
 .fade-slide-enter-from {
   opacity: 0;
   transform: translateY(10px);
 }
-
 .fade-slide-leave-to {
   opacity: 0;
   transform: translateY(-10px);

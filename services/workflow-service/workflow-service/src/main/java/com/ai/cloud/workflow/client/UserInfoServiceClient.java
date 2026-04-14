@@ -57,6 +57,7 @@ public class UserInfoServiceClient {
      * @return 用户信息列表
      */
     public List<UserDto> getUsersByIds(List<Long> userIds) {
+
         log.debug("批量获取用户信息: userIds={}", userIds);
 
         if (userIds == null || userIds.isEmpty()) {
@@ -102,4 +103,5 @@ public class UserInfoServiceClient {
         log.warn("当前用户服务API可能不支持直接根据部门获取用户，请确认用户服务是否提供此功能");
         return Collections.emptyList();
     }
+
 }

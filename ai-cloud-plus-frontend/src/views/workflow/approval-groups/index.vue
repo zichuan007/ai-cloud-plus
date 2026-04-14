@@ -5,7 +5,7 @@
       <el-form :inline="true" :model="queryParams">
         <el-form-item label="审批组名称">
           <el-input
-            v-model="queryParams.name"
+            v-model="queryParams.keyword"
             placeholder="请输入审批组名称"
             clearable
             @keyup.enter="handleQuery"
@@ -44,13 +44,13 @@
       <el-table :data="groupList" v-loading="loading" border stripe>
         <el-table-column prop="id" label="ID" width="80" align="center" />
         <el-table-column
-          prop="name"
+          prop="groupName"
           label="审批组名称"
           min-width="150"
           align="center"
         />
         <el-table-column
-          prop="code"
+          prop="groupCode"
           label="审批组编码"
           min-width="150"
           align="center"
@@ -61,12 +61,6 @@
           min-width="200"
           align="center"
           show-overflow-tooltip
-        />
-        <el-table-column
-          prop="memberCount"
-          label="成员数"
-          width="100"
-          align="center"
         />
         <el-table-column prop="status" label="状态" width="100" align="center">
           <template #default="{ row }">
@@ -97,18 +91,6 @@
           </template>
         </el-table-column>
       </el-table>
-
-      <!-- 分页 -->
-      <el-pagination
-        v-model:current-page="queryParams.current"
-        v-model:page-size="queryParams.size"
-        :total="total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleQuery"
-        @current-change="handleQuery"
-        class="pagination"
-      />
     </el-card>
 
     <!-- 新建/编辑对话框 -->
@@ -125,11 +107,11 @@
         :rules="formRules"
         label-width="100px"
       >
-        <el-form-item label="审批组名称" prop="name">
-          <el-input v-model="formData.name" placeholder="请输入审批组名称" />
+        <el-form-item label="审批组名称" prop="groupName">
+          <el-input v-model="formData.groupName" placeholder="请输入审批组名称" />
         </el-form-item>
-        <el-form-item label="审批组编码" prop="code">
-          <el-input v-model="formData.code" placeholder="请输入审批组编码" />
+        <el-form-item label="审批组编码" prop="groupCode">
+          <el-input v-model="formData.groupCode" placeholder="请输入审批组编码" />
         </el-form-item>
         <el-form-item label="描述" prop="description">
           <el-input
@@ -148,7 +130,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit" :loading="submitting"
+        <el-button type="primary" @click="handleSubmit" :loading="submitLoading"
           >确定</el-button
         >
       </template>
@@ -157,370 +139,248 @@
     <!-- 成员管理对话框 -->
     <el-dialog
       v-model="memberDialogVisible"
-      :title="`成员管理 - ${currentGroup?.name}`"
+      title="成员管理"
       width="800px"
+      :close-on-click-modal="false"
       destroy-on-close
     >
-      <div class="member-management">
-        <div class="member-toolbar">
-          <el-button type="primary" :icon="Plus" @click="handleAddMembers"
+      <div class="member-manager">
+        <div class="member-header">
+          <span>当前组成员</span>
+          <el-button type="primary" :icon="Plus" @click="handleAddMember"
             >添加成员</el-button
           >
         </div>
-        <el-table :data="memberList" border stripe max-height="400">
-          <el-table-column prop="id" label="ID" width="80" align="center" />
-          <el-table-column
-            prop="username"
-            label="用户名"
-            width="150"
-            align="center"
-          />
-          <el-table-column
-            prop="nickname"
-            label="姓名"
-            width="150"
-            align="center"
-          />
-          <el-table-column
-            prop="departmentName"
-            label="部门"
-            min-width="150"
-            align="center"
-          />
-          <el-table-column
-            prop="joinTime"
-            label="加入时间"
-            width="180"
-            align="center"
-          />
+        <el-table :data="memberList" border stripe>
+          <el-table-column prop="memberId" label="用户ID" width="100" align="center" />
+          <el-table-column prop="memberName" label="姓名" width="120" align="center" />
+          <el-table-column prop="memberType" label="类型" width="100" align="center">
+            <template #default="{ row }">
+              <el-tag>{{ row.memberType === 'USER' ? '用户' : row.memberType }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="priority" label="优先级" width="100" align="center" />
           <el-table-column label="操作" width="100" align="center">
             <template #default="{ row }">
-              <el-button type="danger" link @click="handleRemoveMember(row)"
-                >移除</el-button
-              >
+              <el-button type="danger" link @click="handleRemoveMember(row)">移除</el-button>
             </template>
           </el-table-column>
         </el-table>
       </div>
     </el-dialog>
-
-    <!-- 添加成员对话框 -->
-    <el-dialog
-      v-model="addMemberDialogVisible"
-      title="添加成员"
-      width="600px"
-      destroy-on-close
-    >
-      <el-transfer
-        v-model="selectedUserIds"
-        :data="availableUsers"
-        :props="{ key: 'id', label: 'nickname' }"
-        filterable
-        filter-placeholder="搜索用户"
-        :titles="['可选用户', '已选用户']"
-      />
-      <template #footer>
-        <el-button @click="addMemberDialogVisible = false">取消</el-button>
-        <el-button
-          type="primary"
-          @click="handleConfirmAddMembers"
-          :loading="addingMembers"
-          >确定</el-button
-        >
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from "vue";
-import { Search, Refresh, Plus } from "@element-plus/icons-vue";
-import {
-  ElMessage,
-  ElMessageBox,
-  type FormInstance,
-  type FormRules,
-} from "element-plus";
+import { ref, reactive, onMounted } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Search, Refresh, Plus } from '@element-plus/icons-vue';
+import type { FormInstance } from 'element-plus';
 import {
   getApprovalGroupList,
   createApprovalGroup,
   updateApprovalGroup,
   deleteApprovalGroup,
-  addGroupMembers,
-  removeGroupMembers,
-} from "@/api/workflow";
+  getGroupMembers,
+  addGroupMember,
+  removeGroupMember,
+} from '@/api/workflow';
+import type { ApprovalGroupVO, GroupMemberVO } from '@/types';
 
-interface GroupItem {
-  id: string;
-  name: string;
-  code: string;
-  description: string;
-  memberCount: number;
-  status: number;
-  createTime: string;
-}
-
-interface MemberItem {
-  id: number;
-  username: string;
-  nickname: string;
-  departmentName: string;
-  joinTime: string;
-}
-
-interface UserOption {
-  id: number;
-  nickname: string;
-  username: string;
-}
-
-const loading = ref(false);
-const groupList = ref<GroupItem[]>([]);
-const total = ref(0);
-const dialogVisible = ref(false);
-const memberDialogVisible = ref(false);
-const addMemberDialogVisible = ref(false);
-const submitting = ref(false);
-const addingMembers = ref(false);
-const formRef = ref<FormInstance>();
-const currentGroup = ref<GroupItem | null>(null);
-const memberList = ref<MemberItem[]>([]);
-const availableUsers = ref<UserOption[]>([]);
-const selectedUserIds = ref<number[]>([]);
-
+// 查询参数
 const queryParams = reactive({
-  current: 1,
-  size: 10,
-  name: "",
+  keyword: '',
   status: undefined as number | undefined,
 });
 
+// 表格数据
+const groupList = ref<ApprovalGroupVO[]>([]);
+const loading = ref(false);
+
+// 对话框
+const dialogVisible = ref(false);
+const dialogTitle = ref('');
+const submitLoading = ref(false);
+const formRef = ref<FormInstance>();
+
+// 表单数据
 const formData = reactive({
-  id: "",
-  name: "",
-  code: "",
-  description: "",
+  id: undefined as number | undefined,
+  groupName: '',
+  groupCode: '',
+  description: '',
   status: 1,
 });
 
-const formRules: FormRules = {
-  name: [{ required: true, message: "请输入审批组名称", trigger: "blur" }],
-  code: [{ required: true, message: "请输入审批组编码", trigger: "blur" }],
+// 表单校验规则
+const formRules = {
+  groupName: [{ required: true, message: '请输入审批组名称', trigger: 'blur' }],
+  groupCode: [{ required: true, message: '请输入审批组编码', trigger: 'blur' }],
 };
 
-const dialogTitle = computed(() => {
-  return formData.id ? "编辑审批组" : "新建审批组";
-});
+// 成员管理
+const memberDialogVisible = ref(false);
+const currentGroupId = ref<number>();
+const memberList = ref<GroupMemberVO[]>([]);
 
-onMounted(() => {
-  fetchGroupList();
-});
-
-async function fetchGroupList() {
+// 查询列表
+const handleQuery = async () => {
   loading.value = true;
   try {
     const res = await getApprovalGroupList(queryParams);
-    // 兼容分页结构 { records: [], total: 0 } 和直接数组
-    const rawData = Array.isArray(res) ? res : (res as any).records || [];
-
-    // 映射后端字段到前端
-    groupList.value = rawData.map((item: any) => ({
-      id: item.id,
-      name: item.groupName,
-      code: item.groupCode,
-      description: item.description,
-      memberCount: 0, // 后端暂无此字段，后续可通过关联查询补充
-      status: item.status,
-      createTime: item.createTime,
-    }));
-
-    total.value = (res as any).total || rawData.length;
+    groupList.value = res.data || [];
   } catch (error) {
-    ElMessage.error("获取审批组列表失败");
+    ElMessage.error('获取审批组列表失败');
   } finally {
     loading.value = false;
   }
-}
+};
 
-function handleQuery() {
-  queryParams.current = 1;
-  fetchGroupList();
-}
-
-function handleReset() {
-  queryParams.name = "";
+// 重置查询
+const handleReset = () => {
+  queryParams.keyword = '';
   queryParams.status = undefined;
   handleQuery();
-}
+};
 
-function handleCreate() {
-  formData.id = "";
-  formData.name = "";
-  formData.code = "";
-  formData.description = "";
+// 新建
+const handleCreate = () => {
+  dialogTitle.value = '新建审批组';
+  formData.id = undefined;
+  formData.groupName = '';
+  formData.groupCode = '';
+  formData.description = '';
   formData.status = 1;
   dialogVisible.value = true;
-}
+};
 
-function handleEdit(row: GroupItem) {
+// 编辑
+const handleEdit = (row: ApprovalGroupVO) => {
+  dialogTitle.value = '编辑审批组';
   formData.id = row.id;
-  formData.name = row.name;
-  formData.code = row.code;
-  formData.description = row.description;
+  formData.groupName = row.groupName;
+  formData.groupCode = row.groupCode;
+  formData.description = row.description || '';
   formData.status = row.status;
   dialogVisible.value = true;
-}
+};
 
-async function handleSubmit() {
+// 提交表单
+const handleSubmit = async () => {
   if (!formRef.value) return;
-
   await formRef.value.validate(async (valid) => {
     if (!valid) return;
-
-    submitting.value = true;
+    submitLoading.value = true;
     try {
       if (formData.id) {
-        await updateApprovalGroup(formData.id, {
-          name: formData.name,
+        await updateApprovalGroup(String(formData.id), {
+          name: formData.groupName,
           description: formData.description,
         });
-        ElMessage.success("更新成功");
+        ElMessage.success('更新成功');
       } else {
         await createApprovalGroup({
-          name: formData.name,
-          code: formData.code,
+          name: formData.groupName,
+          code: formData.groupCode,
           description: formData.description,
+          tenantId: 1,
         });
-        ElMessage.success("创建成功");
+        ElMessage.success('创建成功');
       }
       dialogVisible.value = false;
-      fetchGroupList();
-    } catch (error: any) {
-      ElMessage.error(`操作失败: ${error.message}`);
+      handleQuery();
+    } catch (error) {
+      ElMessage.error('操作失败');
     } finally {
-      submitting.value = false;
+      submitLoading.value = false;
     }
   });
-}
+};
 
-function handleDelete(row: GroupItem) {
-  ElMessageBox.confirm(`确认删除审批组「${row.name}」?`, "确认删除", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      try {
-        await deleteApprovalGroup(row.id);
-        ElMessage.success("删除成功");
-        fetchGroupList();
-      } catch (error: any) {
-        ElMessage.error(`删除失败: ${error.message}`);
-      }
-    })
-    .catch(() => {});
-}
+// 删除
+const handleDelete = async (row: ApprovalGroupVO) => {
+  await ElMessageBox.confirm('确定删除该审批组吗？', '提示', {
+    type: 'warning',
+  });
+  try {
+    await deleteApprovalGroup(String(row.id));
+    ElMessage.success('删除成功');
+    handleQuery();
+  } catch (error) {
+    ElMessage.error('删除失败');
+  }
+};
 
-async function handleManageMembers(row: GroupItem) {
-  currentGroup.value = row;
+// 成员管理
+const handleManageMembers = async (row: ApprovalGroupVO) => {
+  currentGroupId.value = row.id;
   memberDialogVisible.value = true;
-  await fetchMembers();
-}
+  await loadMembers();
+};
 
-async function fetchMembers() {
-  if (!currentGroup.value) return;
-
+const loadMembers = async () => {
+  if (!currentGroupId.value) return;
   try {
-    const { getGroupMembers } = await import("@/api/workflow");
-    const members = await getGroupMembers(currentGroup.value.id);
-    // 兼容分页结构 { records: [], total: 0 } 和直接数组
-    const rawData = Array.isArray(members)
-      ? members
-      : (members as any).records || [];
-
-    // 映射后端字段到前端
-    memberList.value = rawData.map((item: any) => ({
-      id: item.memberId,
-      username: item.memberValue || `用户${item.memberId}`,
-      nickname: item.memberValue || `用户${item.memberId}`,
-      departmentName: "-",
-      joinTime: item.createTime,
-    }));
-  } catch (error: any) {
-    ElMessage.error(`获取成员列表失败: ${error.message}`);
-    memberList.value = [];
+    const res = await getGroupMembers(String(currentGroupId.value));
+    memberList.value = res.data || [];
+  } catch (error) {
+    ElMessage.error('获取成员列表失败');
   }
-}
+};
 
-async function handleAddMembers() {
-  if (!currentGroup.value) return;
+const handleAddMember = () => {
+  ElMessage.info('成员选择器功能待实现');
+};
 
+const handleRemoveMember = async (row: GroupMemberVO) => {
+  if (!currentGroupId.value) return;
+  await ElMessageBox.confirm('确定移除该成员吗？', '提示', { type: 'warning' });
   try {
-    const { getAvailableUsers } = await import("@/api/workflow");
-    const users = await getAvailableUsers();
-    availableUsers.value = Array.isArray(users) ? users : [];
-    selectedUserIds.value = [];
-    addMemberDialogVisible.value = true;
-  } catch (error: any) {
-    ElMessage.error(`获取可选用户失败: ${error.message}`);
+    await removeGroupMember(String(currentGroupId.value), row.memberId);
+    ElMessage.success('移除成功');
+    await loadMembers();
+  } catch (error) {
+    ElMessage.error('移除失败');
   }
-}
+};
 
-async function handleConfirmAddMembers() {
-  if (!currentGroup.value || selectedUserIds.value.length === 0) {
-    ElMessage.warning("请选择要添加的成员");
-    return;
-  }
-
-  addingMembers.value = true;
-  try {
-    await addGroupMembers(currentGroup.value.id, selectedUserIds.value);
-    ElMessage.success("添加成功");
-    addMemberDialogVisible.value = false;
-    await fetchMembers();
-  } catch (error: any) {
-    ElMessage.error(`添加失败: ${error.message}`);
-  } finally {
-    addingMembers.value = false;
-  }
-}
-
-function handleRemoveMember(row: MemberItem) {
-  ElMessageBox.confirm(`确认移除成员「${row.nickname}」?`, "确认移除", {
-    confirmButtonText: "确认",
-    cancelButtonText: "取消",
-    type: "warning",
-  })
-    .then(async () => {
-      if (!currentGroup.value) return;
-
-      try {
-        await removeGroupMembers(currentGroup.value.id, [row.id]);
-        ElMessage.success("移除成功");
-        await fetchMembers();
-      } catch (error: any) {
-        ElMessage.error(`移除失败: ${error.message}`);
-      }
-    })
-    .catch(() => {});
-}
+onMounted(() => {
+  handleQuery();
+});
 </script>
 
-<style scoped lang="scss">
+<style scoped>
+.page-container {
+  padding: 20px;
+}
+
+.search-bar {
+  margin-bottom: 20px;
+}
+
+.card-container {
+  margin-bottom: 20px;
+}
+
 .card-header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
 }
 
-.pagination {
-  margin-top: 16px;
-  justify-content: flex-end;
+.table-actions {
+  display: flex;
+  gap: 8px;
 }
 
-.member-management {
-  .member-toolbar {
-    margin-bottom: 16px;
-  }
+.member-manager {
+  padding: 10px;
+}
+
+.member-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
 }
 </style>

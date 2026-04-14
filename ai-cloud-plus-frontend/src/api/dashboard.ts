@@ -33,25 +33,25 @@ export interface ActivityItem {
 
 /** 获取总览数据 */
 export function getDashboardOverview() {
-  return request.get<DashboardOverview>("/api/dashboard/overview");
+  return request.get<DashboardOverview>("/dashboard/overview");
 }
 
 /** 获取用户增长趋势 */
 export function getUserTrend() {
-  return request.get<UserTrendItem[]>("/api/dashboard/user-trend");
+  return request.get<UserTrendItem[]>("/dashboard/user-trend");
 }
 
 /** 获取部门人员分布 */
 export function getDeptDist() {
-  return request.get<DeptDistItem[]>("/api/dashboard/dept-dist");
+  return request.get<DeptDistItem[]>("/dashboard/dept-dist");
 }
 
 /** 获取流程统计数据 */
 export function getProcessStats() {
-  return request.get<ProcessStats>("/api/workflow/dashboard/process-stats");
+  return request.get<ProcessStats>("/workflow/dashboard/process-stats");
 }
 
 /** 获取最近流程动态 */
 export function getRecentActivities() {
-  return request.get<ActivityItem[]>("/api/workflow/dashboard/recent-activities");
+  return request.get<ActivityItem[]>("/workflow/dashboard/recent-activities");
 }

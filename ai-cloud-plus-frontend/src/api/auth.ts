@@ -9,31 +9,31 @@ import type {
 
 /** 用户登录 */
 export function login(data: LoginRequest) {
-  return request.post<LoginResponse>("/api/auth/login", data);
+  return request.post<LoginResponse>("/auth/login", data);
 }
 
 /** 刷新令牌 */
 export function refreshToken(refreshTokenStr: string) {
-  return request.post<LoginResponse>("/api/auth/refresh", {
+  return request.post<LoginResponse>("/auth/refresh", {
     refreshToken: refreshTokenStr,
   });
 }
 
 /** 用户登出 */
 export function logout() {
-  return request.post("/api/auth/logout");
+  return request.post("/auth/logout");
 }
 
 /** 获取用户信息 */
 export function getUserInfo() {
-  return request.get<UserInfo>("/api/auth/info");
+  return request.get<UserInfo>("/auth/info");
 }
 
 /** 获取用户权限 (后端缺失，使用菜单接口替代) */
 export function getPermissions(): Promise<PermissionResponse> {
   // TODO: 待后端实现 GET /api/auth/permissions
   // 降级方案：从菜单接口获取权限树
-  return request.get<MenuTree[]>("/api/menus/user-menus").then((menus) => ({
+  return request.get<MenuTree[]>("/menus/user-menus").then((menus) => ({
     menus,
     permissions: extractPermissions(menus),
     roles: [], // 角色信息从用户信息接口获取
@@ -58,12 +58,12 @@ export function sendForgotPasswordCode(data: {
   type: "email" | "phone";
   account: string;
 }) {
-  return request.post("/api/forgot-password/send-code", data);
+  return request.post("/forgot-password/send-code", data);
 }
 
 /** 验证验证码 */
 export function verifyForgotPasswordCode(email: string, code: string) {
-  return request.post("/api/forgot-password/verify-code", null, {
+  return request.post("/forgot-password/verify-code", null, {
     params: { email, code },
   });
 }
@@ -75,5 +75,5 @@ export function resetPassword(data: {
   newPassword: string;
   confirmNewPassword: string;
 }) {
-  return request.post("/api/forgot-password/reset-password", data);
+  return request.post("/forgot-password/reset-password", data);
 }

@@ -24,14 +24,14 @@ public class RejectTaskRequest {
     @NotBlank(message = "任务ID不能为空")
     private String taskId;
 
-    @NotNull(message = "审批人ID不能为空")
+    // 审批人ID由后端从上下文自动填充，移除非空校验
     private Long approverId;
 
     private String approverName;
 
     private String comment;
 
-    @NotNull(message = "发起人ID不能为空")
+    // 发起人ID由后端自动填充
     private Long initiatorId;
 
     private String initiatorName;

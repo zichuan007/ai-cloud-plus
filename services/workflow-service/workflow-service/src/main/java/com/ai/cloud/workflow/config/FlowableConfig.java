@@ -13,16 +13,24 @@ import org.flowable.engine.parse.BpmnParseHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.ai.cloud.workflow.service.impl.CustomTaskAssignmentHandler;
+
+import lombok.RequiredArgsConstructor;
+
 /**
- * Flowable 引擎配置 用于注册全局监听器等自定义配置
+ * Flowable 引擎配置 (V2.0 重构版) 通过 BpmnParseHandler 全局注入任务分配监听器到所有 UserTask
  *
  * @author libin
- * @version V1.0
- * @since 2026-04-11
+ * @version V2.0.0
+ * @since 2026-04-14
  */
 @Configuration
+@RequiredArgsConstructor
 public class FlowableConfig {
 
+    private final CustomTaskAssignmentHandler customTaskAssignmentHandler;
+
+    /** 全局 UserTask 解析处理器 自动为所有用户任务注入创建监听器，实现动态审批人分配 */
     @Bean
     public BpmnParseHandler userTaskParseHandler() {
         return new BpmnParseHandler() {
@@ -35,13 +43,13 @@ public class FlowableConfig {
             public void parse(BpmnParse bpmnParse, BaseElement element) {
                 UserTask userTask = (UserTask) element;
 
-                // 添加全局创建监听器
+                // 注入自定义任务分配监听器
                 org.flowable.bpmn.model.FlowableListener listener =
                         new org.flowable.bpmn.model.FlowableListener();
                 listener.setEvent(TaskListener.EVENTNAME_CREATE);
                 listener.setImplementationType(
                         ImplementationType.IMPLEMENTATION_TYPE_DELEGATEEXPRESSION);
-                listener.setImplementation("${consecutiveNodeSkipListener}");
+                listener.setImplementation("${customTaskAssignmentHandler}");
 
                 if (userTask.getTaskListeners() == null) {
                     userTask.setTaskListeners(new ArrayList<>());

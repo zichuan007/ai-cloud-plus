@@ -50,6 +50,17 @@ public class EnhancedResult<T> {
     private PageInfo page;
 
     /**
+     * 成功响应（无数据）.
+     *
+     * @param <T> 响应数据类型
+     * @return 响应结果
+     */
+    public static <T> EnhancedResult<T> success() {
+
+        return new EnhancedResult<>(SUCCESS_CODE, "success", null, LocalDateTime.now(), null, null);
+    }
+
+    /**
      * 成功响应.
      *
      * @param data 响应数据
