@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="http://www.ai-cloud-plus.com/workflow"
+             xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL https://www.omg.org/spec/BPMN/20100524/BPMN20.xsd">
+
+    <!-- 
+        测试流程2：指定人员+指定角色测试
+        覆盖：USER 策略、ROLE 策略
+        审批人：张三(2)、李四(3)、角色=部门经理(roleId=3)
+    -->
+    <process id="test_user_role" name="指定人员角色测试流程" isExecutable="true">
+        <documentation>
+            测试流程2：指定人员+指定角色测试
+            节点1：指定人员审批（USER）- 指定张三(2)、李四(3) 或签
+            节点2：角色审批（ROLE）- 角色ID=3（部门经理角色），所有部门经理会签
+        </documentation>
+
+        <startEvent id="start" name="开始"/>
+
+        <!-- 节点1：指定人员审批（USER 策略） -->
+        <userTask id="user_assignee" name="指定人员审批"
+                  flowable:candidateUsers="${candidateUsers}">
+            <documentation>测试 USER 策略，指定 userIds=[2,3]（张三、李四）</documentation>
+            <multiInstanceLoopCharacteristics isSequential="false"
+                flowable:collection="${assigneeList}"
+                flowable:elementVariable="assignee">
+                <completionCondition>${signType == 'COUNTER_SIGN' ? 
+                    nrOfCompletedInstances >= nrOfInstances : 
+                    nrOfCompletedInstances >= 1}</completionCondition>
+            </multiInstanceLoopCharacteristics>
+        </userTask>
+
+        <!-- 节点2：角色审批（ROLE 策略） -->
+        <userTask id="role_assignee" name="角色审批"
+                  flowable:candidateUsers="${candidateUsers}">
+            <documentation>测试 ROLE 策略，指定 roleIds=[3]（部门经理角色）</documentation>
+            <multiInstanceLoopCharacteristics isSequential="false"
+                flowable:collection="${assigneeList}"
+                flowable:elementVariable="assignee">
+                <completionCondition>${signType == 'COUNTER_SIGN' ? 
+                    nrOfCompletedInstances >= nrOfInstances : 
+                    nrOfCompletedInstances >= 1}</completionCondition>
+            </multiInstanceLoopCharacteristics>
+        </userTask>
+
+        <endEvent id="end" name="结束"/>
+
+        <sequenceFlow id="flow1" sourceRef="start" targetRef="user_assignee"/>
+        <sequenceFlow id="flow2" sourceRef="user_assignee" targetRef="role_assignee"/>
+        <sequenceFlow id="flow3" sourceRef="role_assignee" targetRef="end"/>
+    </process>
+</definitions>

@@ -31,10 +31,12 @@ export const usePermissionStore = defineStore("permission", () => {
     console.log("[权限路由] 生成的路由结构:");
     routes.value.forEach((r, idx) => {
       console.log(
-        `  [${idx}] ${r.name} -> path: ${r.path}, children: ${r.children?.length || 0}`,
+        `  [${idx}] ${String(r.name)} -> path: ${r.path}, children: ${r.children?.length || 0}`,
       );
       r.children?.forEach((c, cIdx) => {
-        console.log(`      [${idx}.${cIdx}] ${c.name} -> path: ${c.path}`);
+        console.log(
+          `      [${idx}.${cIdx}] ${String(c.name)} -> path: ${c.path}`,
+        );
       });
     });
     isLoaded.value = true;
@@ -77,19 +79,21 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
       component = targetKey ? modules[targetKey] : undefined;
     }
 
+    // 关键修复：父菜单没有 component 时，直接使用 Layout
+    if (!component && menu.children?.length) {
+      component = () => import("@/layouts/default/index.vue");
+    }
+
     const route: any = {
       path,
-      name: menu.name || path.replace(/\//g, "_").replace(/^_/, ""),
+      name: String(menu.name || path.replace(/\//g, "_").replace(/^_/, "")),
       meta: {
         title: menu.name,
         icon: menu.icon,
         keepAlive: menu.keepAlive === 1,
       },
+      component,
     };
-
-    if (component) {
-      route.component = component;
-    }
 
     // 递归子菜单
     if (menu.children?.length) {
@@ -98,11 +102,6 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
         .filter((r): r is RouteRecordRaw => r !== null);
 
       if (children.length) {
-        // 关键修复：如果父菜单没有 component，自动使用 Layout
-        // 这样 Vue Router 才能正确嵌套子路由
-        if (!component) {
-          route.component = () => import("@/layouts/default/index.vue");
-        }
         route.children = children;
       }
     }

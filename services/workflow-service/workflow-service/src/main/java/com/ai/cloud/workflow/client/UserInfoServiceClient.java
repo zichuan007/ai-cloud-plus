@@ -103,5 +103,4 @@ public class UserInfoServiceClient {
         log.warn("当前用户服务API可能不支持直接根据部门获取用户，请确认用户服务是否提供此功能");
         return Collections.emptyList();
     }
-
 }
