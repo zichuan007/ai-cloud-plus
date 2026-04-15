@@ -115,6 +115,7 @@ function handleMenuSelect(index: string) {
 .app-layout {
   display: flex;
   height: 100vh;
+  width: 100%;
   background: #f0f2f5;
 
   .sidebar {
@@ -218,8 +219,9 @@ function handleMenuSelect(index: string) {
 
     .app-main {
       flex: 1;
-      padding: 24px;
+      padding: 0;
       overflow-y: auto;
+      width: 100%;
     }
   }
 }

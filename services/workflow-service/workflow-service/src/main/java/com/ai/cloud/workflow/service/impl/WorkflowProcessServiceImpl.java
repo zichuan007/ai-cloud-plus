@@ -24,6 +24,7 @@ import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.PersonalProcessQueryService;
+import com.ai.cloud.workflow.service.ProcessModelService;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 import com.ai.cloud.workflow.util.CosignatureHandler;
@@ -48,6 +49,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     private final RuntimeService runtimeService;
     private final TaskService taskService;
     private final RepositoryService repositoryService;
+    private final ProcessModelService processModelService;
     private final PersonalProcessQueryService personalProcessQueryService;
     private final WorkflowQueryService workflowQueryService;
 
@@ -116,24 +118,28 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     @Override
     @Transactional
     public void approveTask(String processDefinitionKey, ApproveTaskRequest request) {
+
         doApproveTask(request, processDefinitionKey);
     }
 
     @Override
     @Transactional
     public void rejectTask(String processDefinitionKey, RejectTaskRequest request) {
+
         doRejectTask(request, processDefinitionKey);
     }
 
     @Override
     @Transactional
     public void rollbackProcess(String processDefinitionKey, RollbackProcessRequest request) {
+
         doRollbackProcess(request, processDefinitionKey);
     }
 
     @Override
     @Transactional
     public void terminateProcess(String processDefinitionKey, TerminateProcessRequest request) {
+
         doTerminateProcess(request, processDefinitionKey);
     }
 
@@ -173,16 +179,19 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public Map<String, Object> getProcessVariables(String processInstanceId) {
+
         return runtimeService.getVariables(processInstanceId);
     }
 
     @Override
     public void setProcessVariables(String processInstanceId, Map<String, Object> variables) {
+
         runtimeService.setVariables(processInstanceId, variables);
     }
 
     @Override
     public ProcessDefinition getProcessDefinition(String processDefinitionKey) {
+
         List<ProcessDefinition> definitions =
                 repositoryService
                         .createProcessDefinitionQuery()
@@ -195,6 +204,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public List<String> getProcessExecutionPath(String processInstanceId) {
+
         return runtimeService
                 .createExecutionQuery()
                 .processInstanceId(processInstanceId)
@@ -209,6 +219,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public String getCurrentActivity(String processInstanceId) {
+
         List<org.flowable.engine.runtime.Execution> executions =
                 runtimeService
                         .createExecutionQuery()
@@ -242,6 +253,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public boolean isProcessDefinitionDeployed(String processDefinitionKey) {
+
         return repositoryService
                         .createProcessDefinitionQuery()
                         .processDefinitionKey(processDefinitionKey)
@@ -252,6 +264,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public List<ProcessDefinition> getAllProcessDefinitions() {
+
         return repositoryService
                 .createProcessDefinitionQuery()
                 .latestVersion()
@@ -262,48 +275,99 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     public String importBpmnFile(String bpmnContent, ImportProcessDefinitionRequest request) {
-        log.info("导入BPMN文件: 流程定义KEY={}", request.getProcessDefinitionKey());
+        // 从BPMN文件中解析流程定义信息
+        String processDefKey = extractProcessDefinitionKey(bpmnContent);
+        String processDefName = extractProcessDefinitionName(bpmnContent);
+        String category = extractCategory(bpmnContent);
+
+        log.info(
+                "从BPMN文件解析到: key={}, name={}, category={}",
+                processDefKey,
+                processDefName,
+                category);
 
         try {
-            Deployment deployment =
-                    repositoryService
-                            .createDeployment()
-                            .name(
-                                    request.getProcessDefinitionName() != null
-                                            ? request.getProcessDefinitionName()
-                                            : request.getProcessDefinitionKey())
-                            .addString(
-                                    request.getProcessDefinitionKey() + ".bpmn20.xml", bpmnContent)
-                            .tenantId(
-                                    request.getTenantId() != null
-                                            ? String.valueOf(request.getTenantId())
-                                            : "default")
-                            .deploy();
+            // 使用解析到的信息或默认值
+            final String defKey = processDefKey != null ? processDefKey : "process";
+            final String defName = processDefName != null ? processDefName : defKey;
+            final String tenantIdStr =
+                    request.getTenantId() != null ? String.valueOf(request.getTenantId()) : "1";
 
-            log.info(
-                    "BPMN文件导入成功: 部署ID={}, 流程定义KEY={}",
-                    deployment.getId(),
-                    request.getProcessDefinitionKey());
+            // 1. 创建模型 (使用 ProcessModelService)
+            String modelId =
+                    processModelService.createModel(
+                            defName, defKey, category, request.getDescription());
+            log.info("创建模型成功: modelId={}, name={}", modelId, defName);
 
-            ProcessDefinition processDefinition =
-                    repositoryService
-                            .createProcessDefinitionQuery()
-                            .deploymentId(deployment.getId())
-                            .singleResult();
+            // 2. 保存模型 XML (使用 ProcessModelService)
+            processModelService.saveModelXml(modelId, bpmnContent);
 
-            return processDefinition.getId();
+            // 3. 部署模型
+            String processDefinitionId = processModelService.deployModel(modelId);
+            log.info("部署流程成功: modelId={}, 流程定义ID={}", modelId, processDefinitionId);
+
+            log.info("BPMN文件导入成功: 模型ID={}, 流程定义ID={}", modelId, processDefinitionId);
+            return processDefinitionId;
         } catch (Exception e) {
-            log.error(
-                    "BPMN文件导入失败: 流程定义KEY={}, 错误={}",
-                    request.getProcessDefinitionKey(),
-                    e.getMessage(),
-                    e);
+            log.error("BPMN文件导入失败: 流程定义KEY={}, 错误={}", processDefKey, e.getMessage(), e);
             throw new RuntimeException("BPMN文件导入失败: " + e.getMessage(), e);
         }
     }
 
+    /** 从BPMN XML中提取流程定义Key */
+    private String extractProcessDefinitionKey(String bpmnContent) {
+
+        try {
+            // 匹配 <process> 元素的 id 属性
+            java.util.regex.Pattern pattern =
+                    java.util.regex.Pattern.compile("<process[^>]*id=\"([^\"]+)\"");
+            java.util.regex.Matcher matcher = pattern.matcher(bpmnContent);
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        } catch (Exception e) {
+            log.warn("解析流程Key失败: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    /** 从BPMN XML中提取流程定义名称 */
+    private String extractProcessDefinitionName(String bpmnContent) {
+
+        try {
+            // 匹配 <process> 元素的 name 属性
+            java.util.regex.Pattern pattern =
+                    java.util.regex.Pattern.compile("<process[^>]*name=\"([^\"]+)\"");
+            java.util.regex.Matcher matcher = pattern.matcher(bpmnContent);
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        } catch (Exception e) {
+            log.warn("解析流程名称失败: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    /** 从BPMN XML中提取流程分类 */
+    private String extractCategory(String bpmnContent) {
+
+        try {
+            // 匹配 definitions 元素的 targetNamespace
+            java.util.regex.Pattern pattern =
+                    java.util.regex.Pattern.compile("targetNamespace=\"([^\"]+)\"");
+            java.util.regex.Matcher matcher = pattern.matcher(bpmnContent);
+            if (matcher.find()) {
+                return matcher.group(1);
+            }
+        } catch (Exception e) {
+            log.warn("解析流程分类失败: {}", e.getMessage());
+        }
+        return null;
+    }
+
     @Override
     public InputStream getProcessDiagram(String processDefinitionId) {
+
         log.info("获取流程图: 流程定义ID={}", processDefinitionId);
 
         ProcessDefinition processDefinition =
@@ -322,6 +386,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     @Override
     @Transactional
     public void activateProcessDefinition(String processDefinitionId) {
+
         log.info("激活流程定义: {}", processDefinitionId);
         repositoryService.activateProcessDefinitionById(processDefinitionId, true, null);
         log.info("流程定义激活成功: {}", processDefinitionId);
@@ -330,6 +395,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     @Override
     @Transactional
     public void suspendProcessDefinition(String processDefinitionId) {
+
         log.info("挂起流程定义: {}", processDefinitionId);
         repositoryService.suspendProcessDefinitionById(processDefinitionId, true, null);
         log.info("流程定义挂起成功: {}", processDefinitionId);
@@ -338,6 +404,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     @Override
     @Transactional
     public void deleteProcessDefinition(String processDefinitionId) {
+
         log.info("删除流程定义: {}", processDefinitionId);
 
         ProcessDefinition processDefinition =
@@ -368,6 +435,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     /** 通用任务审批逻辑 */
     private void doApproveTask(ApproveTaskRequest request, String processDefinitionKey) {
+
         log.info(
                 "审批任务: 任务ID={}, 审批人ID={}, 流程={}",
                 request.getTaskId(),
@@ -410,6 +478,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     /** 通用任务拒绝逻辑 */
     private void doRejectTask(RejectTaskRequest request, String processDefinitionKey) {
+
         log.info(
                 "拒绝任务: 任务ID={}, 拒绝人ID={}, 流程={}",
                 request.getTaskId(),
@@ -441,6 +510,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     /** 通用流程回退逻辑 */
     private void doRollbackProcess(RollbackProcessRequest request, String processDefinitionKey) {
+
         log.info(
                 "回退流程: 流程实例ID={}, 目标节点={}, 流程={}",
                 request.getProcessInstanceId(),
@@ -471,6 +541,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     /** 通用流程终止逻辑 */
     private void doTerminateProcess(TerminateProcessRequest request, String processDefinitionKey) {
+
         log.info(
                 "终止流程: 流程实例ID={}, 原因={}, 流程={}",
                 request.getProcessInstanceId(),
@@ -504,6 +575,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     private WfProcessInstancesView convertToEntity(
             com.ai.cloud.workflow.api.vo.ProcessInstanceVO vo) {
+
         WfProcessInstancesView entity = new WfProcessInstancesView();
         entity.setProcessInstanceId(vo.getProcessInstanceId());
         entity.setProcessDefinitionKey(vo.getProcessDefinitionKey());

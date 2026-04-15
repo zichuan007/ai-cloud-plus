@@ -128,12 +128,14 @@ import {
   DataAnalysis,
 } from "@element-plus/icons-vue";
 import { useUserStore } from "@/stores/user";
+import { usePermissionStore } from "@/stores/permission";
 import { login } from "@/api/auth";
 import type { LoginRequest } from "@/types";
 
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
+const permissionStore = usePermissionStore();
 
 const formRef = ref<FormInstance>();
 const loading = ref(false);
@@ -200,10 +202,27 @@ async function handleLogin() {
       await userStore.login(token, refresh);
       await userStore.fetchUserInfo();
 
+      // 获取菜单并注册路由
+      await permissionStore.generateRoutes();
+      
+      // 注册到 BaseLayout 下
+      const baseLayout = router.getRoutes().find(r => r.name === "BaseLayout");
+      if (baseLayout) {
+        // 先清空旧路由
+        baseLayout.children = [];
+        // 添加新路由
+        permissionStore.routes.forEach(route => {
+          router.addRoute("BaseLayout", route);
+        });
+      }
+      
+      const firstMenuPath = permissionStore.getFirstMenuPath();
+      console.log("[登录] 跳转路径:", firstMenuPath);
+      
       ElMessage.success("登录成功");
-
-      const redirect = (route.query.redirect as string) || "/dashboard";
-      router.push(redirect);
+      
+      // 直接跳转，使用 replace 避免返回登录页
+      router.replace(firstMenuPath);
     } catch (error: any) {
       console.error("登录失败:", error);
 

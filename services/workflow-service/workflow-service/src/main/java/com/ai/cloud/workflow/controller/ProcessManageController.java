@@ -5,14 +5,11 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-import javax.validation.Valid;
-
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -55,7 +52,7 @@ public class ProcessManageController {
     private static final String PROCESS_DEF_CACHE_PREFIX = "workflow:def:";
     private static final Duration CACHE_DURATION = Duration.ofMinutes(30);
 
-    /** 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流) */
+    /** 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流) 从BPMN文件中自动解析流程信息，无需用户填写表单 */
     @PostMapping("/import")
     @Idempotent(expire = 10)
     @SentinelResource(value = "workflow_import", blockHandler = "importBlockHandler")
@@ -64,16 +61,24 @@ public class ProcessManageController {
             type = OperationLog.OperationType.IMPORT,
             description = "导入BPMN文件",
             recordParams = true)
-    public EnhancedResult<String> importBpmnFile(
-            @RequestParam("file") MultipartFile file,
-            @ModelAttribute @Valid ImportProcessDefinitionRequest request) {
+    public EnhancedResult<String> importBpmnFile(@RequestParam("file") MultipartFile file) {
         try {
             String bpmnContent = new String(file.getBytes(), "UTF-8");
+
+            // 从BPMN文件自动解析流程信息
+            ImportProcessDefinitionRequest request = new ImportProcessDefinitionRequest();
+            request.setTenantId(1L);
+
             String processDefinitionId =
                     workflowProcessService.importBpmnFile(bpmnContent, request);
 
             String cacheKey = PROCESS_DEF_CACHE_PREFIX + processDefinitionId;
-            RedisUtil.set(cacheKey, request.getProcessDefinitionName(), CACHE_DURATION);
+            RedisUtil.set(
+                    cacheKey,
+                    request.getProcessDefinitionName() != null
+                            ? request.getProcessDefinitionName()
+                            : processDefinitionId,
+                    CACHE_DURATION);
 
             return EnhancedResult.success(processDefinitionId);
         } catch (Exception e) {

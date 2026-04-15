@@ -27,6 +27,7 @@ public class WorkflowEventListener implements FlowableEventListener {
 
     private final ProcessInstanceViewService processInstanceViewService;
     private final ApprovalRecordService approvalRecordService;
+    private final NotificationDispatchService notificationDispatchService;
 
     @Override
     public void onEvent(FlowableEvent event) {
@@ -142,6 +143,9 @@ public class WorkflowEventListener implements FlowableEventListener {
                                         .currentAssigneeNames(getUserNameById(assignee))
                                         .status("RUNNING")
                                         .build());
+
+                        // 通知审批人有新任务
+                        sendTaskNotification(task, assignee, "TASK_ASSIGNED", "您有待审批任务");
                     }
 
                     log.debug("任务分配事件处理完成: 任务ID={}, 分配给={}", task.getId(), assignee);
@@ -149,6 +153,94 @@ public class WorkflowEventListener implements FlowableEventListener {
             }
         } catch (Exception e) {
             log.error("处理任务分配事件失败: 错误={}", e.getMessage(), e);
+        }
+    }
+
+    /** 发送任务通知 */
+    private void sendTaskNotification(org.flowable.task.api.Task task, String receiverId, String eventType, String title) {
+        try {
+            String initiatorId = getInitiatorId(task.getProcessInstanceId());
+            String initiatorName = getInitiatorName(task.getProcessInstanceId());
+
+            String content = String.format(
+                    "【%s】%n流程：%s%n节点：%s%n发起人：%s%n请及时处理",
+                    title,
+                    task.getProcessInstanceId(),
+                    task.getName(),
+                    initiatorName);
+
+            notificationDispatchService.dispatchNotification(
+                    task.getProcessInstanceId(),
+                    task.getId(),
+                    eventType,
+                    receiverId,
+                    getUserNameById(receiverId),
+                    title,
+                    content,
+                    java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
+                    java.util.Map.of());
+        } catch (Exception e) {
+            log.error("发送任务通知失败: taskId={}, receiverId={}", task.getId(), receiverId, e);
+        }
+    }
+
+    /** 审批通过通知发起人 */
+    private void sendApprovalNotification(HistoricTaskInstance task, String eventType, String title) {
+        try {
+            String initiatorId = getInitiatorId(task.getProcessInstanceId());
+            if (initiatorId == null) {
+                return;
+            }
+            String initiatorName = getInitiatorName(task.getProcessInstanceId());
+            String approverName = getUserNameById(task.getAssignee());
+
+            String content = String.format(
+                    "【%s】%n流程：%s%n节点：%s%n审批人：%s",
+                    title,
+                    task.getProcessInstanceId(),
+                    task.getName(),
+                    approverName);
+
+            notificationDispatchService.dispatchNotification(
+                    task.getProcessInstanceId(),
+                    task.getId(),
+                    eventType,
+                    initiatorId,
+                    initiatorName,
+                    title,
+                    content,
+                    java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
+                    java.util.Map.of());
+        } catch (Exception e) {
+            log.error("发送审批通知失败: taskId={}, initiatorId={}", task.getId(), getInitiatorId(task.getProcessInstanceId()), e);
+        }
+    }
+
+    /** 流程完成通知发起人 */
+    private void sendProcessCompletedNotification(String processInstanceId) {
+        try {
+            String initiatorId = getInitiatorId(processInstanceId);
+            if (initiatorId == null) {
+                return;
+            }
+            String initiatorName = getInitiatorName(processInstanceId);
+
+            String content = String.format(
+                    "【流程已完结】%n流程实例：%s%n结果：已通过%n感谢您的使用",
+                    processInstanceId);
+
+            notificationDispatchService.dispatchNotification(
+                    processInstanceId,
+                    null,
+                    "PROCESS_COMPLETED",
+                    initiatorId,
+                    initiatorName,
+                    "流程已完结",
+                    content,
+                    java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
+                    java.util.Map.of());
+        } catch (Exception e) {
+            log.error("发送流程完结通知失败: processInstanceId={}", processInstanceId, e);
         }
     }
 
@@ -203,6 +295,9 @@ public class WorkflowEventListener implements FlowableEventListener {
                                     .status("RUNNING") // 流程仍在运行
                                     .build());
 
+                    // 通知发起人任务已审批
+                    sendApprovalNotification(task, "TASK_APPROVED", "您的审批已通过");
+
                     log.debug("任务完成事件处理完成: 任务ID={}", task.getId());
                 }
             }
@@ -227,6 +322,9 @@ public class WorkflowEventListener implements FlowableEventListener {
                             .endTime(java.time.LocalDateTime.now())
                             .completionResult("SUCCESS")
                             .build());
+
+            // 通知发起人流程已完结
+            sendProcessCompletedNotification(processInstanceId);
 
             log.debug("流程完成事件处理完成: 流程实例ID={}", processInstanceId);
         } catch (Exception e) {

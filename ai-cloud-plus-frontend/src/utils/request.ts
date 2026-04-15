@@ -25,7 +25,7 @@ class RequestClient {
     this.instance.interceptors.request.use(
       (config) => {
         // 统一添加 /api 前缀，避免在每个接口文件中重复书写
-        if (config.url && !config.url.startsWith('/api')) {
+        if (config.url && !config.url.startsWith("/api")) {
           config.url = `/api${config.url}`;
         }
 
@@ -41,7 +41,7 @@ class RequestClient {
     // 响应拦截器
     this.instance.interceptors.response.use(
       (response: AxiosResponse) => {
-        const { code, message, data } = response.data;
+        const { code, message, data, page } = response.data;
 
         // 处理双层嵌套
         let actualData = data;
@@ -55,6 +55,10 @@ class RequestClient {
         }
 
         if (code === 200 || code === 0) {
+          // 如果有 page 信息，说明是分页接口，返回 { data, page }
+          if (page && typeof page === "object") {
+            return { records: actualData, ...page };
+          }
           return actualData;
         }
 

@@ -447,3 +447,18 @@ export function sendTestNotification(
     configs,
   });
 }
+
+/** 获取通知规则配置列表 */
+export function getNotifyConfigs() {
+  return request.get("/workflow/notification/configs");
+}
+
+/** 保存通知规则配置 */
+export function saveNotifyConfigs(configs: any[]) {
+  return request.post("/workflow/notification/configs", configs);
+}
+
+/** 删除通知规则配置 */
+export function deleteNotifyConfig(id: number) {
+  return request.delete(`/workflow/notification/configs/${id}`);
+}

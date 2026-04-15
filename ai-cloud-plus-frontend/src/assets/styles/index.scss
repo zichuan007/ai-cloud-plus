@@ -63,7 +63,7 @@ body {
 
 /* ==================== 页面容器 ==================== */
 .page-container {
-  padding: $content-padding;
+  padding: 0;
   min-height: calc(100vh - #{$header-height});
 }
 

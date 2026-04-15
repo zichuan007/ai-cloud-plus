@@ -34,18 +34,31 @@
         ORDER BY m.sort ASC
     </select>
 
-    <!-- 根据用户ID查询菜单列表 -->
+    <!-- 根据用户ID查询菜单列表 (包含目录+菜单) -->
     <select id="selectMenusByUserId" resultMap="MenuResultMap">
         SELECT DISTINCT m.id, m.name, m.parent_id, m.type, m.icon, m.path, m.component,
                m.permission, m.sort, m.visible, m.keep_alive, m.status,
                m.delete_flag, m.valid_status
         FROM sys_menu m
-        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
-        INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
-        WHERE ur.user_id = #{userId}
-          AND m.delete_flag = 0
-          AND m.valid_status = 1
-          AND m.status = 1
+        WHERE m.delete_flag = 0 AND m.valid_status = 1 AND m.status = 1
+          AND (
+            -- 用户角色直接分配的菜单
+            EXISTS (
+              SELECT 1 FROM sys_role_menu rm
+              INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+              WHERE rm.menu_id = m.id AND ur.user_id = #{userId}
+            )
+            OR
+            -- 或者是有权限子菜单的目录 (type=1)
+            (m.type = 1 AND EXISTS (
+              SELECT 1 FROM sys_menu child
+              INNER JOIN sys_role_menu rm ON child.id = rm.menu_id
+              INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
+              WHERE child.parent_id = m.id AND child.delete_flag = 0
+                AND child.valid_status = 1 AND child.status = 1
+                AND ur.user_id = #{userId}
+            ))
+          )
         ORDER BY m.sort ASC
     </select>
 

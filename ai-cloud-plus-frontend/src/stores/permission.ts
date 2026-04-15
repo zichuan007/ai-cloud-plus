@@ -10,36 +10,23 @@ export const usePermissionStore = defineStore("permission", () => {
   const isLoaded = ref(false);
 
   async function generateRoutes() {
-    const { menus: menuData } = await getPermissions();
-    console.log(
-      "[权限菜单] 后端返回的菜单数据:",
-      JSON.stringify(menuData, null, 2),
-    );
-    console.log("[权限菜单] 菜单层级分析:");
-    menuData.forEach((m, idx) => {
-      console.log(
-        `  [${idx}] ${m.name} (id:${m.id}, parentId:${m.parentId}) -> children: ${m.children?.length || 0}`,
-      );
-      m.children?.forEach((c, cIdx) => {
-        console.log(
-          `      [${idx}.${cIdx}] ${c.name} (id:${c.id}, parentId:${c.parentId})`,
-        );
-      });
-    });
-    menus.value = menuData;
-    routes.value = transformMenusToRoutes(menuData);
-    console.log("[权限路由] 生成的路由结构:");
-    routes.value.forEach((r, idx) => {
-      console.log(
-        `  [${idx}] ${String(r.name)} -> path: ${r.path}, children: ${r.children?.length || 0}`,
-      );
-      r.children?.forEach((c, cIdx) => {
-        console.log(
-          `      [${idx}.${cIdx}] ${String(c.name)} -> path: ${c.path}`,
-        );
-      });
-    });
+    try {
+      const result = await getPermissions();
+      console.log("[权限菜单] 接口返回:", result);
+      menus.value = result.menus || [];
+      console.log("[权限菜单] 菜单数量:", menus.value.length);
+    } catch (e) {
+      console.error("[权限菜单] 获取失败:", e);
+      menus.value = [];
+    }
+
+    routes.value = transformMenusToRoutes(menus.value);
     isLoaded.value = true;
+
+    console.log(
+      "[最终路由]",
+      routes.value.map((r) => r.path),
+    );
   }
 
   function reset() {
@@ -48,71 +35,73 @@ export const usePermissionStore = defineStore("permission", () => {
     isLoaded.value = false;
   }
 
-  return { menus, routes, isLoaded, generateRoutes, reset };
+  function getFirstMenuPath(): string {
+    return routes.value[0]?.path || "/";
+  }
+
+  return { menus, routes, isLoaded, generateRoutes, reset, getFirstMenuPath };
 });
 
 // 菜单转路由
 function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
   const modules = import.meta.glob("/src/views/**/*.vue");
+  const allRoutes: RouteRecordRaw[] = [];
 
-  function toRoute(menu: MenuTree): RouteRecordRaw | null {
-    // 跳过按钮、隐藏、无路径
-    if (menu.type === 3 || menu.visible === 0 || !menu.path) return null;
+  // 递归处理：parentPath 累计父级路径
+  function processMenu(menu: MenuTree, parentPath: string = "") {
+    // 跳过按钮、隐藏
+    if (menu.type === 3 || menu.visible === 0 || !menu.path) return;
 
-    // 路径处理规则：
-    // - 所有路由都作为 BaseLayout 的子路由注册
-    // - 根菜单 (parentId === 0)：使用相对路径，如 rbac
-    // - 子菜单：使用相对路径，如 users（Vue Router 会自动拼接成 /rbac/users）
-    // - 如果后端直接返回完整路径（以 / 开头），则去掉前缀
-    const path = menu.path.startsWith("/")
+    // 计算完整路径
+    const currentPath = menu.path.startsWith("/")
       ? menu.path.slice(1)
       : menu.path;
+    const fullPath = parentPath ? `${parentPath}/${currentPath}` : currentPath;
 
+    // 目录 (type=1) 或无 component：只递归子菜单，不添加路由
+    if (menu.type === 1 || !menu.component) {
+      if (menu.children?.length) {
+        menu.children.forEach((child) => processMenu(child, fullPath));
+      }
+      return;
+    }
+
+    const routePath = "/" + fullPath;
+
+    // 匹配组件文件 - 改进匹配逻辑
     let component: any;
-    if (menu.component && menu.component !== "Layout") {
-      // 使用模糊匹配，兼容 ./src/views/ 和 /src/views/ 前缀
-      const targetKey = Object.keys(modules).find((k) =>
-        k.endsWith(`${menu.component}.vue`),
+    const comp = menu.component;
+    if (comp) {
+      // 尝试多种路径格式
+      const patterns = [
+        comp + ".vue",
+        comp + "/index.vue",
+        "/src/views/" + comp + ".vue",
+        "/src/views/" + comp + "/index.vue",
+      ];
+      const key = Object.keys(modules).find((k) =>
+        patterns.some((p) => k.endsWith(p)),
       );
-      component = targetKey ? modules[targetKey] : undefined;
-    }
-
-    // 关键修复：父菜单没有 component 时，使用 ParentView 而非 Layout
-    // 因为路由已经注册在 BaseLayout 下，不需要再嵌套 Layout
-    if (!component && menu.children?.length) {
-      // 使用一个简单的容器组件，避免双重 Layout 嵌套
-      component = { render: () => null };
-    }
-
-    const route: any = {
-      path,
-      name: String(menu.name || path.replace(/\//g, "_").replace(/^_/, "")),
-      meta: {
-        title: menu.name,
-        icon: menu.icon,
-        keepAlive: menu.keepAlive === 1,
-      },
-      component,
-    };
-
-    // 递归子菜单
-    if (menu.children?.length) {
-      const children = menu.children
-        .map((c) => toRoute(c))
-        .filter((r): r is RouteRecordRaw => r !== null);
-
-      if (children.length) {
-        route.children = children;
+      if (key) {
+        component = modules[key];
       }
     }
 
-    console.log(
-      `[路由注册] ${menu.name} -> path: ${path}, component: ${component ? "✓" : "✗"}, children: ${menu.children?.length || 0}`,
-    );
-    return route;
+    const route: any = {
+      path: routePath,
+      name: menu.name,
+      meta: { title: menu.name, icon: menu.icon },
+      component,
+    };
+
+    allRoutes.push(route);
+
+    // 递归子菜单
+    if (menu.children?.length) {
+      menu.children.forEach((child) => processMenu(child, fullPath));
+    }
   }
 
-  return menus
-    .map((m) => toRoute(m))
-    .filter((r): r is RouteRecordRaw => r !== null);
+  menus.forEach((m) => processMenu(m, ""));
+  return allRoutes;
 }

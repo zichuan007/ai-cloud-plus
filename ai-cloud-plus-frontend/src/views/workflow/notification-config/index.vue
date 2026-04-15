@@ -219,6 +219,8 @@ import {
   getNotificationChannels,
   testNotificationChannel,
   sendTestNotification,
+  getNotifyConfigs,
+  saveNotifyConfigs,
 } from "@/api/workflow";
 
 const loading = ref(false);
@@ -247,17 +249,36 @@ const form = reactive({
 
 onMounted(async () => {
   await fetchChannels();
+  await fetchConfigs();
 });
 
 async function fetchChannels() {
   loading.value = true;
   try {
-    // 获取可用渠道
-    await getNotificationChannels();
+    const res = await getNotificationChannels();
+    if (res.code === 200 && res.data) {
+      channels.value = res.data;
+    }
   } catch (error: any) {
     console.error("获取渠道列表失败:", error);
   } finally {
     loading.value = false;
+  }
+}
+
+async function fetchConfigs() {
+  try {
+    const res = await getNotifyConfigs();
+    if (res.code === 200 && res.data) {
+      form.rules = res.data.map((item: any) => ({
+        id: item.id,
+        eventType: item.eventType,
+        receiverType: item.channelCodes?.split(',')[0] || 'ASSIGNEE',
+        channels: item.channelCodes?.split(',') || [],
+      }));
+    }
+  } catch (error: any) {
+    console.error("获取通知配置失败:", error);
   }
 }
 
@@ -335,7 +356,16 @@ async function handleSendTest() {
 async function handleSave() {
   saving.value = true;
   try {
-    // TODO: 对接保存配置 API
+    const configs = form.rules.map((rule: any) => ({
+      id: rule.id || null,
+      processKey: '*',
+      nodeId: null,
+      eventType: rule.eventType,
+      channelCodes: rule.channels.join(','),
+      templateCode: `tpl_${rule.eventType.toLowerCase()}`,
+      enabled: 1,
+    }));
+    await saveNotifyConfigs(configs);
     ElMessage.success("配置保存成功");
   } catch (error: any) {
     ElMessage.error(`配置保存失败: ${error.message}`);

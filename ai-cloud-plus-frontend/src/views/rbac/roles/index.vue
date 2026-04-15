@@ -191,8 +191,10 @@ async function fetchData() {
   loading.value = true;
   try {
     const res = await getRoleList(queryParams);
-    tableData.value = res.records;
-    total.value = res.total;
+    tableData.value = res.records || [];
+    total.value = res.total || 0;
+  } catch (error) {
+    console.error("[角色列表] 获取失败:", error);
   } finally {
     loading.value = false;
   }

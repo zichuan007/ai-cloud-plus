@@ -315,10 +315,10 @@ async function fetchData() {
   loading.value = true;
   try {
     const res = await getUserList(queryParams);
-    tableData.value = res.records;
-    total.value = res.total;
-  } catch {
-    // 错误已在拦截器处理
+    tableData.value = res.records || [];
+    total.value = res.total || 0;
+  } catch (error) {
+    console.error("[用户列表] 获取失败:", error);
   } finally {
     loading.value = false;
   }

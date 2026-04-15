@@ -5,20 +5,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.workflow.api.vo.NotifyConfigVO;
+import com.ai.cloud.workflow.dao.entity.WfNotifyConfig;
+import com.ai.cloud.workflow.dao.mapper.WfNotifyConfigMapper;
 import com.ai.cloud.workflow.service.NotificationDispatchService;
 import com.ai.cloud.workflow.service.notification.NotificationChannel;
 import com.ai.cloud.workflow.service.notification.NotificationResult;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 通知配置控制器
@@ -35,6 +47,8 @@ public class NotificationConfigController {
 
     private final Map<String, NotificationChannel> channelMap;
     private final NotificationDispatchService dispatchService;
+    @Autowired(required = false)
+    private WfNotifyConfigMapper notifyConfigMapper;
 
     /** 获取所有可用渠道列表 */
     @GetMapping("/channels")
@@ -118,5 +132,35 @@ public class NotificationConfigController {
         if ("dingtalk".equals(code)) return "钉钉";
         if ("wechat_work".equals(code)) return "企业微信";
         return code;
+    }
+
+    /** 获取通知规则配置列表 */
+    @GetMapping("/configs")
+    @OperationLog(module = "通知配置", type = OperationLog.OperationType.QUERY, description = "获取通知规则列表")
+    public EnhancedResult<List<WfNotifyConfig>> getNotifyConfigs() {
+        List<WfNotifyConfig> configs = notifyConfigMapper.selectList(null);
+        return EnhancedResult.success(configs);
+    }
+
+    /** 保存通知规则配置 */
+    @PostMapping("/configs")
+    @OperationLog(module = "通知配置", type = OperationLog.OperationType.CREATE, description = "保存通知规则")
+    public EnhancedResult<Void> saveNotifyConfig(@RequestBody List<WfNotifyConfig> configs) {
+        for (WfNotifyConfig config : configs) {
+            if (config.getId() != null) {
+                notifyConfigMapper.updateById(config);
+            } else {
+                notifyConfigMapper.insert(config);
+            }
+        }
+        return EnhancedResult.success(null);
+    }
+
+    /** 删除通知规则配置 */
+    @DeleteMapping("/configs/{id}")
+    @OperationLog(module = "通知配置", type = OperationLog.OperationType.DELETE, description = "删除通知规则")
+    public EnhancedResult<Void> deleteNotifyConfig(@PathVariable Long id) {
+        notifyConfigMapper.deleteById(id);
+        return EnhancedResult.success(null);
     }
 }

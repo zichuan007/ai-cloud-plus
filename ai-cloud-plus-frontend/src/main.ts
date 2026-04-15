@@ -1,3 +1,17 @@
+// ==================== 开发环境清空存储 ====================
+import Cookies from "js-cookie";
+(function clearStorage() {
+  try {
+    localStorage.clear();
+    sessionStorage.clear();
+    const keys = Object.keys(Cookies.get());
+    keys.forEach(key => Cookies.remove(key));
+    console.log("[Dev] 存储已清空 - 未登录状态");
+  } catch (e) {
+    console.error("[Dev] 清空存储失败:", e);
+  }
+})();
+
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import ElementPlus from "element-plus";
