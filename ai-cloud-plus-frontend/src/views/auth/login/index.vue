@@ -117,7 +117,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
-import { useRouter, useRoute } from "vue-router";
+import { useRouter } from "vue-router";
 import type { FormInstance, FormRules } from "element-plus";
 import { ElMessage } from "element-plus";
 import {
@@ -133,7 +133,6 @@ import { login } from "@/api/auth";
 import type { LoginRequest } from "@/types";
 
 const router = useRouter();
-const route = useRoute();
 const userStore = useUserStore();
 const permissionStore = usePermissionStore();
 

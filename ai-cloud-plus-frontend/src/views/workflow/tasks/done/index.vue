@@ -31,9 +31,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
+import { useRouter } from "vue-router";
 import { getDoneTasks } from "@/api/workflow";
 import type { TodoTaskVO } from "@/types";
 
+const router = useRouter();
 const loading = ref(false);
 const tableData = ref<TodoTaskVO[]>([]);
 const total = ref(0);

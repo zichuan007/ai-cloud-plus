@@ -164,8 +164,8 @@ function handleDetail(row: any) {
   detailVisible.value = true;
 }
 
-function getTypeTag(type: string) {
-  const map: Record<string, string> = {
+function getTypeTag(type: string): "primary" | "success" | "warning" | "info" | "danger" {
+  const map: Record<string, "primary" | "success" | "warning" | "info" | "danger"> = {
     QUERY: "info",
     CREATE: "success",
     UPDATE: "warning",

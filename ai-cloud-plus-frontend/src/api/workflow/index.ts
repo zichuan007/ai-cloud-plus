@@ -12,6 +12,7 @@ import type {
   TaskTransferDTO,
   ProcessStartDTO,
   ApprovalGroupVO,
+  ApprovalGroupCreateDTO,
   NodeAssigneeConfigVO,
   GroupMemberVO,
 } from "@/types";

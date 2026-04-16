@@ -50,9 +50,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
+import { useRouter } from "vue-router";
 import { getInitiatedTasks } from "@/api/workflow";
 import type { InstanceVO } from "@/types";
 
+const router = useRouter();
 const loading = ref(false);
 const tableData = ref<InstanceVO[]>([]);
 const total = ref(0);
@@ -74,7 +76,7 @@ async function fetchData() {
 function handleDetail(row: InstanceVO) {
   router.push({
     path: "/workflow/instances/detail",
-    query: { id: row.id },
+    query: { id: row.instanceId },
   });
 }
 </script>

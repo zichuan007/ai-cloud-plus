@@ -111,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus } from '@element-plus/icons-vue';
 import type { FormInstance } from 'element-plus';
@@ -176,7 +176,7 @@ const loadConfigs = async () => {
   loading.value = true;
   try {
     const res = await getNodeConfigsByProcess(selectedProcessKey.value);
-    configList.value = res.data || [];
+    configList.value = Array.isArray(res) ? res : [];
   } catch (error) {
     ElMessage.error('加载配置失败');
   } finally {
@@ -186,8 +186,8 @@ const loadConfigs = async () => {
 
 const loadProcessList = async () => {
   try {
-    const res = await getDefinitionList({ pageNum: 1, pageSize: 100 });
-    processList.value = (res.data || []).map((item: any) => ({
+    const res = await getDefinitionList({ current: 1, size: 100 });
+    processList.value = (Array.isArray(res) ? res : []).map((item: any) => ({
       key: item.key || item.processDefinitionKey,
       name: item.name || item.processDefinitionName,
     }));

@@ -47,7 +47,7 @@
                 >
               </div>
             </template>
-            <div ref="viewerARef" class="bpmn-viewer" />
+            <BpmnViewer :xml="xmlA" :show-controls="true" />
           </el-card>
         </el-col>
         <el-col :span="12">
@@ -61,7 +61,7 @@
                 >
               </div>
             </template>
-            <div ref="viewerBRef" class="bpmn-viewer" />
+            <BpmnViewer :xml="xmlB" :show-controls="true" />
           </el-card>
         </el-col>
       </el-row>
@@ -122,13 +122,16 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
+import { getModelXml } from "@/api/workflow";
+import BpmnViewer from "@/components/bpmn/BpmnViewer.vue";
 
 const compareModel = ref("leave_approval");
 const versionA = ref("1");
-const versionB = ref("2");
+const versionB = ref("1");
+const loading = ref(false);
 
-const viewerARef = ref<HTMLElement>();
-const viewerBRef = ref<HTMLElement>();
+const xmlA = ref("");
+const xmlB = ref("");
 
 const diffStats = reactive({
   addedA: 0,
@@ -179,22 +182,12 @@ async function handleCompare() {
       getModelXml(`${compareModel.value}_v${versionB.value}`),
     ]);
 
-    const xmlA = resA.data || "";
-    const xmlB = resB.data || "";
-
-    // 渲染 BPMN 视图
-    if (viewerA.value) {
-      await viewerA.value.importXML(xmlA);
-      viewerA.value.get("canvas").zoom("fit-viewport");
-    }
-    if (viewerB.value) {
-      await viewerB.value.importXML(xmlB);
-      viewerB.value.get("canvas").zoom("fit-viewport");
-    }
+    xmlA.value = Array.isArray(resA) ? "" : (resA as any)?.xml || "";
+    xmlB.value = Array.isArray(resB) ? "" : (resB as any)?.xml || "";
 
     // 计算差异
-    const diffA = xmlA.split("\n").length;
-    const diffB = xmlB.split("\n").length;
+    const diffA = xmlA.value.split("\n").length;
+    const diffB = xmlB.value.split("\n").length;
     diffStats.addedA = 0;
     diffStats.removedA = diffA > diffB ? diffA - diffB : 0;
     diffStats.addedB = diffB > diffA ? diffB - diffA : 0;

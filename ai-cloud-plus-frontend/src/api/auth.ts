@@ -4,7 +4,6 @@ import type {
   LoginResponse,
   UserInfo,
   PermissionResponse,
-  MenuTree,
 } from "@/types";
 
 /** 用户登录 */
@@ -32,19 +31,6 @@ export function getUserInfo() {
 /** 获取用户权限 */
 export function getPermissions(): Promise<PermissionResponse> {
   return request.get<PermissionResponse>("/auth/permissions");
-}
-
-/** 从菜单树提取权限标识 */
-function extractPermissions(menus: MenuTree[]): string[] {
-  const perms: string[] = [];
-  function walk(items: MenuTree[]) {
-    for (const item of items) {
-      if (item.permission) perms.push(item.permission);
-      if (item.children) walk(item.children);
-    }
-  }
-  walk(menus);
-  return perms;
 }
 
 /** 发送忘记密码验证码 */

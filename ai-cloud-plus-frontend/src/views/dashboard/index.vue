@@ -516,7 +516,6 @@ async function renderSystemHealth() {
   try {
     const res = await getMonitorStatistics();
     const cpuUsage = res.data?.cpuUsage || 42;
-    const memoryUsage = res.data?.memoryUsage || 65;
 
     const option: EChartsOption = {
       tooltip: { formatter: "{a} <br/>{b} : {c}%" },

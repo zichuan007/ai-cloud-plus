@@ -8,6 +8,8 @@ import { getUserInfo, logout as logoutApi } from "@/api/auth";
 export const useUserStore = defineStore("user", () => {
   const token = ref(Cookies.get("access_token") || "");
   const userInfo = ref<UserInfo | null>(null);
+  const permissions = ref<string[]>([]);
+  const roles = ref<string[]>([]);
 
   const isLoggedIn = computed(() => !!token.value);
   const nickname = computed(() => userInfo.value?.nickname || "");
@@ -47,6 +49,8 @@ export const useUserStore = defineStore("user", () => {
   return {
     token,
     userInfo,
+    permissions,
+    roles,
     isLoggedIn,
     nickname,
     avatar,

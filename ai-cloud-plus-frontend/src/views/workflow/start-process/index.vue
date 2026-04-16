@@ -157,10 +157,9 @@ import { Search, Back, Document } from "@element-plus/icons-vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import { getStartableProcesses, startProcess, getDefinitionDiagramXml, getApprovalGroupList } from "@/api/workflow";
 import BpmnViewer from "@/components/bpmn/BpmnViewer.vue";
-import BpmnModdle from "bpmn-moddle";
 
-// 引入 bpmn-moddle 类型（如果未安装，请执行 npm install bpmn-moddle）
-// @ts-ignore
+// @ts-ignore - bpmn-moddle 缺少类型定义
+import BpmnModdle from "bpmn-moddle";
 const moddle = new BpmnModdle();
 
 interface ProcessOption {
@@ -235,8 +234,8 @@ async function fetchProcessList() {
 
 async function fetchApprovalGroups() {
   try {
-    const res: any = await getApprovalGroupList({ pageNum: 1, pageSize: 1000 });
-    approvalGroups.value = res.records || res.data || [];
+    const res: any = await getApprovalGroupList({});
+    approvalGroups.value = Array.isArray(res) ? res : [];
   } catch (error) {
     console.error("获取审批组失败", error);
   }

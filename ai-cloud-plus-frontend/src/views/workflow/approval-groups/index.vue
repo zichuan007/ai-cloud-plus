@@ -202,7 +202,6 @@ import {
   updateApprovalGroup,
   deleteApprovalGroup,
   getGroupMembers,
-  addGroupMember,
   removeGroupMember,
   batchAddGroupMembers,
 } from '@/api/workflow';
@@ -261,7 +260,7 @@ const handleQuery = async () => {
   loading.value = true;
   try {
     const res = await getApprovalGroupList(queryParams);
-    groupList.value = res.data || [];
+    groupList.value = Array.isArray(res) ? res : [];
   } catch (error) {
     ElMessage.error('获取审批组列表失败');
   } finally {
@@ -355,7 +354,7 @@ const loadMembers = async () => {
   if (!currentGroupId.value) return;
   try {
     const res = await getGroupMembers(String(currentGroupId.value));
-    memberList.value = res.data || [];
+    memberList.value = Array.isArray(res) ? res : [];
   } catch (error) {
     ElMessage.error('获取成员列表失败');
   }

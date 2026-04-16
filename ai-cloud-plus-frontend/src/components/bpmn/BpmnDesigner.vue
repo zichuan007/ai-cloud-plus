@@ -251,6 +251,7 @@ import {
 import camundaModdleDescriptor from "camunda-bpmn-moddle/resources/camunda";
 import MinimapModule from "diagram-js-minimap";
 import TokenSimulationModule from "bpmn-js-token-simulation";
+import { getModelXml } from "@/api/workflow";
 
 // bpmn-js 样式
 import "bpmn-js/dist/assets/diagram-js.css";
@@ -479,8 +480,8 @@ async function loadTemplate(tpl: any) {
       // 从后端获取模板 XML
       const res = await getModelXml(tpl.key);
       if (res.data) {
-        await bpmnModeler.value.importXML(res.data);
-        bpmnModeler.value.get("canvas").zoom("fit-viewport");
+        await modeler.importXML(res.data);
+        modeler.get("canvas").zoom("fit-viewport");
       } else {
         createNewDiagram();
       }
