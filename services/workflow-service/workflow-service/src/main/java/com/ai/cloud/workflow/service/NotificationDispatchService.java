@@ -21,11 +21,10 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-11
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationDispatchService {
-
     private final Map<String, NotificationChannel> channelMap;
 
     /**

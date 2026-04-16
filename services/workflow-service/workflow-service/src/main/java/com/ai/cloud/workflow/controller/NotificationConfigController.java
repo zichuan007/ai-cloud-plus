@@ -23,7 +23,6 @@ import com.ai.cloud.workflow.service.notification.NotificationChannel;
 import com.ai.cloud.workflow.service.notification.NotificationResult;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * 通知配置控制器
@@ -32,12 +31,10 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-11
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/notification")
 @RequiredArgsConstructor
 public class NotificationConfigController {
-
     private final Map<String, NotificationChannel> channelMap;
     private final NotificationDispatchService dispatchService;
 

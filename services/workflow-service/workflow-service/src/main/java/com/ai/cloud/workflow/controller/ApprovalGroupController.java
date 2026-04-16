@@ -19,7 +19,6 @@ import com.ai.cloud.workflow.dao.entity.WfGroupMember;
 import com.ai.cloud.workflow.service.ApprovalGroupService;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * 审批组管理控制器 (V2.0 重构版)
@@ -28,12 +27,10 @@ import lombok.extern.slf4j.Slf4j;
  * @version V2.0.0
  * @since 2026-04-14
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/approval-groups")
 @RequiredArgsConstructor
 public class ApprovalGroupController {
-
     private final ApprovalGroupService approvalGroupService;
 
     /** 创建审批组 */

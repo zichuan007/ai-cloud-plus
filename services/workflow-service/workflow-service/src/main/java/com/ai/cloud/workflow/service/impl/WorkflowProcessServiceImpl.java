@@ -13,6 +13,8 @@ import org.flowable.engine.TaskService;
 import org.flowable.engine.repository.Deployment;
 import org.flowable.engine.repository.ProcessDefinition;
 import org.flowable.task.api.Task;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +47,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class WorkflowProcessServiceImpl implements WorkflowProcessService {
+    private static final Logger log = LoggerFactory.getLogger(WorkflowProcessServiceImpl.class);
 
     private final RuntimeService runtimeService;
     private final TaskService taskService;

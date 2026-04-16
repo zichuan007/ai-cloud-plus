@@ -9,6 +9,8 @@ import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.Task;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,12 +39,10 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class WorkflowCoreServiceImpl implements WorkflowCoreService {
-
+    private static final Logger log = LoggerFactory.getLogger(WorkflowCoreServiceImpl.class);
     private final RuntimeService runtimeService;
     private final TaskService taskService;
     private final HistoryService historyService;
-
-    // 共享工具组件
     private final CosignatureHandler cosignatureHandler;
 
     @Override

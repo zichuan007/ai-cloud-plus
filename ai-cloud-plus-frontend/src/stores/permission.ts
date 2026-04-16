@@ -13,7 +13,8 @@ export const usePermissionStore = defineStore("permission", () => {
     try {
       const result = await getPermissions();
       console.log("[权限菜单] 接口返回:", result);
-      menus.value = result.menus || [];
+      // 后端直接返回数组，兼容对象格式
+      menus.value = Array.isArray(result) ? result : result.menus || [];
       console.log("[权限菜单] 菜单数量:", menus.value.length);
     } catch (e) {
       console.error("[权限菜单] 获取失败:", e);
@@ -25,7 +26,7 @@ export const usePermissionStore = defineStore("permission", () => {
 
     console.log(
       "[最终路由]",
-      routes.value.map((r) => r.path),
+      routes.value.map((r) => ({ path: r.path, name: r.name })),
     );
   }
 
@@ -36,7 +37,9 @@ export const usePermissionStore = defineStore("permission", () => {
   }
 
   function getFirstMenuPath(): string {
-    return routes.value[0]?.path || "/";
+    // 确保返回的路径带有前导 /，以便 router.push 正确识别
+    const path = routes.value[0]?.path;
+    return path ? (path.startsWith("/") ? path : "/" + path) : "/";
   }
 
   return { menus, routes, isLoaded, generateRoutes, reset, getFirstMenuPath };
@@ -49,13 +52,15 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
 
   // 递归处理：parentPath 累计父级路径
   function processMenu(menu: MenuTree, parentPath: string = "") {
-    // 跳过按钮、隐藏
+    // 跳过按钮、隐藏、无路径
     if (menu.type === 3 || menu.visible === 0 || !menu.path) return;
 
-    // 计算完整路径
+    // 计算当前段路径（去掉前导 /）
     const currentPath = menu.path.startsWith("/")
       ? menu.path.slice(1)
       : menu.path;
+
+    // 拼接完整路径
     const fullPath = parentPath ? `${parentPath}/${currentPath}` : currentPath;
 
     // 目录 (type=1) 或无 component：只递归子菜单，不添加路由
@@ -66,9 +71,10 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
       return;
     }
 
-    const routePath = "/" + fullPath;
+    // 子路由 path 不带前导 /，确保作为 BaseLayout 的子路由注册
+    const routePath = fullPath;
 
-    // 匹配组件文件 - 改进匹配逻辑
+    // 匹配组件文件
     let component: any;
     const comp = menu.component;
     if (comp) {
@@ -84,6 +90,8 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
       );
       if (key) {
         component = modules[key];
+      } else {
+        console.warn(`[路由] 未找到组件: ${comp}, 尝试路径:`, patterns);
       }
     }
 

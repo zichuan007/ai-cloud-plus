@@ -40,12 +40,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-03
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/definitions")
 @RequiredArgsConstructor
+@Slf4j
 public class ProcessManageController {
-
     private final WorkflowProcessService workflowProcessService;
     private final WorkflowQueryService workflowQueryService;
 

@@ -6,13 +6,21 @@ spring:
     name: rbac-service
   main:
     allow-circular-references: true
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yml
+      - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
   cloud:
     nacos:
       config:
-        enabled: false
+        enabled: true
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
+        file-extension: yml
+        refresh-enabled: true
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
-        namespace: ${NACOS_NAMESPACE:public}
+        namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
         enabled: true
     sentinel:
       transport:

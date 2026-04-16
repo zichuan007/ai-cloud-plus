@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.alibaba.fastjson2.JSONObject;
@@ -12,7 +14,6 @@ import com.ai.cloud.workflow.dao.entity.WfGroupMember;
 import com.ai.cloud.workflow.dao.mapper.WfGroupMemberMapper;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * 审批组策略 从 wf_approval_group 和 wf_group_member 表查询组成员
@@ -21,10 +22,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version V2.0.0
  * @since 2026-04-14
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class GroupAssigneeResolver implements AssigneeResolver {
+
+    private static final Logger log = LoggerFactory.getLogger(GroupAssigneeResolver.class);
 
     private final WfGroupMemberMapper groupMemberMapper;
 

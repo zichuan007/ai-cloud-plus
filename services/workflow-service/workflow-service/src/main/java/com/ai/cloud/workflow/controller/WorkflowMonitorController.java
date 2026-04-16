@@ -3,6 +3,8 @@ package com.ai.cloud.workflow.controller;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,7 +14,6 @@ import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.workflow.service.WorkflowMonitorService;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * 流程监控统计控制器
@@ -21,12 +22,12 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-11
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/monitor")
 @RequiredArgsConstructor
 public class WorkflowMonitorController {
 
+    private static final Logger log = LoggerFactory.getLogger(WorkflowMonitorController.class);
     private final WorkflowMonitorService workflowMonitorService;
 
     /** 获取监控统计数据 */

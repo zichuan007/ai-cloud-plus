@@ -28,7 +28,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 public class WorkflowActionRecorder {
-
     private final ApprovalRecordService approvalRecordService;
     private final TaskService taskService;
     private final RuntimeService runtimeService;

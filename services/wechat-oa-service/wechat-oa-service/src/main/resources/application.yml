@@ -8,8 +8,17 @@ spring:
     nacos:
       discovery:
         server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
-        namespace: ${NACOS_NAMESPACE:public}
+        namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
         enabled: true
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
+        file-extension: yml
+        refresh-enabled: true
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yml
+      - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
   datasource:
     url: jdbc:mysql://localhost:3306/wechat_oa?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
     username: root

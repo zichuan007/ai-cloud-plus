@@ -24,14 +24,13 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-@Slf4j
 @SpringBootApplication(scanBasePackages = "com.ai.cloud")
 @MapperScan("com.ai.cloud.workflow.dao.mapper")
 @EnableDiscoveryClient
 @EnableFeignClients(clients = {IWorkflowClient.class, IUserClient.class, IRbacUserClient.class})
 @RequiredArgsConstructor
+@Slf4j
 public class WorkflowServiceApplication {
-
     private final DataSource dataSource;
 
     public static void main(String[] args) {

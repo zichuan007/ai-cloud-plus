@@ -23,10 +23,9 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-@Slf4j
 @Configuration
+@Slf4j
 public class WorkflowConfiguration {
-
     private final WorkflowEventListener workflowEventListener;
 
     public WorkflowConfiguration(@Lazy WorkflowEventListener workflowEventListener) {

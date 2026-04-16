@@ -17,10 +17,18 @@
         <module name="wechat-oa-dao" />
         <module name="workflow-dao" />
         <module name="common-web" />
-        <module name="workflow-service" />
         <module name="workflow-api" />
         <module name="gateway" />
         <module name="common-core" />
+      </profile>
+      <profile name="Annotation profile for AI Cloud Plus Root Project" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <processorPath useClasspath="false">
+          <entry name="$PROJECT_DIR$/../../MavenRespotion/org/projectlombok/lombok/1.18.30/lombok-1.18.30.jar" />
+        </processorPath>
+        <module name="workflow-service" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>

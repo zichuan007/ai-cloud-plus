@@ -24,7 +24,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/workflow/dashboard")
 @Slf4j
 public class DashboardController {
-
     @Autowired(required = false)
     private JdbcTemplate jdbcTemplate;
 

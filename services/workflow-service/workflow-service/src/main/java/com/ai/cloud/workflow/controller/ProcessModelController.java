@@ -29,12 +29,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-11
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/models")
 @RequiredArgsConstructor
+@Slf4j
 public class ProcessModelController {
-
     private final ProcessModelService processModelService;
 
     /**

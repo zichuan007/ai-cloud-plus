@@ -99,68 +99,25 @@ public class WorkflowEventListener implements FlowableEventListener {
 
     /** 处理任务创建事件 */
     private void handleTaskCreated(FlowableEvent event) {
-
-        log.info("处理任务创建事件: 任务ID={}", getTaskId(event));
-
-        try {
-            // 获取任务信息
-            if (event instanceof FlowableEntityEvent) {
-                Object entity = ((FlowableEntityEvent) event).getEntity();
-                if (entity instanceof org.flowable.task.api.Task) {
-                    org.flowable.task.api.Task task = (org.flowable.task.api.Task) entity;
-
-                    // 更新流程实例视图中的当前任务信息
-                    processInstanceViewService.updateProcessInstanceView(
-                            task.getProcessInstanceId(),
-                            ProcessInstanceUpdateContext.builder()
-                                    .currentTaskId(task.getId())
-                                    .currentTaskName(task.getName())
-                                    .status("RUNNING")
-                                    .build());
-
-                    log.debug("任务创建事件处理完成: 任务ID={}", task.getId());
-                }
-            }
-        } catch (Exception e) {
-            log.error("处理任务创建事件失败: 错误={}", e.getMessage(), e);
-        }
+        // V3.0 架构说明：
+        // 任务分配逻辑已迁移至 NodeVariableInjector (ExecutionListener)
+        // 此事件仅用于记录日志和触发通知，不再修改变量或分配人
+        log.info("处理任务创建事件: 任务ID={}, 节点={}", getTaskId(event), getTaskName(event));
     }
 
     /** 处理任务分配事件 */
     private void handleTaskAssigned(FlowableEvent event) {
+        log.info("处理任务分配事件: 任务ID={}, 分配给={}", getTaskId(event), getAssignee(event));
 
-        log.info("处理任务分配事件: 任务ID={}", getTaskId(event));
-
-        try {
-            // 获取任务信息
-            if (event instanceof FlowableEntityEvent) {
-                Object entity = ((FlowableEntityEvent) event).getEntity();
-                if (entity instanceof org.flowable.task.api.Task) {
-                    org.flowable.task.api.Task task = (org.flowable.task.api.Task) entity;
-
-                    // 获取任务分配的用户信息
-                    String assignee = task.getAssignee();
-                    if (assignee != null) {
-                        // 更新流程实例视图中的当前审批人信息
-                        processInstanceViewService.updateProcessInstanceView(
-                                task.getProcessInstanceId(),
-                                ProcessInstanceUpdateContext.builder()
-                                        .currentTaskId(task.getId())
-                                        .currentTaskName(task.getName())
-                                        .currentAssigneeIds(assignee)
-                                        .currentAssigneeNames(getUserNameById(assignee))
-                                        .status("RUNNING")
-                                        .build());
-
-                        // 通知审批人有新任务
-                        sendTaskNotification(task, assignee, "TASK_ASSIGNED", "您有待审批任务");
-                    }
-
-                    log.debug("任务分配事件处理完成: 任务ID={}, 分配给={}", task.getId(), assignee);
+        // 触发通知：通知审批人有新任务
+        if (event instanceof FlowableEntityEvent) {
+            Object entity = ((FlowableEntityEvent) event).getEntity();
+            if (entity instanceof org.flowable.task.api.Task) {
+                org.flowable.task.api.Task task = (org.flowable.task.api.Task) entity;
+                if (task.getAssignee() != null) {
+                    sendTaskNotification(task, task.getAssignee(), "TASK_ASSIGNED", "您有待审批任务");
                 }
             }
-        } catch (Exception e) {
-            log.error("处理任务分配事件失败: 错误={}", e.getMessage(), e);
         }
     }
 
@@ -390,6 +347,30 @@ public class WorkflowEventListener implements FlowableEventListener {
             }
         }
         return null;
+    }
+
+    /** 获取任务名称 */
+    private String getTaskName(FlowableEvent event) {
+        if (event instanceof FlowableEntityEvent) {
+            Object entity = ((FlowableEntityEvent) event).getEntity();
+            if (entity instanceof org.flowable.task.api.Task) {
+                return ((org.flowable.task.api.Task) entity).getName();
+            } else if (entity instanceof HistoricTaskInstance) {
+                return ((HistoricTaskInstance) entity).getName();
+            }
+        }
+        return "未知任务";
+    }
+
+    /** 获取任务处理人 */
+    private String getAssignee(FlowableEvent event) {
+        if (event instanceof FlowableEntityEvent) {
+            Object entity = ((FlowableEntityEvent) event).getEntity();
+            if (entity instanceof org.flowable.task.api.Task) {
+                return ((org.flowable.task.api.Task) entity).getAssignee();
+            }
+        }
+        return "未分配";
     }
 
     /** 根据用户ID获取用户名 */

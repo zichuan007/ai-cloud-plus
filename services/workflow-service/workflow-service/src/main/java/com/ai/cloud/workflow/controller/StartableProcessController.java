@@ -24,12 +24,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-11
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/processes")
 @RequiredArgsConstructor
+@Slf4j
 public class StartableProcessController {
-
     private final RepositoryService repositoryService;
 
     /** 获取可发起的流程列表 查询所有已激活的流程定义 */

@@ -19,11 +19,10 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class UserInfoServiceClient {
-
     private final IUserClient userClient;
 
     /**

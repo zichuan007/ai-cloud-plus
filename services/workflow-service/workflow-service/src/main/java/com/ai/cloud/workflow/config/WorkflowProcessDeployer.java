@@ -1,9 +1,11 @@
 package com.ai.cloud.workflow.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
 /**
  * 工作流流程部署服务 已禁用自动部署，改为通过 API 动态导入
@@ -12,9 +14,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-@Slf4j
 @Component
+@RequiredArgsConstructor
 public class WorkflowProcessDeployer implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(WorkflowProcessDeployer.class);
 
     @Override
     public void run(String... args) throws Exception {

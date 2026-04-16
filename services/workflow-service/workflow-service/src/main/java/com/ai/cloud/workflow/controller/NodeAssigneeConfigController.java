@@ -9,7 +9,6 @@ import com.ai.cloud.workflow.dao.entity.WfNodeAssigneeConfig;
 import com.ai.cloud.workflow.service.NodeAssigneeConfigService;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * 节点审批人配置控制器
@@ -18,12 +17,10 @@ import lombok.extern.slf4j.Slf4j;
  * @version V2.0.0
  * @since 2026-04-14
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/node-configs")
 @RequiredArgsConstructor
 public class NodeAssigneeConfigController {
-
     private final NodeAssigneeConfigService nodeAssigneeConfigService;
 
     /** 创建节点配置 */

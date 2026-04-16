@@ -48,7 +48,9 @@ router.beforeEach(async (to) => {
   const permissionStore = usePermissionStore();
 
   if (!userStore.isLoggedIn) {
-    return whiteList.includes(to.path) ? true : `/login?redirect=${to.fullPath}`;
+    return whiteList.includes(to.path)
+      ? true
+      : `/login?redirect=${to.fullPath}`;
   }
 
   // 如果已登录，跳过登录页
@@ -61,27 +63,14 @@ router.beforeEach(async (to) => {
     await userStore.fetchUserInfo();
     await permissionStore.generateRoutes();
 
-    // 获取 BaseLayout 路由
-    const baseLayout = router.getRoutes().find(r => r.name === "BaseLayout");
-    if (baseLayout && baseLayout.children) {
-      // 清空旧的子路由，避免重复
-      baseLayout.children = [];
-      
-      // 添加新的子路由
-      permissionStore.routes.forEach(route => {
-        console.log("[注册路由]", route.path);
-        router.addRoute("BaseLayout", route);
-      });
-    }
+    // 注册路由
+    permissionStore.routes.forEach((route) => {
+      console.log("[注册路由]", route.path, route.name);
+      router.addRoute("BaseLayout", route);
+    });
 
-    // 跳转到第一个菜单 - 仅当当前在根路径或登录页时
-    if (to.path === "/" || to.path === "/login") {
-      const firstPath = permissionStore.getFirstMenuPath();
-      // 确保有有效路由才跳转
-      if (firstPath && firstPath !== "/") {
-        return { path: firstPath, replace: true };
-      }
-    }
+    // 重新导航以匹配新注册的路由
+    return { ...to, replace: true };
   }
 
   return true;

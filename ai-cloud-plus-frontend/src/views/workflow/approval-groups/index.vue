@@ -360,19 +360,6 @@ const loadMembers = async () => {
     ElMessage.error('获取成员列表失败');
   }
 };
-  memberDialogVisible.value = true;
-  await loadMembers();
-};
-
-const loadMembers = async () => {
-  if (!currentGroupId.value) return;
-  try {
-    const res = await getGroupMembers(String(currentGroupId.value));
-    memberList.value = res.data || [];
-  } catch (error) {
-    ElMessage.error('获取成员列表失败');
-  }
-};
 
 const handleAddMember = () => {
   memberSelectVisible.value = true;

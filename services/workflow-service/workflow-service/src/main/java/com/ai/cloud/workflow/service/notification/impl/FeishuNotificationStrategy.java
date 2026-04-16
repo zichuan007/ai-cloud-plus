@@ -3,8 +3,6 @@ package com.ai.cloud.workflow.service.notification.impl;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -12,6 +10,8 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import com.ai.cloud.workflow.service.notification.NotificationChannel;
 import com.ai.cloud.workflow.service.notification.NotificationResult;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 飞书通知渠道实现 支持通过飞书开放平台 API 发送消息
@@ -21,9 +21,8 @@ import com.ai.cloud.workflow.service.notification.NotificationResult;
  * @since 2026-04-11
  */
 @Component
+@Slf4j
 public class FeishuNotificationStrategy implements NotificationChannel {
-
-    private static final Logger log = LoggerFactory.getLogger(FeishuNotificationStrategy.class);
     private final WebClient webClient = WebClient.create();
 
     @Override

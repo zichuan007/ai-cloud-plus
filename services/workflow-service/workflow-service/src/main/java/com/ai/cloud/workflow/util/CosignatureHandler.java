@@ -20,7 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 public class CosignatureHandler {
-
     private final RuntimeService runtimeService;
     private final TaskService taskService;
 

@@ -44,11 +44,10 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-03
  */
-@Slf4j
 @RestController
 @RequestMapping("/workflow/tasks")
+@Slf4j
 public class TaskController extends BaseController {
-
     private final WorkflowCoreService workflowCoreService;
     private final WorkflowProcessService workflowProcessService;
     private final WorkflowQueryService workflowQueryService;

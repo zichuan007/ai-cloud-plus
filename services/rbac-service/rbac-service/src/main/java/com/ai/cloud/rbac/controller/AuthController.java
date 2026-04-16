@@ -33,6 +33,7 @@ import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.JwtBlacklistService;
 import com.ai.cloud.rbac.service.TokenService;
 import com.ai.cloud.rbac.service.TokenService.TokenPair;
+import com.ai.cloud.rbac.vo.MenuTreeVO;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -207,21 +208,45 @@ public class AuthController {
 
     /** 获取用户权限菜单树 (使用网关透传的用户上下文) */
     @GetMapping("/permissions")
-    public EnhancedResult<List<Menu>> getUserPermissions() {
+    public EnhancedResult<List<MenuTreeVO>> getUserPermissions() {
         Long userId = UserContextHolder.getCurrentUserId();
         if (userId == null) {
             return EnhancedResult.unauthorized("用户未登录");
         }
 
         String cacheKey = CacheConstants.USER_MENUS_KEY + userId;
-        List<Menu> cachedMenus = RedisUtil.get(cacheKey, List.class);
+        List<MenuTreeVO> cachedMenus = RedisUtil.get(cacheKey, List.class);
         if (cachedMenus != null) {
             return EnhancedResult.success(cachedMenus);
         }
 
         List<Menu> menuTree = menuService.getUserMenuTree(userId);
-        RedisUtil.set(cacheKey, menuTree, Duration.ofMinutes(30));
-        return EnhancedResult.success(menuTree);
+        List<MenuTreeVO> voTree = convertToVO(menuTree);
+        RedisUtil.set(cacheKey, voTree, Duration.ofMinutes(30));
+        return EnhancedResult.success(voTree);
+    }
+
+    /** 将 Menu 实体转换为 MenuTreeVO */
+    private List<MenuTreeVO> convertToVO(List<Menu> menus) {
+        return menus.stream().map(this::toVO).collect(java.util.stream.Collectors.toList());
+    }
+
+    /** 单个菜单转换 */
+    private MenuTreeVO toVO(Menu menu) {
+        MenuTreeVO vo = new MenuTreeVO();
+        vo.setId(menu.getId());
+        vo.setName(menu.getName());
+        vo.setType(menu.getType());
+        vo.setPath(menu.getPath());
+        vo.setComponent(menu.getComponent());
+        vo.setPermission(menu.getPermission());
+        vo.setIcon(menu.getIcon());
+        vo.setSort(menu.getSort());
+        vo.setVisible(menu.getVisible());
+        if (menu.getChildren() != null && !menu.getChildren().isEmpty()) {
+            vo.setChildren(convertToVO(menu.getChildren()));
+        }
+        return vo;
     }
 
     /** Sentinel 登录接口降级方法 当触发流控规则时调用 */

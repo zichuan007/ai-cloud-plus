@@ -11,6 +11,8 @@ import org.flowable.engine.TaskService;
 import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.task.api.Task;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/workflow/monitor")
 @RequiredArgsConstructor
 public class WorkflowDataMonitorController {
-
+    private static final Logger log = LoggerFactory.getLogger(WorkflowDataMonitorController.class);
     private final RuntimeService runtimeService;
     private final TaskService taskService;
     private final HistoryService historyService;

@@ -19,7 +19,7 @@ import lombok.NoArgsConstructor;
 public class NotificationResult {
 
     /** 是否发送成功 */
-    private boolean success;
+    private Boolean success;
 
     /** 错误信息 */
     private String errorMessage;
@@ -40,5 +40,10 @@ public class NotificationResult {
     /** 创建失败结果 */
     public static NotificationResult failure(String errorMessage) {
         return NotificationResult.builder().success(false).errorMessage(errorMessage).build();
+    }
+
+    /** 兼容方法：判断是否成功 */
+    public boolean isSuccess() {
+        return success != null && success;
     }
 }

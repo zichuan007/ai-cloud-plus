@@ -540,10 +540,13 @@ async function renderSystemHealth() {
       ],
   };
 
-  if (!systemHealthChart) {
-    systemHealthChart = echarts.init(systemHealthChartRef.value);
+    if (!systemHealthChart) {
+      systemHealthChart = echarts.init(systemHealthChartRef.value);
+    }
+    systemHealthChart.setOption(option);
+  } catch (e) {
+    console.error("渲染系统健康状态失败", e);
   }
-  systemHealthChart.setOption(option);
 }
 
 // 流程状态分布 (基于真实数据计算)

@@ -57,10 +57,10 @@ public class CustomTaskAssignmentHandler implements TaskListener {
             // 2. 构建流程上下文
             ProcessContext context = buildContext(delegateTask, config);
 
-            // 3. 策略解析审批人
-            JSONObject assigneeConfig = parseJson(config.getAssigneeConfig());
-            List<Long> userIds =
-                    strategyFactory.resolve(config.getAssigneeType(), assigneeConfig, context);
+            // 3. 策略解析审批人 (使用新的 resolve 方法签名)
+            // 注意：AssigneeStrategyFactory.resolve 现在需要 config 和 execution
+            // 但这里是 TaskListener，不是 ExecutionListener，所以需要适配
+            List<Long> userIds = resolveAssignees(config, delegateTask);
 
             // 4. 空值容灾处理
             if (userIds == null || userIds.isEmpty()) {
@@ -111,6 +111,24 @@ public class CustomTaskAssignmentHandler implements TaskListener {
                 .variables(variables)
                 .tenantId(config.getTenantId())
                 .build();
+    }
+
+    /** 解析审批人列表 (适配 TaskListener 上下文) */
+    private List<Long> resolveAssignees(WfNodeAssigneeConfig config, DelegateTask delegateTask) {
+        // 使用策略工厂解析
+        // 注意：这里需要适配 DelegateTask 到 DelegateExecution
+        // 由于 AssigneeStrategyFactory.resolve 需要 DelegateExecution，我们使用简化的解析方式
+        try {
+            JSONObject assigneeConfig = parseJson(config.getAssigneeConfig());
+            ProcessContext context = buildContext(delegateTask, config);
+
+            // 直接调用策略解析
+            String type = config.getAssigneeType();
+            return strategyFactory.getResolver(type).resolve(assigneeConfig, context);
+        } catch (Exception e) {
+            log.error("审批人解析失败: 节点={}, 类型={}", config.getNodeId(), config.getAssigneeType(), e);
+            return java.util.Collections.emptyList();
+        }
     }
 
     /** 空值容灾处理 */

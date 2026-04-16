@@ -3,6 +3,8 @@ package com.ai.cloud.workflow.service.impl;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -13,7 +15,7 @@ import org.springframework.web.client.RestTemplate;
 
 import com.ai.cloud.workflow.service.WebhookService;
 
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Webhook 回调服务实现类 异步发送 HTTP 请求通知外部系统
@@ -22,9 +24,11 @@ import lombok.extern.slf4j.Slf4j;
  * @version V1.0
  * @since 2026-04-12
  */
-@Slf4j
 @Service
+@RequiredArgsConstructor
 public class WebhookServiceImpl implements WebhookService {
+
+    private static final Logger log = LoggerFactory.getLogger(WebhookServiceImpl.class);
 
     /** 存储流程定义与 Webhook URL 的映射 */
     private static final Map<String, String> WEBHOOK_REGISTRY = new ConcurrentHashMap<>();
