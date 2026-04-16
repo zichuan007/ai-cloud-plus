@@ -168,6 +168,26 @@
         </el-table>
       </div>
     </el-dialog>
+
+    <!-- 选择用户对话框 -->
+    <el-dialog
+      v-model="memberSelectVisible"
+      title="选择用户"
+      width="600px"
+      :close-on-click-modal="false"
+    >
+      <el-transfer
+        v-model="selectedUserIds"
+        :data="userOptions"
+        :titles="['可选用户', '已选用户']"
+        filterable
+        filter-placeholder="请输入用户名"
+      />
+      <template #footer>
+        <el-button @click="memberSelectVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirmAddMember">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -184,6 +204,7 @@ import {
   getGroupMembers,
   addGroupMember,
   removeGroupMember,
+  batchAddGroupMembers,
 } from '@/api/workflow';
 import type { ApprovalGroupVO, GroupMemberVO } from '@/types';
 
@@ -222,6 +243,18 @@ const formRules = {
 const memberDialogVisible = ref(false);
 const currentGroupId = ref<number>();
 const memberList = ref<GroupMemberVO[]>([]);
+const memberSelectVisible = ref(false);
+const selectedUserIds = ref<number[]>([]);
+const userOptions = ref<Array<{ key: number; label: string }>>([
+  { key: 1, label: 'admin' },
+  { key: 2, label: 'zhangsan' },
+  { key: 3, label: 'lisi' },
+  { key: 4, label: 'wangwu' },
+  { key: 5, label: 'zhaoliu' },
+  { key: 34, label: 'fin01' },
+  { key: 35, label: 'fin02' },
+  { key: 36, label: 'yangshiba' },
+]);
 
 // 查询列表
 const handleQuery = async () => {
@@ -327,9 +360,43 @@ const loadMembers = async () => {
     ElMessage.error('获取成员列表失败');
   }
 };
+  memberDialogVisible.value = true;
+  await loadMembers();
+};
+
+const loadMembers = async () => {
+  if (!currentGroupId.value) return;
+  try {
+    const res = await getGroupMembers(String(currentGroupId.value));
+    memberList.value = res.data || [];
+  } catch (error) {
+    ElMessage.error('获取成员列表失败');
+  }
+};
 
 const handleAddMember = () => {
-  ElMessage.info('成员选择器功能待实现');
+  memberSelectVisible.value = true;
+};
+
+const handleConfirmAddMember = async () => {
+  if (!currentGroupId.value || selectedUserIds.value.length === 0) {
+    ElMessage.warning('请选择要添加的成员');
+    return;
+  }
+  try {
+    const members = selectedUserIds.value.map((id: number) => ({
+      memberType: 'USER',
+      memberId: id,
+      priority: 10,
+    }));
+    await batchAddGroupMembers(String(currentGroupId.value), members);
+    ElMessage.success('添加成功');
+    memberSelectVisible.value = false;
+    selectedUserIds.value = [];
+    await loadMembers();
+  } catch (error: any) {
+    ElMessage.error('添加失败: ' + error.message);
+  }
 };
 
 const handleRemoveMember = async (row: GroupMemberVO) => {

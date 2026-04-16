@@ -161,8 +161,8 @@ public class UserController {
     @DeleteMapping("/{id}")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "删除用户")
     public EnhancedResult<String> deleteUser(@PathVariable Long id) {
-        // ✅ 权限校验：非管理员只能删除自己 (通常删除操作应限制更严，这里仅做演示)
-        checkPermission(id);
+        // 权限校验：只有管理员才能删除用户
+        checkAdminPermission();
 
         boolean result = userService.removeById(id);
         if (result) {
@@ -271,6 +271,18 @@ public class UserController {
         // 非管理员只能操作自己的数据
         if (!userInfo.getId().equals(targetUserId)) {
             throw new BusinessException("无权操作其他用户数据");
+        }
+    }
+
+    /** 管理员权限校验 只有管理员才能删除用户 */
+    private void checkAdminPermission() {
+        UserInfo userInfo = UserContextHolder.getUserInfo();
+        if (userInfo == null) {
+            throw new BusinessException("用户未登录");
+        }
+
+        if (!Boolean.TRUE.equals(userInfo.getIsAdmin())) {
+            throw new BusinessException("只有管理员才能执行此操作");
         }
     }
 

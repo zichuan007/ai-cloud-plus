@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.ai.cloud.wechat.oas.api.WechatApiClient;
 import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.dao.entity.WechatAccount;
 import com.ai.cloud.wechat.oas.dao.mapper.WechatAccountMapper;
@@ -32,7 +33,8 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
         implements IWechatAccountService {
 
     private final StringRedisTemplate stringRedisTemplate;
-    private final RedissonClient redissonClient; // 引入 Redisson 客户端
+    private final RedissonClient redissonClient;
+    private final WechatApiClient wechatApiClient;
 
     @Override
     public boolean refreshAccessToken(Long accountId) {
@@ -43,9 +45,13 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
         }
 
         try {
-            // TODO: 调用微信 API 获取 access_token
-            // 这里先模拟实现
-            String token = "mock_token_" + System.currentTimeMillis();
+            // 调用微信 API 获取 access_token
+            String token = wechatApiClient.getAccessToken();
+            if (token == null || token.isEmpty()) {
+                log.error("调用微信 API 获取 access_token 失败, accountId={}", accountId);
+                return false;
+            }
+
             LocalDateTime expireTime = LocalDateTime.now().plusSeconds(7200);
 
             // 更新数据库

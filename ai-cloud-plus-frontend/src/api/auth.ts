@@ -29,15 +29,9 @@ export function getUserInfo() {
   return request.get<UserInfo>("/auth/info");
 }
 
-/** 获取用户权限 (后端缺失，使用菜单接口替代) */
+/** 获取用户权限 */
 export function getPermissions(): Promise<PermissionResponse> {
-  // TODO: 待后端实现 GET /api/auth/permissions
-  // 降级方案：从菜单接口获取权限树
-  return request.get<MenuTree[]>("/menus/user-menus").then((menus) => ({
-    menus,
-    permissions: extractPermissions(menus),
-    roles: [], // 角色信息从用户信息接口获取
-  }));
+  return request.get<PermissionResponse>("/auth/permissions");
 }
 
 /** 从菜单树提取权限标识 */

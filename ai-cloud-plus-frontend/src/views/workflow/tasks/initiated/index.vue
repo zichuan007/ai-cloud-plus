@@ -71,8 +71,11 @@ async function fetchData() {
   }
 }
 
-function handleDetail(_row: InstanceVO) {
-  // TODO: 查看进度
+function handleDetail(row: InstanceVO) {
+  router.push({
+    path: "/workflow/instances/detail",
+    query: { id: row.id },
+  });
 }
 </script>
 

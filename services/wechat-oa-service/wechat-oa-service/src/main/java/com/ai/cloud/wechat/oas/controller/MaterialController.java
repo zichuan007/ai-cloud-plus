@@ -23,6 +23,7 @@ import com.ai.cloud.wechat.oas.dao.entity.Material;
 import com.ai.cloud.wechat.oas.service.IMaterialService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 素材控制器
@@ -31,6 +32,7 @@ import lombok.RequiredArgsConstructor;
  * @version V1.0
  * @since 2026-04-11
  */
+@Slf4j
 @RestController
 @RequestMapping("/wechat-oa/materials")
 @RequiredArgsConstructor
@@ -94,18 +96,37 @@ public class MaterialController {
             @RequestParam(required = false) String category,
             @RequestParam("file") MultipartFile file) {
 
-        // TODO: 实现文件上传逻辑（本地存储或 OSS）
-        Material material = new Material();
-        material.setAccountId(accountId);
-        material.setType(type);
-        material.setName(name);
-        material.setCategory(category);
-        material.setFileSize(file.getSize());
-        material.setContentType(file.getContentType());
-        material.setIsPermanent(0);
+        try {
+            // 保存到本地存储（或 OSS）
+            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+            String uploadDir = System.getProperty("user.dir") + "/uploads/materials/";
+            java.io.File dir = new java.io.File(uploadDir);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
 
-        boolean result = materialService.save(material);
-        return result ? EnhancedResult.success("上传成功") : EnhancedResult.error("上传失败");
+            java.io.File dest = new java.io.File(uploadDir + fileName);
+            file.transferTo(dest);
+
+            String fileUrl = "/uploads/materials/" + fileName;
+
+            Material material = new Material();
+            material.setAccountId(accountId);
+            material.setType(type);
+            material.setName(name);
+            material.setCategory(category);
+            material.setFileSize(file.getSize());
+            material.setContentType(file.getContentType());
+            material.setFileUrl(fileUrl);
+            material.setIsPermanent(0);
+            material.setCreateTime(java.time.LocalDateTime.now());
+
+            boolean result = materialService.save(material);
+            return result ? EnhancedResult.success("上传成功") : EnhancedResult.error("上传失败");
+        } catch (Exception e) {
+            log.error("上传素材异常", e);
+            return EnhancedResult.error("上传异常: " + e.getMessage());
+        }
     }
 
     /** 上传到微信 */

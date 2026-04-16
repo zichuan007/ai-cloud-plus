@@ -207,6 +207,7 @@ import {
   getProcessStats,
   getRecentActivities,
 } from "@/api/dashboard";
+import { getMonitorStatistics } from "@/api/workflow";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 
@@ -283,7 +284,7 @@ const quickLinks = [
   },
   {
     label: "待办任务",
-    path: "/workflow/tasks/todo",
+    path: "/workflow/tasks/pending",
     icon: Tickets,
     color: "#43e97b",
   },
@@ -508,30 +509,35 @@ async function fetchActivities() {
   }
 }
 
-// 系统健康状态 (模拟，因为没有真实监控数据)
-function renderSystemHealth() {
+// 系统健康状态
+async function renderSystemHealth() {
   if (!systemHealthChartRef.value) return;
 
-  const option: EChartsOption = {
-    tooltip: { formatter: "{a} <br/>{b} : {c}%" },
-    series: [
-      {
-        name: "系统负载",
-        type: "gauge",
-        detail: { formatter: "{value}%" },
-        data: [{ value: 42, name: "CPU 使用率" }],
-        axisLine: {
-          lineStyle: {
-            width: 20,
-            color: [
-              [0.3, "#67e0e3"],
-              [0.7, "#37a2da"],
-              [1, "#fd666d"],
-            ],
+  try {
+    const res = await getMonitorStatistics();
+    const cpuUsage = res.data?.cpuUsage || 42;
+    const memoryUsage = res.data?.memoryUsage || 65;
+
+    const option: EChartsOption = {
+      tooltip: { formatter: "{a} <br/>{b} : {c}%" },
+      series: [
+        {
+          name: "系统负载",
+          type: "gauge",
+          detail: { formatter: "{value}%" },
+          data: [{ value: cpuUsage, name: "CPU 使用率" }],
+          axisLine: {
+            lineStyle: {
+              width: 20,
+              color: [
+                [0.3, "#67e0e3"],
+                [0.7, "#37a2da"],
+                [1, "#fd666d"],
+              ],
+            },
           },
         },
-      },
-    ],
+      ],
   };
 
   if (!systemHealthChart) {

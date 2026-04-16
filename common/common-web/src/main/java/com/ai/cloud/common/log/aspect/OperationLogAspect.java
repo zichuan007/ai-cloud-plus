@@ -19,6 +19,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.log.model.OperationLogRecord;
+import com.ai.cloud.common.log.store.OperationLogStore;
 
 /**
  * 操作日志切面
@@ -111,5 +112,8 @@ public class OperationLogAspect {
                 record.getIp(),
                 record.getExecuteTime(),
                 record.getSuccess());
+
+        // 存储到内存中供查询
+        OperationLogStore.addLog(record);
     }
 }

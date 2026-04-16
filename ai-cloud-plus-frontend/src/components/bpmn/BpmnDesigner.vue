@@ -471,15 +471,24 @@ function createNewDiagram() {
   }
 }
 
-function loadTemplate(tpl: any) {
-  // 这里可以根据模板 key 加载对应的 XML
-  // 暂时使用默认空白模板
-  if (tpl.key === "blank") {
-    createNewDiagram();
-  } else {
-    // 实际项目中应该从后端获取模板 XML
-    createNewDiagram();
+async function loadTemplate(tpl: any) {
+  try {
+    if (tpl.key === "blank") {
+      createNewDiagram();
+    } else {
+      // 从后端获取模板 XML
+      const res = await getModelXml(tpl.key);
+      if (res.data) {
+        await bpmnModeler.value.importXML(res.data);
+        bpmnModeler.value.get("canvas").zoom("fit-viewport");
+      } else {
+        createNewDiagram();
+      }
+    }
     ElMessage.success(`已加载模板: ${tpl.name}`);
+  } catch (error: any) {
+    console.error("加载模板失败:", error);
+    createNewDiagram();
   }
   templateVisible.value = false;
 }

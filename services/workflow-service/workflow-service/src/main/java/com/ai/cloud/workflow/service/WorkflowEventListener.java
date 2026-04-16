@@ -1,14 +1,20 @@
 package com.ai.cloud.workflow.service;
 
+import java.util.Map;
+
 import org.flowable.common.engine.api.delegate.event.FlowableEntityEvent;
 import org.flowable.common.engine.api.delegate.event.FlowableEvent;
 import org.flowable.common.engine.api.delegate.event.FlowableEventListener;
+import org.flowable.engine.RuntimeService;
 import org.flowable.task.api.history.HistoricTaskInstance;
 import org.springframework.stereotype.Component;
 
+import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.workflow.api.client.IRbacUserClient;
 import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
 import com.ai.cloud.workflow.api.dto.ProcessInstanceCompletionContext;
 import com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext;
+import com.ai.cloud.workflow.api.dto.RbacUserDto;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +34,8 @@ public class WorkflowEventListener implements FlowableEventListener {
     private final ProcessInstanceViewService processInstanceViewService;
     private final ApprovalRecordService approvalRecordService;
     private final NotificationDispatchService notificationDispatchService;
+    private final RuntimeService runtimeService;
+    private final IRbacUserClient rbacUserClient;
 
     @Override
     public void onEvent(FlowableEvent event) {
@@ -157,17 +165,16 @@ public class WorkflowEventListener implements FlowableEventListener {
     }
 
     /** 发送任务通知 */
-    private void sendTaskNotification(org.flowable.task.api.Task task, String receiverId, String eventType, String title) {
+    private void sendTaskNotification(
+            org.flowable.task.api.Task task, String receiverId, String eventType, String title) {
         try {
-            String initiatorId = getInitiatorId(task.getProcessInstanceId());
+            Long initiatorId = getInitiatorId(task.getProcessInstanceId());
             String initiatorName = getInitiatorName(task.getProcessInstanceId());
 
-            String content = String.format(
-                    "【%s】%n流程：%s%n节点：%s%n发起人：%s%n请及时处理",
-                    title,
-                    task.getProcessInstanceId(),
-                    task.getName(),
-                    initiatorName);
+            String content =
+                    String.format(
+                            "【%s】%n流程：%s%n节点：%s%n发起人：%s%n请及时处理",
+                            title, task.getProcessInstanceId(), task.getName(), initiatorName);
 
             notificationDispatchService.dispatchNotification(
                     task.getProcessInstanceId(),
@@ -185,55 +192,56 @@ public class WorkflowEventListener implements FlowableEventListener {
     }
 
     /** 审批通过通知发起人 */
-    private void sendApprovalNotification(HistoricTaskInstance task, String eventType, String title) {
+    private void sendApprovalNotification(
+            HistoricTaskInstance task, String eventType, String title) {
         try {
-            String initiatorId = getInitiatorId(task.getProcessInstanceId());
+            Long initiatorId = getInitiatorId(task.getProcessInstanceId());
             if (initiatorId == null) {
                 return;
             }
             String initiatorName = getInitiatorName(task.getProcessInstanceId());
             String approverName = getUserNameById(task.getAssignee());
 
-            String content = String.format(
-                    "【%s】%n流程：%s%n节点：%s%n审批人：%s",
-                    title,
-                    task.getProcessInstanceId(),
-                    task.getName(),
-                    approverName);
+            String content =
+                    String.format(
+                            "【%s】%n流程：%s%n节点：%s%n审批人：%s",
+                            title, task.getProcessInstanceId(), task.getName(), approverName);
 
             notificationDispatchService.dispatchNotification(
                     task.getProcessInstanceId(),
                     task.getId(),
                     eventType,
-                    initiatorId,
+                    initiatorId.toString(),
                     initiatorName,
                     title,
                     content,
                     java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
                     java.util.Map.of());
         } catch (Exception e) {
-            log.error("发送审批通知失败: taskId={}, initiatorId={}", task.getId(), getInitiatorId(task.getProcessInstanceId()), e);
+            log.error(
+                    "发送审批通知失败: taskId={}, initiatorId={}",
+                    task.getId(),
+                    getInitiatorId(task.getProcessInstanceId()),
+                    e);
         }
     }
 
     /** 流程完成通知发起人 */
     private void sendProcessCompletedNotification(String processInstanceId) {
         try {
-            String initiatorId = getInitiatorId(processInstanceId);
+            Long initiatorId = getInitiatorId(processInstanceId);
             if (initiatorId == null) {
                 return;
             }
             String initiatorName = getInitiatorName(processInstanceId);
 
-            String content = String.format(
-                    "【流程已完结】%n流程实例：%s%n结果：已通过%n感谢您的使用",
-                    processInstanceId);
+            String content = String.format("【流程已完结】%n流程实例：%s%n结果：已通过%n感谢您的使用", processInstanceId);
 
             notificationDispatchService.dispatchNotification(
                     processInstanceId,
                     null,
                     "PROCESS_COMPLETED",
-                    initiatorId,
+                    initiatorId.toString(),
                     initiatorName,
                     "流程已完结",
                     content,
@@ -386,24 +394,60 @@ public class WorkflowEventListener implements FlowableEventListener {
 
     /** 根据用户ID获取用户名 */
     private String getUserNameById(String userId) {
-        // 这里应该调用用户服务获取用户名
-        // 为演示目的，返回默认值
+        if (userId == null) {
+            return "未知用户";
+        }
+        try {
+            Long id = Long.valueOf(userId);
+            EnhancedResult<RbacUserDto> result = rbacUserClient.getUserById(id);
+            if (result != null && result.getData() != null) {
+                return result.getData().getNickname() != null
+                        ? result.getData().getNickname()
+                        : result.getData().getUsername();
+            }
+        } catch (Exception e) {
+            log.warn("获取用户信息失败: userId={}", userId, e);
+        }
         return "用户" + userId;
     }
 
     /** 根据流程实例ID获取发起人ID */
     private Long getInitiatorId(String processInstanceId) {
-        // 从流程变量中获取发起人ID
-        // 这里应该调用runtimeService获取变量
-        // 为演示目的，返回默认值
-        return 1L;
+        if (processInstanceId == null) {
+            return null;
+        }
+        try {
+            Map<String, Object> variables = runtimeService.getVariables(processInstanceId);
+            Object initiatorId = variables.get("initiatorId");
+            if (initiatorId != null) {
+                return Long.valueOf(initiatorId.toString());
+            }
+            return null;
+        } catch (Exception e) {
+            log.warn("获取发起人ID失败: processInstanceId={}", processInstanceId, e);
+            return null;
+        }
     }
 
     /** 根据流程实例ID获取发起人姓名 */
     private String getInitiatorName(String processInstanceId) {
-        // 从流程变量中获取发起人姓名
-        // 这里应该调用runtimeService获取变量
-        // 为演示目的，返回默认值
+        if (processInstanceId == null) {
+            return "未知发起人";
+        }
+        try {
+            Map<String, Object> variables = runtimeService.getVariables(processInstanceId);
+            Object initiatorName = variables.get("initiatorName");
+            if (initiatorName != null) {
+                return initiatorName.toString();
+            }
+            // 从发起人ID获取
+            Long initiatorId = getInitiatorId(processInstanceId);
+            if (initiatorId != null) {
+                return getUserNameById(initiatorId.toString());
+            }
+        } catch (Exception e) {
+            log.warn("获取发起人姓名失败: processInstanceId={}", processInstanceId, e);
+        }
         return "发起人";
     }
 }

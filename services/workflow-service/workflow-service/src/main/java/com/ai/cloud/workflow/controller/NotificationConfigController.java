@@ -8,15 +8,14 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
-import com.ai.cloud.workflow.api.vo.NotifyConfigVO;
 import com.ai.cloud.workflow.dao.entity.WfNotifyConfig;
 import com.ai.cloud.workflow.dao.mapper.WfNotifyConfigMapper;
 import com.ai.cloud.workflow.service.NotificationDispatchService;
@@ -25,12 +24,6 @@ import com.ai.cloud.workflow.service.notification.NotificationResult;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 通知配置控制器
@@ -47,6 +40,7 @@ public class NotificationConfigController {
 
     private final Map<String, NotificationChannel> channelMap;
     private final NotificationDispatchService dispatchService;
+
     @Autowired(required = false)
     private WfNotifyConfigMapper notifyConfigMapper;
 
@@ -136,7 +130,10 @@ public class NotificationConfigController {
 
     /** 获取通知规则配置列表 */
     @GetMapping("/configs")
-    @OperationLog(module = "通知配置", type = OperationLog.OperationType.QUERY, description = "获取通知规则列表")
+    @OperationLog(
+            module = "通知配置",
+            type = OperationLog.OperationType.QUERY,
+            description = "获取通知规则列表")
     public EnhancedResult<List<WfNotifyConfig>> getNotifyConfigs() {
         List<WfNotifyConfig> configs = notifyConfigMapper.selectList(null);
         return EnhancedResult.success(configs);

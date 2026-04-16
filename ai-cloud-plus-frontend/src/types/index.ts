@@ -64,18 +64,14 @@ export interface LoginResponse {
 /** 菜单树 */
 export interface MenuTree {
   id: number;
-  parentId: number;
   name: string;
   type: number;
-  icon?: string;
   path?: string;
   component?: string;
   permission?: string;
-  redirect?: string;
+  icon?: string;
   sort: number;
   visible: number;
-  keepAlive: number;
-  status: number;
   children?: MenuTree[];
 }
 
@@ -334,7 +330,7 @@ export interface ApprovalGroupCreateDTO {
 
 /** 动态表单字段定义 */
 export interface FormField {
-  type: 'input' | 'number' | 'select' | 'textarea' | 'date' | 'upload';
+  type: "input" | "number" | "select" | "textarea" | "date" | "upload";
   field: string;
   title: string;
   required?: boolean;

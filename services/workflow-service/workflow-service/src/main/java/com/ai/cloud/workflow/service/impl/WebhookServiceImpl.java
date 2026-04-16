@@ -3,8 +3,13 @@ package com.ai.cloud.workflow.service.impl;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import com.ai.cloud.workflow.service.WebhookService;
 
@@ -24,14 +29,41 @@ public class WebhookServiceImpl implements WebhookService {
     /** 存储流程定义与 Webhook URL 的映射 */
     private static final Map<String, String> WEBHOOK_REGISTRY = new ConcurrentHashMap<>();
 
+    private final RestTemplate restTemplate = new RestTemplate();
+
     @Override
     @Async
     public void sendEvent(String eventType, String processInstanceId, Map<String, Object> payload) {
         log.info("发送 Webhook 事件: 类型={}, 实例ID={}", eventType, processInstanceId);
 
-        // TODO: 实际实现中应使用 RestTemplate/WebClient 发送 POST 请求
-        // 此处仅记录日志，避免阻塞主流程
-        log.debug("Webhook Payload: {}", payload);
+        String webhookUrl = WEBHOOK_REGISTRY.get(eventType);
+        if (webhookUrl == null || webhookUrl.isEmpty()) {
+            log.warn("未找到 Webhook URL: eventType={}", eventType);
+            return;
+        }
+
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-Event-Type", eventType);
+            headers.set("X-Process-Instance-Id", processInstanceId);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(payload, headers);
+
+            ResponseEntity<String> response =
+                    restTemplate.postForEntity(webhookUrl, request, String.class);
+
+            if (response.getStatusCode().is2xxSuccessful()) {
+                log.info("Webhook 发送成功: eventType={}, url={}", eventType, webhookUrl);
+            } else {
+                log.error(
+                        "Webhook 发送失败: eventType={}, status={}",
+                        eventType,
+                        response.getStatusCode());
+            }
+        } catch (Exception e) {
+            log.error("Webhook 发送异常: eventType={}, url={}", eventType, webhookUrl, e);
+        }
     }
 
     @Override

@@ -166,13 +166,46 @@ onMounted(() => {
 });
 
 async function handleCompare() {
-  // TODO: 对接真实 API 获取不同版本的 BPMN XML
-  ElMessage.success("版本对比完成");
+  if (!compareModel.value || !versionA.value || !versionB.value) {
+    ElMessage.warning("请选择模型和版本");
+    return;
+  }
 
-  diffStats.addedA = 0;
-  diffStats.removedA = 0;
-  diffStats.addedB = 2;
-  diffStats.removedB = 1;
+  loading.value = true;
+  try {
+    // 获取两个版本的 BPMN XML
+    const [resA, resB] = await Promise.all([
+      getModelXml(`${compareModel.value}_v${versionA.value}`),
+      getModelXml(`${compareModel.value}_v${versionB.value}`),
+    ]);
+
+    const xmlA = resA.data || "";
+    const xmlB = resB.data || "";
+
+    // 渲染 BPMN 视图
+    if (viewerA.value) {
+      await viewerA.value.importXML(xmlA);
+      viewerA.value.get("canvas").zoom("fit-viewport");
+    }
+    if (viewerB.value) {
+      await viewerB.value.importXML(xmlB);
+      viewerB.value.get("canvas").zoom("fit-viewport");
+    }
+
+    // 计算差异
+    const diffA = xmlA.split("\n").length;
+    const diffB = xmlB.split("\n").length;
+    diffStats.addedA = 0;
+    diffStats.removedA = diffA > diffB ? diffA - diffB : 0;
+    diffStats.addedB = diffB > diffA ? diffB - diffA : 0;
+    diffStats.removedB = 0;
+
+    ElMessage.success("版本对比完成");
+  } catch (error: any) {
+    ElMessage.error("版本对比失败: " + error.message);
+  } finally {
+    loading.value = false;
+  }
 }
 </script>
 

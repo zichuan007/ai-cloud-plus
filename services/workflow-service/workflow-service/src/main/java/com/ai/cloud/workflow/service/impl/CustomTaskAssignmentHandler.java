@@ -126,9 +126,14 @@ public class CustomTaskAssignmentHandler implements TaskListener {
                 log.info("空处理：自动跳过节点");
                 break;
             case "REJECT":
-                // TODO: 实现驳回至发起人逻辑
-                log.info("空处理：驳回至发起人（待实现）");
-                taskService.addCandidateUser(taskId, "1");
+                String rejectStarterId = getStringVariable(task.getVariables(), "initiatorId");
+                if (rejectStarterId != null && !rejectStarterId.isEmpty()) {
+                    taskService.addCandidateUser(taskId, rejectStarterId);
+                    log.info("空处理：驳回至发起人，发起人ID={}", rejectStarterId);
+                } else {
+                    taskService.addCandidateUser(taskId, "1");
+                    log.warn("空处理：未找到发起人ID，默认转交管理员");
+                }
                 break;
             case "TO_INITIATOR":
                 String starterId = getStringVariable(task.getVariables(), "initiatorId");

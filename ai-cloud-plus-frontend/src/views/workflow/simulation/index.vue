@@ -56,9 +56,7 @@
             <div class="canvas-header">
               <span>当前模拟：{{ selectedModel.name }}</span>
               <div class="canvas-actions">
-                <el-tooltip content="点击左侧工具栏的模拟图标开启 Token 流转">
-                  <el-tag type="success">模拟模式</el-tag>
-                </el-tooltip>
+                <el-tag type="success">流程预览</el-tag>
               </div>
             </div>
             <BpmnViewer

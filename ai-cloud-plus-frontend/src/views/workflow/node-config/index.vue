@@ -120,6 +120,7 @@ import {
   createNodeConfig,
   updateNodeConfig,
   deleteNodeConfig,
+  getDefinitionList,
 } from '@/api/workflow';
 import type { NodeAssigneeConfigVO } from '@/types';
 
@@ -136,11 +137,8 @@ const signMap: Record<string, string> = {
   COUNTER_SIGN: '会签',
 };
 
-// 流程列表（示例）
-const processList = ref([
-  { key: 'leave_approval', name: '请假审批' },
-  { key: 'universal_approval', name: '通用审批' },
-]);
+// 流程列表
+const processList = ref<Array<{ key: string; name: string }>>([]);
 const selectedProcessKey = ref('');
 
 const configList = ref<NodeAssigneeConfigVO[]>([]);
@@ -183,6 +181,18 @@ const loadConfigs = async () => {
     ElMessage.error('加载配置失败');
   } finally {
     loading.value = false;
+  }
+};
+
+const loadProcessList = async () => {
+  try {
+    const res = await getDefinitionList({ pageNum: 1, pageSize: 100 });
+    processList.value = (res.data || []).map((item: any) => ({
+      key: item.key || item.processDefinitionKey,
+      name: item.name || item.processDefinitionName,
+    }));
+  } catch (error) {
+    console.error('获取流程列表失败:', error);
   }
 };
 
@@ -273,7 +283,8 @@ const handleDelete = async (row: NodeAssigneeConfigVO) => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
+  await loadProcessList();
   if (processList.value.length > 0) {
     selectedProcessKey.value = processList.value[0].key;
     loadConfigs();

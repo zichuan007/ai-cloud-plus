@@ -174,7 +174,7 @@ async function handleApprove() {
   try {
     await approveTask(taskId, approvalForm.comment);
     ElMessage.success("审批成功");
-    router.push("/workflow/tasks/todo");
+    router.push("/workflow/tasks/pending");
   } catch {
     ElMessage.error("审批失败");
   }
@@ -191,7 +191,7 @@ async function handleReject() {
   try {
     await rejectTask(taskId, approvalForm.comment);
     ElMessage.success("已驳回");
-    router.push("/workflow/tasks/todo");
+    router.push("/workflow/tasks/pending");
   } catch {
     ElMessage.error("驳回失败");
   }
@@ -212,7 +212,7 @@ async function handleTransfer() {
           approvalForm.comment || "转办",
         );
         ElMessage.success("转办成功");
-        router.push("/workflow/tasks/todo");
+router.push("/workflow/tasks/pending");
       } catch (error: any) {
         ElMessage.error(`转办失败: ${error.message}`);
       }

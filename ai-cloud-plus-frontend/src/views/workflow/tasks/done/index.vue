@@ -52,8 +52,11 @@ async function fetchData() {
   }
 }
 
-function handleDetail(_row: TodoTaskVO) {
-  // TODO: 查看详情
+function handleDetail(row: TodoTaskVO) {
+  router.push({
+    path: "/workflow/instances/detail",
+    query: { id: row.processInstanceId },
+  });
 }
 </script>
 

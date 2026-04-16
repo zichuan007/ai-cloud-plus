@@ -1,6 +1,7 @@
 package com.ai.cloud.rbac.controller;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.service.IMenuService;
+import com.ai.cloud.rbac.vo.MenuTreeVO;
 
 import lombok.RequiredArgsConstructor;
 
@@ -76,12 +78,10 @@ public class MenuController extends BaseController {
 
     /** 查询菜单树（用于菜单管理页面展示） */
     @GetMapping("/tree")
-    public EnhancedResult<List<Menu>> getMenuTree() {
-        // 1. 获取所有菜单
+    public EnhancedResult<List<MenuTreeVO>> getMenuTree() {
         List<Menu> menus = menuService.list();
-        // 2. 构建树形结构
         List<Menu> tree = menuService.buildRouterTree(menus);
-        return EnhancedResult.success(tree);
+        return EnhancedResult.success(convertToVO(tree));
     }
 
     /** 查询菜单详情 */
@@ -134,21 +134,20 @@ public class MenuController extends BaseController {
 
     /** 获取当前用户菜单树（与前端API路径对应） */
     @GetMapping("/user-menus")
-    public EnhancedResult<Object> getCurrentUserMenus() {
-        // 从当前用户上下文获取用户ID
+    public EnhancedResult<List<MenuTreeVO>> getCurrentUserMenus() {
         Long userId = UserContextHolder.getCurrentUserId();
         if (userId == null) {
             return EnhancedResult.unauthorized("用户未登录");
         }
 
         List<Menu> menus = menuService.findMenusByUserId(userId);
-        Object tree = menuService.buildRouterTree(menus);
-        return EnhancedResult.success(tree);
+        List<Menu> tree = menuService.buildRouterTree(menus);
+        return EnhancedResult.success(convertToVO(tree));
     }
 
     /** 获取用户菜单树 */
     @GetMapping("/tree/{userId}")
-    public EnhancedResult<Object> getUserMenuTree(@PathVariable String userId) {
+    public EnhancedResult<List<MenuTreeVO>> getUserMenuTree(@PathVariable String userId) {
 
         Long userIdNum;
         try {
@@ -158,7 +157,30 @@ public class MenuController extends BaseController {
         }
 
         List<Menu> menus = menuService.findMenusByUserId(userIdNum);
-        Object tree = menuService.buildRouterTree(menus);
-        return EnhancedResult.success(tree);
+        List<Menu> tree = menuService.buildRouterTree(menus);
+        return EnhancedResult.success(convertToVO(tree));
+    }
+
+    /** 将 Menu 实体转换为 MenuTreeVO */
+    private List<MenuTreeVO> convertToVO(List<Menu> menus) {
+        return menus.stream().map(this::toVO).collect(Collectors.toList());
+    }
+
+    /** 单个菜单转换 */
+    private MenuTreeVO toVO(Menu menu) {
+        MenuTreeVO vo = new MenuTreeVO();
+        vo.setId(menu.getId());
+        vo.setName(menu.getName());
+        vo.setType(menu.getType());
+        vo.setPath(menu.getPath());
+        vo.setComponent(menu.getComponent());
+        vo.setPermission(menu.getPermission());
+        vo.setIcon(menu.getIcon());
+        vo.setSort(menu.getSort());
+        vo.setVisible(menu.getVisible());
+        if (menu.getChildren() != null && !menu.getChildren().isEmpty()) {
+            vo.setChildren(convertToVO(menu.getChildren()));
+        }
+        return vo;
     }
 }
