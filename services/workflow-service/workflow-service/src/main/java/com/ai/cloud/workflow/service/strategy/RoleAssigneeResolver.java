@@ -41,7 +41,9 @@ public class RoleAssigneeResolver implements AssigneeResolver {
         List<Long> roleIds = config.getJSONArray("roleIds").toJavaList(Long.class);
         try {
             // 调用 RBAC 服务查询角色下的用户
-            var response = rbacUserClient.getUsersByRoleIds(roleIds);
+            com.ai.cloud.common.core.response.EnhancedResult<
+                            List<com.ai.cloud.workflow.api.dto.RbacUserDto>>
+                    response = rbacUserClient.getUsersByRoleIds(roleIds);
             if (response != null && response.getData() != null) {
                 List<Long> userIds =
                         response.getData().stream()

@@ -9,7 +9,6 @@ import javax.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,8 +20,8 @@ import com.ai.cloud.common.cache.lock.DistributedLock;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.id.snowflake.IdGenerator;
 import com.ai.cloud.common.log.annotation.OperationLog;
-import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
+import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
 import com.ai.cloud.rbac.api.dto.RefreshRequest;
@@ -157,30 +156,22 @@ public class AuthController {
         return EnhancedResult.success("登出成功");
     }
 
-    /** 获取当前用户信息 (Redis 缓存) */
+    /** 获取当前用户信息 (使用网关透传的用户上下文) */
     @GetMapping("/info")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
-    public EnhancedResult<User> getCurrentUserInfo(@RequestHeader("Authorization") String token) {
-
-        if (token.startsWith("Bearer ")) {
-            token = token.substring(7);
+    public EnhancedResult<User> getCurrentUserInfo() {
+        Long userId = UserContextHolder.getCurrentUserId();
+        if (userId == null) {
+            return EnhancedResult.unauthorized("用户未登录");
         }
 
-        String userIdStr =
-                jwtUtil.getUserIdFromToken(token) != null
-                        ? String.valueOf(jwtUtil.getUserIdFromToken(token))
-                        : null;
-        if (userIdStr != null) {
-            Long userId = Long.parseLong(userIdStr);
-            String userInfoKey = CacheConstants.USER_INFO_KEY + userId;
-
-            User cachedUser = RedisUtil.get(userInfoKey, User.class);
-            if (cachedUser != null) {
-                return EnhancedResult.success(cachedUser);
-            }
+        String userInfoKey = CacheConstants.USER_INFO_KEY + userId;
+        User cachedUser = RedisUtil.get(userInfoKey, User.class);
+        if (cachedUser != null) {
+            return EnhancedResult.success(cachedUser);
         }
 
-        User user = userService.getCurrentUser(token);
+        User user = userService.getById(userId);
         return EnhancedResult.success(user);
     }
 
@@ -214,27 +205,21 @@ public class AuthController {
         return EnhancedResult.success(response);
     }
 
-    /** 获取用户权限菜单树 */
+    /** 获取用户权限菜单树 (使用网关透传的用户上下文) */
     @GetMapping("/permissions")
-    public EnhancedResult<List<Menu>> getUserPermissions(
-            @RequestHeader("Authorization") String token) {
-
-        if (token.startsWith("Bearer ")) {
-            token = token.substring(7);
+    public EnhancedResult<List<Menu>> getUserPermissions() {
+        Long userId = UserContextHolder.getCurrentUserId();
+        if (userId == null) {
+            return EnhancedResult.unauthorized("用户未登录");
         }
 
-        User user = userService.getCurrentUser(token);
-        if (user == null) {
-            throw new TokenAuthenticationException("用户未登录或令牌已过期");
-        }
-
-        String cacheKey = CacheConstants.USER_MENUS_KEY + user.getId();
+        String cacheKey = CacheConstants.USER_MENUS_KEY + userId;
         List<Menu> cachedMenus = RedisUtil.get(cacheKey, List.class);
         if (cachedMenus != null) {
             return EnhancedResult.success(cachedMenus);
         }
 
-        List<Menu> menuTree = menuService.getUserMenuTree(user.getId());
+        List<Menu> menuTree = menuService.getUserMenuTree(userId);
         RedisUtil.set(cacheKey, menuTree, Duration.ofMinutes(30));
         return EnhancedResult.success(menuTree);
     }

@@ -43,7 +43,8 @@ public class DeptLeaderResolver implements AssigneeResolver {
 
         try {
             // 调用 RBAC 服务查询部门主管
-            var response = rbacUserClient.getDeptLeader(context.getStarterId(), level);
+            com.ai.cloud.common.core.response.EnhancedResult<RbacUserDto> response =
+                    rbacUserClient.getDeptLeader(context.getStarterId(), level);
             if (response != null && response.getData() != null) {
                 RbacUserDto leader = response.getData();
                 List<Long> userIds = Collections.singletonList(Long.valueOf(leader.getId()));

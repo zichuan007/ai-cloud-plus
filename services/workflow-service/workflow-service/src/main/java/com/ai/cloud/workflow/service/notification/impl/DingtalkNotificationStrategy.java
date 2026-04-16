@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.service.notification.impl;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import javax.crypto.Mac;
@@ -94,12 +95,14 @@ public class DingtalkNotificationStrategy implements NotificationChannel {
 
     /** 构建钉钉消息体 */
     private Map<String, Object> buildDingtalkMessage(String title, String content) {
-        return Map.of(
-                "msgtype",
-                "markdown",
-                "markdown",
-                Map.of(
-                        "title", title,
-                        "text", content));
+        Map<String, Object> markdown = new HashMap<>();
+        markdown.put("title", title);
+        markdown.put("text", content);
+
+        Map<String, Object> message = new HashMap<>();
+        message.put("msgtype", "markdown");
+        message.put("markdown", markdown);
+
+        return message;
     }
 }

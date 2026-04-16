@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.service.notification.impl;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -75,16 +76,17 @@ public class FeishuNotificationStrategy implements NotificationChannel {
     /** 获取 tenant_access_token */
     private String getTenantAccessToken(String appId, String appSecret) {
         try {
+            Map<String, String> body = new HashMap<>();
+            body.put("app_id", appId);
+            body.put("app_secret", appSecret);
+
             String response =
                     webClient
                             .post()
                             .uri(
                                     "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal")
                             .contentType(MediaType.APPLICATION_JSON)
-                            .bodyValue(
-                                    Map.of(
-                                            "app_id", appId,
-                                            "app_secret", appSecret))
+                            .bodyValue(body)
                             .retrieve()
                             .bodyToMono(String.class)
                             .block();
@@ -105,22 +107,30 @@ public class FeishuNotificationStrategy implements NotificationChannel {
     /** 构建飞书消息体 */
     private Map<String, Object> buildFeishuMessage(
             String receiverId, String title, String content) {
-        return Map.of(
-                "receive_id",
-                receiverId,
-                "msg_type",
-                "interactive",
-                "content",
-                Map.of(
-                        "header",
-                        Map.of("title", Map.of("tag", "plain_text", "content", title)),
-                        "elements",
-                        new Object[] {
-                            Map.of(
-                                    "tag",
-                                    "div",
-                                    "text",
-                                    Map.of("tag", "lark_md", "content", content))
-                        }));
+        Map<String, Object> titleMap = new HashMap<>();
+        titleMap.put("tag", "plain_text");
+        titleMap.put("content", title);
+
+        Map<String, Object> header = new HashMap<>();
+        header.put("title", titleMap);
+
+        Map<String, Object> text = new HashMap<>();
+        text.put("tag", "lark_md");
+        text.put("content", content);
+
+        Map<String, Object> element = new HashMap<>();
+        element.put("tag", "div");
+        element.put("text", text);
+
+        Map<String, Object> feishuContent = new HashMap<>();
+        feishuContent.put("header", header);
+        feishuContent.put("elements", new Object[] {element});
+
+        Map<String, Object> message = new HashMap<>();
+        message.put("receive_id", receiverId);
+        message.put("msg_type", "interactive");
+        message.put("content", feishuContent);
+
+        return message;
     }
 }

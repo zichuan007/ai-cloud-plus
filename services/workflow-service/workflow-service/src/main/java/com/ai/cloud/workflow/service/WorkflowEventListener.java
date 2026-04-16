@@ -185,7 +185,7 @@ public class WorkflowEventListener implements FlowableEventListener {
                     title,
                     content,
                     java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
-                    java.util.Map.of());
+                    java.util.Collections.emptyMap());
         } catch (Exception e) {
             log.error("发送任务通知失败: taskId={}, receiverId={}", task.getId(), receiverId, e);
         }
@@ -216,7 +216,7 @@ public class WorkflowEventListener implements FlowableEventListener {
                     title,
                     content,
                     java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
-                    java.util.Map.of());
+                    java.util.Collections.emptyMap());
         } catch (Exception e) {
             log.error(
                     "发送审批通知失败: taskId={}, initiatorId={}",
@@ -246,7 +246,7 @@ public class WorkflowEventListener implements FlowableEventListener {
                     "流程已完结",
                     content,
                     java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
-                    java.util.Map.of());
+                    java.util.Collections.emptyMap());
         } catch (Exception e) {
             log.error("发送流程完结通知失败: processInstanceId={}", processInstanceId, e);
         }

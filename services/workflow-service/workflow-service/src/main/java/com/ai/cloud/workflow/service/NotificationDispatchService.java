@@ -1,6 +1,7 @@
 package com.ai.cloud.workflow.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -60,7 +61,8 @@ public class NotificationDispatchService {
                 continue;
             }
 
-            Map<String, Object> config = channelConfigs.getOrDefault(channelCode, Map.of());
+            Map<String, Object> config =
+                    channelConfigs.getOrDefault(channelCode, Collections.emptyMap());
 
             // 异步发送
             CompletableFuture<Void> future =

@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.service.notification.impl;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -103,22 +104,18 @@ public class WechatWorkNotificationStrategy implements NotificationChannel {
     /** 构建企业微信消息体 */
     private Map<String, Object> buildWechatMessage(
             String userId, String agentId, String title, String content) {
-        return Map.of(
-                "touser",
-                userId,
-                "msgtype",
-                "textcard",
-                "agentid",
-                agentId,
-                "textcard",
-                Map.of(
-                        "title",
-                        title,
-                        "description",
-                        content,
-                        "url",
-                        "https://example.com",
-                        "btntxt",
-                        "查看详情"));
+        Map<String, Object> textCard = new HashMap<>();
+        textCard.put("title", title);
+        textCard.put("description", content);
+        textCard.put("url", "https://example.com");
+        textCard.put("btntxt", "查看详情");
+
+        Map<String, Object> message = new HashMap<>();
+        message.put("touser", userId);
+        message.put("msgtype", "textcard");
+        message.put("agentid", agentId);
+        message.put("textcard", textCard);
+
+        return message;
     }
 }

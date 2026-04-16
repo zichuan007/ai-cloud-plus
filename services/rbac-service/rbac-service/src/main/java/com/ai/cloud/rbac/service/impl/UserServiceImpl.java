@@ -60,6 +60,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public User findByUsername(String username) {
+
         String cacheKey = CacheConstants.USER_INFO_KEY + username;
 
         // 1. 查缓存
@@ -103,16 +104,19 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public List<String> findRoleCodesByUserId(Long userId) {
+
         return userMapper.selectRoleCodesByUserId(userId);
     }
 
     @Override
     public List<String> findPermissionsByUserId(Long userId) {
+
         return userMapper.selectPermissionsByUserId(userId);
     }
 
     @Override
     public User login(String username, String password) {
+
         User user = userMapper.selectByUsername(username);
         if (user == null) {
             log.warn("登录失败：用户 {} 不存在", username);
@@ -154,26 +158,23 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public User getCurrentUser(String token) {
-        Long userId = getUserIdFromToken(token);
-        return this.getById(userId);
-    }
-
-    private String generateToken(User user) {
-        boolean isAdmin = user.getRoleIds() != null && user.getRoleIds().contains("1");
-        return jwtUtil.generateTokenWithFullClaims(
-                user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin);
-    }
-
-    private Long getUserIdFromToken(String token) {
+        // 优先从网关透传的上下文中获取用户 ID
+        Long userId = com.ai.cloud.common.security.util.UserContextHolder.getCurrentUserId();
+        if (userId != null) {
+            return this.getById(userId);
+        }
+        // 兜底：如果上下文为空（如直接调用该服务），则从 Token 解析
         Claims claims = jwtUtil.parseClaims(token);
         if (claims != null) {
-            return claims.get(Constants.USER_ID_CLAIM, Long.class);
+            Long userIdFromToken = claims.get(Constants.USER_ID_CLAIM, Long.class);
+            return this.getById(userIdFromToken);
         }
         return null;
     }
 
     @Override
     public boolean updatePassword(Long userId, UpdatePasswordDto updatePasswordDto) {
+
         if (!updatePasswordDto.getNewPassword().equals(updatePasswordDto.getConfirmPassword())) {
             throw new BusinessException("新密码与确认密码不一致");
         }
@@ -208,39 +209,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
-    public boolean isTokenValidForRefresh(String token) {
-        if (!jwtUtil.validateToken(token)) {
-            return false;
-        }
-        return jwtUtil.isTokenExpiringSoon(token);
-    }
-
-    @Override
-    public String refreshToken(String token) {
-        Claims claims = jwtUtil.parseClaims(token);
-        if (claims == null || claims.getSubject() == null) {
-            throw new BusinessException("无效的令牌");
-        }
-
-        String username = claims.getSubject();
-        Long userId = claims.get(Constants.USER_ID_CLAIM, Long.class);
-
-        if (userId == null) {
-            User user = findByUsername(username);
-            if (user != null) {
-                userId = user.getId();
-            }
-        }
-
-        if (username != null && userId != null) {
-            return jwtUtil.generateTokenWithClaims(username, userId);
-        }
-
-        throw new BusinessException("无法刷新令牌：用户信息缺失");
-    }
-
-    @Override
     public boolean isPasswordInHistory(Long userId, String newPassword, int historyCount) {
+
         List<PasswordHistory> histories =
                 passwordHistoryService.getRecentPasswords(userId, historyCount);
 
@@ -254,6 +224,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public boolean addPasswordToHistory(Long userId, String hashedPassword) {
+
         return passwordHistoryService.addPasswordToHistory(userId, hashedPassword);
     }
 
@@ -309,6 +280,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     /** 重写save方法，委托给 saveUser 方法处理 */
     @Override
     public boolean save(User entity) {
+
         try {
             saveUser(entity);
             return true;
@@ -321,6 +293,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     /** 重写updateById方法，处理密码字段更新 */
     @Override
     public boolean updateById(User entity) {
+
         if (entity.getPassword() != null && !entity.getPassword().isEmpty()) {
             if (!passwordService.isEncoded(entity.getPassword())) {
                 entity.setPassword(passwordService.encode(entity.getPassword()));
@@ -331,6 +304,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public String encodePassword(String rawPassword) {
+
         return passwordService.encode(rawPassword);
     }
 }

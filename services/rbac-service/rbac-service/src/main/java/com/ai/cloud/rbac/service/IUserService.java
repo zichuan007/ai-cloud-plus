@@ -67,22 +67,6 @@ public interface IUserService extends IService<User> {
     boolean updatePassword(Long userId, UpdatePasswordDto updatePasswordDto);
 
     /**
-     * 检查令牌是否可以刷新
-     *
-     * @param token 令牌
-     * @return 是否可以刷新
-     */
-    boolean isTokenValidForRefresh(String token);
-
-    /**
-     * 刷新令牌
-     *
-     * @param token 原始令牌
-     * @return 新令牌
-     */
-    String refreshToken(String token);
-
-    /**
      * 检查密码是否在历史记录中
      *
      * @param userId 用户ID
