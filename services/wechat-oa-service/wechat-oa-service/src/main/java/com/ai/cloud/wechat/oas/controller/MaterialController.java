@@ -199,4 +199,22 @@ public class MaterialController {
         boolean result = materialService.removeById(id);
         return result ? EnhancedResult.success("删除素材成功") : EnhancedResult.error("删除素材失败");
     }
+
+    /**
+     * 批量删除素材
+     *
+     * @param ids 素材ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "素材管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除素材")
+    public EnhancedResult<String> batchDeleteMaterial(@RequestBody List<Long> ids) {
+        boolean result = materialService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除素材成功") : EnhancedResult.error("批量删除素材失败");
+    }
 }

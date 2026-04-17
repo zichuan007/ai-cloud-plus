@@ -2,9 +2,11 @@ package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
 
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -113,5 +115,41 @@ public class FanUserController {
     public EnhancedResult<String> syncFans(@RequestParam Long accountId) {
         boolean result = fanUserService.syncFansFromWechat(accountId);
         return result ? EnhancedResult.success("同步粉丝成功") : EnhancedResult.error("同步粉丝失败");
+    }
+
+    /**
+     * 删除粉丝
+     *
+     * @param id 粉丝ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @DeleteMapping("/{id}")
+    @OperationLog(
+            module = "粉丝管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除粉丝")
+    public EnhancedResult<String> deleteFan(@PathVariable Long id) {
+        boolean result = fanUserService.removeById(id);
+        return result ? EnhancedResult.success("删除粉丝成功") : EnhancedResult.error("删除粉丝失败");
+    }
+
+    /**
+     * 批量删除粉丝
+     *
+     * @param ids 粉丝ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "粉丝管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除粉丝")
+    public EnhancedResult<String> batchDeleteFan(@RequestBody List<Long> ids) {
+        boolean result = fanUserService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除粉丝成功") : EnhancedResult.error("批量删除粉丝失败");
     }
 }

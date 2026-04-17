@@ -44,9 +44,16 @@ public class WechatAccountServiceImpl extends ServiceImpl<WechatAccountMapper, W
             return false;
         }
 
+        // 校验 appId 和 appSecret 是否已配置
+        if (account.getAppId() == null || account.getAppId().isEmpty()
+                || account.getAppSecret() == null || account.getAppSecret().isEmpty()) {
+            log.error("公众号 AppID 或 AppSecret 未配置, accountId={}", accountId);
+            return false;
+        }
+
         try {
-            // 调用微信 API 获取 access_token
-            String token = wechatApiClient.getAccessToken();
+            // 调用微信 API 获取 access_token (使用账号独立的 appId/appSecret)
+            String token = wechatApiClient.getAccessToken(account.getAppId(), account.getAppSecret());
             if (token == null || token.isEmpty()) {
                 log.error("调用微信 API 获取 access_token 失败, accountId={}", accountId);
                 return false;

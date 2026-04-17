@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
  * 微信公众号 API 调用封装
  *
  * @author libin
- * @version V1.0
+ * @version V2.0
  * @since 2026-04-15
  */
 @Slf4j
@@ -37,8 +37,14 @@ public class WechatApiClient {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    /** 获取 access_token */
+    /** 获取 access_token (使用全局配置，仅用于测试) */
+    @Deprecated
     public String getAccessToken() {
+        return getAccessToken(appId, appSecret);
+    }
+
+    /** 获取 access_token (支持多账号) */
+    public String getAccessToken(String appId, String appSecret) {
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s",
@@ -60,6 +66,46 @@ public class WechatApiClient {
         } catch (Exception e) {
             log.error("获取 access_token 异常", e);
             return null;
+        }
+    }
+
+    /** 获取用户详情 */
+    public JSONObject getUserInfo(String accessToken, String openId) {
+        String url =
+                String.format(
+                        "https://api.weixin.qq.com/cgi-bin/user/info?access_token=%s&openid=%s&lang=zh_CN",
+                        accessToken, openId);
+
+        try {
+            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            return JSON.parseObject(response.getBody());
+        } catch (Exception e) {
+            log.error("获取用户详情异常, openId={}", openId, e);
+            return new JSONObject();
+        }
+    }
+
+    /** 批量获取用户详情 */
+    public JSONObject batchGetUserInfo(String accessToken, JSONArray userList) {
+        String url =
+                String.format(
+                        "https://api.weixin.qq.com/cgi-bin/user/info/batchget?access_token=%s",
+                        accessToken);
+
+        try {
+            JSONObject body = new JSONObject();
+            body.put("user_list", userList);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<String> request = new HttpEntity<>(body.toJSONString(), headers);
+
+            ResponseEntity<String> response =
+                    restTemplate.postForEntity(url, request, String.class);
+            return JSON.parseObject(response.getBody());
+        } catch (Exception e) {
+            log.error("批量获取用户详情异常", e);
+            return new JSONObject();
         }
     }
 

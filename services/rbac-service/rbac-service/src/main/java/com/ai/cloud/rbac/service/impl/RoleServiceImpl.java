@@ -13,6 +13,8 @@ import com.ai.cloud.rbac.dao.mapper.RoleDeptMapper;
 import com.ai.cloud.rbac.dao.mapper.RoleMapper;
 import com.ai.cloud.rbac.service.IRoleService;
 
+import com.ai.cloud.common.security.util.UserContextHolder;
+
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -49,7 +51,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
 
         // 如果是自定义模式，插入新的关联
         if (dto.getDataScope() == 5 && dto.getDeptIds() != null && !dto.getDeptIds().isEmpty()) {
-            roleDeptMapper.insertBatch(dto.getRoleId(), dto.getDeptIds());
+            roleDeptMapper.insertBatch(dto.getRoleId(), dto.getDeptIds(), String.valueOf(UserContextHolder.getCurrentUserId()));
         }
     }
 }

@@ -119,4 +119,22 @@ public class WechatMenuController {
         boolean result = menuService.removeById(id);
         return result ? EnhancedResult.success("删除菜单成功") : EnhancedResult.error("删除菜单失败");
     }
+
+    /**
+     * 批量删除菜单
+     *
+     * @param ids 菜单ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "菜单管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除菜单")
+    public EnhancedResult<String> batchDeleteMenu(@RequestBody List<Long> ids) {
+        boolean result = menuService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除菜单成功") : EnhancedResult.error("批量删除菜单失败");
+    }
 }

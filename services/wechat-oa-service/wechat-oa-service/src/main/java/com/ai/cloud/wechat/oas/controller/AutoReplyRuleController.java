@@ -1,11 +1,9 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +22,7 @@ import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.dto.AutoReplyRuleCreateDto;
 import com.ai.cloud.wechat.oas.api.dto.AutoReplyRuleDto;
+import com.ai.cloud.wechat.oas.converter.AutoReplyRuleConverter;
 import com.ai.cloud.wechat.oas.dao.entity.AutoReplyRule;
 import com.ai.cloud.wechat.oas.service.IAutoReplyRuleService;
 
@@ -42,6 +41,7 @@ import lombok.RequiredArgsConstructor;
 public class AutoReplyRuleController {
 
     private final IAutoReplyRuleService ruleService;
+    private final AutoReplyRuleConverter autoReplyRuleConverter;
 
     /**
      * 分页查询自动回复规则列表
@@ -73,7 +73,7 @@ public class AutoReplyRuleController {
         IPage<AutoReplyRule> rulePage = ruleService.page(pageObj, wrapper);
 
         List<AutoReplyRuleDto> dtoList =
-                rulePage.getRecords().stream().map(this::convertToDto).collect(Collectors.toList());
+                autoReplyRuleConverter.toDTOList(rulePage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,
@@ -82,7 +82,14 @@ public class AutoReplyRuleController {
                 (int) rulePage.getCurrent());
     }
 
-    /** 查询自动回复规则详情 */
+    /**
+     * 查询自动回复规则详情
+     *
+     * @param id 规则ID
+     * @return EnhancedResult<AutoReplyRuleDto> 自动回复规则详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(
             module = "自动回复",
@@ -93,7 +100,7 @@ public class AutoReplyRuleController {
         if (rule == null) {
             return EnhancedResult.notFound("规则不存在");
         }
-        return EnhancedResult.success(convertToDto(rule));
+        return EnhancedResult.success(autoReplyRuleConverter.toDTO(rule));
     }
 
     /**
@@ -182,6 +189,24 @@ public class AutoReplyRuleController {
     }
 
     /**
+     * 批量删除自动回复规则
+     *
+     * @param ids 规则ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "自动回复",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除自动回复规则")
+    public EnhancedResult<String> batchDeleteRule(@RequestBody List<Long> ids) {
+        boolean result = ruleService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除规则成功") : EnhancedResult.error("批量删除规则失败");
+    }
+
+    /**
      * 启用/禁用规则
      *
      * @param id 规则ID
@@ -204,15 +229,5 @@ public class AutoReplyRuleController {
         rule.setEnabled(enabled);
         boolean result = ruleService.updateById(rule);
         return result ? EnhancedResult.success("操作成功") : EnhancedResult.error("操作失败");
-    }
-
-    /** 将实体转换为 DTO */
-    private AutoReplyRuleDto convertToDto(AutoReplyRule rule) {
-        if (rule == null) {
-            return null;
-        }
-        AutoReplyRuleDto dto = new AutoReplyRuleDto();
-        BeanUtils.copyProperties(rule, dto);
-        return dto;
     }
 }

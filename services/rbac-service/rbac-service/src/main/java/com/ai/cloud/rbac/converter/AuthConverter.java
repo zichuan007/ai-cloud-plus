@@ -11,10 +11,12 @@ import com.ai.cloud.rbac.vo.MenuTreeVO;
 /**
  * 认证模块转换器 负责 Entity 与 VO/DTO 之间的转换，保持 Controller 和 Service 的整洁。
  *
+ * @deprecated 菜单转换逻辑已迁移至 {@link MenuConverter}，此类保留用于后续扩展其他认证相关转换。
  * @author libin
  * @version V1.0
  * @since 2026-04-17
  */
+@Deprecated
 @Component
 public class AuthConverter {
 

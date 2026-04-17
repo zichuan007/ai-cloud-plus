@@ -22,5 +22,5 @@ public interface RoleDeptMapper {
     int deleteByRoleId(@Param("roleId") Long roleId);
 
     /** 批量插入角色 - 部门关联 */
-    int insertBatch(@Param("roleId") Long roleId, @Param("deptIds") List<Long> deptIds);
+    int insertBatch(@Param("roleId") Long roleId, @Param("deptIds") List<Long> deptIds, @Param("createUserId") String createUserId);
 }

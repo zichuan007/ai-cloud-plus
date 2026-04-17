@@ -1,7 +1,6 @@
 package com.ai.cloud.rbac.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
@@ -23,6 +22,7 @@ import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.rbac.converter.MenuConverter;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.service.IMenuService;
 import com.ai.cloud.rbac.vo.MenuTreeVO;
@@ -42,6 +42,7 @@ import lombok.RequiredArgsConstructor;
 public class MenuController extends BaseController {
 
     private final IMenuService menuService;
+    private final MenuConverter menuConverter;
 
     /**
      * 分页查询菜单列表
@@ -106,7 +107,7 @@ public class MenuController extends BaseController {
     public EnhancedResult<List<MenuTreeVO>> getMenuTree() {
         List<Menu> menus = menuService.list();
         List<Menu> tree = menuService.buildRouterTree(menus);
-        return EnhancedResult.success(convertToVO(tree));
+        return EnhancedResult.success(menuConverter.toDTOList(tree));
     }
 
     /**
@@ -144,6 +145,26 @@ public class MenuController extends BaseController {
             return EnhancedResult.success("新增菜单成功");
         } else {
             return EnhancedResult.error("新增菜单失败");
+        }
+    }
+
+    /**
+     * 批量新增菜单
+     *
+     * @param menus 菜单实体对象列表
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch")
+    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.CREATE, description = "批量新增菜单", recordParams = true)
+    public EnhancedResult<String> batchAddMenu(@Valid @RequestBody List<Menu> menus) {
+
+        boolean result = menuService.saveBatch(menus);
+        if (result) {
+            return EnhancedResult.success("批量新增菜单成功");
+        } else {
+            return EnhancedResult.error("批量新增菜单失败");
         }
     }
 
@@ -190,6 +211,26 @@ public class MenuController extends BaseController {
     }
 
     /**
+     * 批量删除菜单
+     *
+     * @param ids 菜单ID列表
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.DELETE, description = "批量删除菜单")
+    public EnhancedResult<String> batchDeleteMenu(@RequestBody List<Long> ids) {
+
+        boolean result = menuService.removeByIds(ids);
+        if (result) {
+            return EnhancedResult.success("批量删除菜单成功");
+        } else {
+            return EnhancedResult.error("批量删除菜单失败");
+        }
+    }
+
+    /**
      * 获取当前用户菜单树（与前端API路径对应）
      *
      * @return EnhancedResult<List<MenuTreeVO>> 当前用户菜单树数据
@@ -205,7 +246,7 @@ public class MenuController extends BaseController {
 
         List<Menu> menus = menuService.findMenusByUserId(userId);
         List<Menu> tree = menuService.buildRouterTree(menus);
-        return EnhancedResult.success(convertToVO(tree));
+        return EnhancedResult.success(menuConverter.toDTOList(tree));
     }
 
     /**
@@ -228,29 +269,8 @@ public class MenuController extends BaseController {
 
         List<Menu> menus = menuService.findMenusByUserId(userIdNum);
         List<Menu> tree = menuService.buildRouterTree(menus);
-        return EnhancedResult.success(convertToVO(tree));
+        return EnhancedResult.success(menuConverter.toDTOList(tree));
     }
 
-    /** 将 Menu 实体转换为 MenuTreeVO */
-    private List<MenuTreeVO> convertToVO(List<Menu> menus) {
-        return menus.stream().map(this::toVO).collect(Collectors.toList());
-    }
-
-    /** 单个菜单转换 */
-    private MenuTreeVO toVO(Menu menu) {
-        MenuTreeVO vo = new MenuTreeVO();
-        vo.setId(menu.getId());
-        vo.setName(menu.getName());
-        vo.setType(menu.getType());
-        vo.setPath(menu.getPath());
-        vo.setComponent(menu.getComponent());
-        vo.setPermission(menu.getPermission());
-        vo.setIcon(menu.getIcon());
-        vo.setSort(menu.getSort());
-        vo.setVisible(menu.getVisible());
-        if (menu.getChildren() != null && !menu.getChildren().isEmpty()) {
-            vo.setChildren(convertToVO(menu.getChildren()));
-        }
-        return vo;
-    }
+    /** Sentinel 降级方法 (如需) */
 }

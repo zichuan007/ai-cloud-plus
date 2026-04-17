@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
@@ -115,6 +116,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updatePassword(Long userId, UpdatePasswordDto updatePasswordDto) {
         if (!updatePasswordDto.getNewPassword().equals(updatePasswordDto.getConfirmPassword())) {
             throw new BusinessException("新密码与确认密码不一致");
@@ -217,9 +219,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         try {
             saveUser(entity);
             return true;
+        } catch (BusinessException e) {
+            log.error("保存用户业务异常: {}", e.getMessage());
+            throw e;
         } catch (Exception e) {
-            log.error("保存用户失败", e);
-            return false;
+            log.error("保存用户系统异常", e);
+            throw new BusinessException("保存用户失败", e);
         }
     }
 

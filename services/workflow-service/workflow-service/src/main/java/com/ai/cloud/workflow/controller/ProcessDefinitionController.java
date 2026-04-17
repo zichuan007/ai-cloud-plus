@@ -4,10 +4,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -31,6 +29,8 @@ import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.idempotent.annotation.Idempotent;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest;
+import com.ai.cloud.workflow.api.vo.ProcessDefinitionVO;
+import com.ai.cloud.workflow.converter.ProcessDefinitionConverter;
 import com.ai.cloud.workflow.service.ProcessDefinitionService;
 import com.ai.cloud.workflow.service.ProcessModelService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
@@ -53,6 +53,7 @@ public class ProcessDefinitionController {
     private final ProcessModelService processModelService;
     private final ProcessDefinitionService processDefinitionService;
     private final WorkflowQueryService workflowQueryService;
+    private final ProcessDefinitionConverter processDefinitionConverter;
 
     private static final String PROCESS_DEF_CACHE_PREFIX = "workflow:def:";
     private static final Duration CACHE_DURATION = Duration.ofMinutes(30);
@@ -102,7 +103,7 @@ public class ProcessDefinitionController {
     /**
      * 查询流程定义列表 (Redis 缓存 + Sentinel 限流)
      *
-     * @return EnhancedResult<List<Map<String, Object>>> 流程定义列表，包含ID、名称、KEY、版本、分类和描述
+     * @return EnhancedResult<List<ProcessDefinitionVO>> 流程定义列表，包含ID、名称、KEY、版本、分类和描述
      * @author libin
      * @date 2026-04-17 00:00
      */
@@ -112,28 +113,17 @@ public class ProcessDefinitionController {
             module = "流程管理",
             type = OperationLog.OperationType.QUERY,
             description = "查询流程定义列表")
-    public EnhancedResult<List<Map<String, Object>>> listProcessDefinitions() {
+    public EnhancedResult<List<ProcessDefinitionVO>> listProcessDefinitions() {
         String cacheKey = "workflow:def:list";
-        List<Map<String, Object>> cachedList = RedisUtil.get(cacheKey, List.class);
+        List<ProcessDefinitionVO> cachedList = RedisUtil.get(cacheKey, List.class);
 
         if (cachedList != null) {
             return EnhancedResult.success(cachedList);
         }
 
-        List<Map<String, Object>> definitions =
-                processDefinitionService.getAllProcessDefinitions().stream()
-                        .map(
-                                def -> {
-                                    Map<String, Object> map = new HashMap<>();
-                                    map.put("id", def.getId());
-                                    map.put("name", def.getName());
-                                    map.put("key", def.getKey());
-                                    map.put("version", def.getVersion());
-                                    map.put("category", def.getCategory());
-                                    map.put("description", def.getDescription());
-                                    return map;
-                                })
-                        .collect(Collectors.toList());
+        List<ProcessDefinitionVO> definitions =
+                processDefinitionConverter.toVOList(
+                        processDefinitionService.getAllProcessDefinitions());
 
         RedisUtil.set(cacheKey, definitions, CACHE_DURATION);
         return EnhancedResult.success(definitions);
@@ -279,7 +269,7 @@ public class ProcessDefinitionController {
     }
 
     /** Sentinel 列表接口降级方法 */
-    public EnhancedResult<List<Map<String, Object>>> listBlockHandler(BlockException ex) {
+    public EnhancedResult<List<ProcessDefinitionVO>> listBlockHandler(BlockException ex) {
         return EnhancedResult.error(429, "查询过于频繁，请稍后再试");
     }
 }

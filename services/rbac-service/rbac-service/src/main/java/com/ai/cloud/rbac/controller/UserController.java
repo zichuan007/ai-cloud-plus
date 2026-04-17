@@ -2,18 +2,14 @@ package com.ai.cloud.rbac.controller;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +36,7 @@ import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.UserDto;
 import com.ai.cloud.rbac.common.CacheConstants;
+import com.ai.cloud.rbac.converter.UserConverter;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.service.IUserService;
 
@@ -58,6 +55,7 @@ import lombok.RequiredArgsConstructor;
 public class UserController {
 
     private final IUserService userService;
+    private final UserConverter userConverter;
 
     private static final String USER_NO_PREFIX = "EMP";
     private static final DateTimeFormatter USER_NO_DATE_FMT = DateTimeFormatter.ofPattern("yyyyMM");
@@ -93,8 +91,7 @@ public class UserController {
 
         IPage<User> userPage = userService.page(pageObj, wrapper);
 
-        List<UserDto> userDtoList =
-                userPage.getRecords().stream().map(this::convertToDto).collect(Collectors.toList());
+        List<UserDto> userDtoList = userConverter.toDTOList(userPage.getRecords());
 
         return EnhancedResult.successPage(
                 userDtoList,
@@ -118,7 +115,7 @@ public class UserController {
         if (user == null) {
             return EnhancedResult.notFound("用户不存在");
         }
-        UserDto userDto = convertToDto(user);
+        UserDto userDto = userConverter.toDTO(user);
         return EnhancedResult.success(userDto);
     }
 
@@ -136,7 +133,7 @@ public class UserController {
         if (user == null) {
             return EnhancedResult.notFound("用户不存在");
         }
-        return EnhancedResult.success(convertToDto(user));
+        return EnhancedResult.success(userConverter.toDTO(user));
     }
 
     /**
@@ -316,7 +313,7 @@ public class UserController {
         wrapper.eq("status", 1) // 仅查询启用状态
                 .eq("delete_flag", 0); // 未删除
         List<User> users = userService.list(wrapper);
-        List<UserDto> dtoList = users.stream().map(this::convertToDto).collect(Collectors.toList());
+        List<UserDto> dtoList = userConverter.toDTOList(users);
         return EnhancedResult.success(dtoList);
     }
 
@@ -334,7 +331,7 @@ public class UserController {
             return EnhancedResult.success(Collections.emptyList());
         }
         List<User> users = userService.listByIds(userIds);
-        List<UserDto> dtoList = users.stream().map(this::convertToDto).collect(Collectors.toList());
+        List<UserDto> dtoList = userConverter.toDTOList(users);
         return EnhancedResult.success(dtoList);
     }
 
@@ -373,19 +370,6 @@ public class UserController {
         String datePart = LocalDate.now().format(USER_NO_DATE_FMT);
         long seq = IdGenerator.nextId() % 10000;
         return String.format("%s%s%04d", USER_NO_PREFIX, datePart, seq);
-    }
-
-    /** 将User实体转换为UserDto (敏感数据脱敏) */
-    private UserDto convertToDto(User user) {
-        if (user == null) {
-            return null;
-        }
-        UserDto dto = new UserDto();
-        // ✅ 使用 BeanUtils 替代 15 行手动 set
-        BeanUtils.copyProperties(user, dto);
-        // 特殊处理：密码置空 (脱敏)
-        dto.setPassword(null);
-        return dto;
     }
 
     /** Sentinel 重置密码接口降级方法 */

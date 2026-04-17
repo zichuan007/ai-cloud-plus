@@ -125,6 +125,26 @@ public class AsyncConfig implements AsyncConfigurer {
         return TtlExecutors.getTtlExecutor(executor.getThreadPoolExecutor());
     }
 
+    @Bean(name = "logTaskExecutor")
+    public Executor logTaskExecutor() {
+
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(5);
+        executor.setQueueCapacity(1000);
+        executor.setThreadNamePrefix("async-log-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
+
+        // 设置 MDC 透传装饰器
+        executor.setTaskDecorator(mdcTaskDecorator());
+
+        executor.initialize();
+        log.info("日志异步线程池初始化完成");
+        return TtlExecutors.getTtlExecutor(executor.getThreadPoolExecutor());
+    }
+
     @Override
     public Executor getAsyncExecutor() {
 

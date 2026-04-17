@@ -22,6 +22,7 @@ import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
+import com.ai.cloud.workflow.common.exception.WorkflowException;
 import com.ai.cloud.workflow.converter.WorkflowConverter;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.PersonalProcessQueryService;
@@ -75,7 +76,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                         .singleResult();
 
         if (definition == null) {
-            throw new RuntimeException("流程定义不存在: " + processDefinitionKey);
+            throw new WorkflowException("流程定义不存在: " + processDefinitionKey);
         }
 
         // 2. 构建流程变量
@@ -295,7 +296,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                         .singleResult();
 
         if (task == null) {
-            throw new RuntimeException(
+            throw new WorkflowException(
                     "任务不存在或不属于当前用户，或不是 " + processDefinitionKey + " 流程：" + taskId);
         }
 
@@ -325,12 +326,12 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                         .singleResult();
 
         if (processInstance == null) {
-            throw new RuntimeException("流程实例不存在：" + request.getProcessInstanceId());
+            throw new WorkflowException("流程实例不存在：" + request.getProcessInstanceId());
         }
 
         if (processDefinitionKey != null) {
             if (!processInstance.getProcessDefinitionKey().equals(processDefinitionKey)) {
-                throw new RuntimeException("流程实例不属于指定流程：" + processDefinitionKey);
+                throw new WorkflowException("流程实例不属于指定流程：" + processDefinitionKey);
             }
         }
 
@@ -353,12 +354,12 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                         .singleResult();
 
         if (processInstance == null) {
-            throw new RuntimeException("流程实例不存在：" + request.getProcessInstanceId());
+            throw new WorkflowException("流程实例不存在：" + request.getProcessInstanceId());
         }
 
         if (processDefinitionKey != null) {
             if (!processInstance.getProcessDefinitionKey().equals(processDefinitionKey)) {
-                throw new RuntimeException("流程实例不属于指定流程：" + processDefinitionKey);
+                throw new WorkflowException("流程实例不属于指定流程：" + processDefinitionKey);
             }
         }
 

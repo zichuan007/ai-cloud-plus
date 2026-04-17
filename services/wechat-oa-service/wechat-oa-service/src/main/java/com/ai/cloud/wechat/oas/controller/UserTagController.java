@@ -1,11 +1,9 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +19,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.dto.UserTagDto;
+import com.ai.cloud.wechat.oas.converter.UserTagConverter;
 import com.ai.cloud.wechat.oas.dao.entity.UserTag;
 import com.ai.cloud.wechat.oas.service.IUserTagService;
 
@@ -39,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class UserTagController {
 
     private final IUserTagService userTagService;
+    private final UserTagConverter userTagConverter;
 
     /**
      * 获取标签列表
@@ -62,12 +62,19 @@ public class UserTagController {
 
         List<UserTag> tags = userTagService.list(wrapper);
         List<UserTagDto> dtoList =
-                tags.stream().map(this::convertToDto).collect(Collectors.toList());
+                userTagConverter.toDTOList(tags);
 
         return EnhancedResult.success(dtoList);
     }
 
-    /** 查询标签详情 */
+    /**
+     * 查询标签详情
+     *
+     * @param id 标签ID
+     * @return EnhancedResult<UserTagDto> 标签详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(module = "标签管理", type = OperationLog.OperationType.QUERY, description = "查询标签详情")
     public EnhancedResult<UserTagDto> getTagById(@PathVariable Long id) {
@@ -75,7 +82,7 @@ public class UserTagController {
         if (tag == null) {
             return EnhancedResult.notFound("标签不存在");
         }
-        return EnhancedResult.success(convertToDto(tag));
+        return EnhancedResult.success(userTagConverter.toDTO(tag));
     }
 
     /**
@@ -143,6 +150,24 @@ public class UserTagController {
     }
 
     /**
+     * 批量删除标签
+     *
+     * @param ids 标签ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "标签管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除标签")
+    public EnhancedResult<String> batchDeleteTag(@RequestBody List<Long> ids) {
+        boolean result = userTagService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除标签成功") : EnhancedResult.error("批量删除标签失败");
+    }
+
+    /**
      * 同步微信标签
      *
      * @param accountId 公众号ID
@@ -159,15 +184,5 @@ public class UserTagController {
     public EnhancedResult<String> syncTags(@RequestParam Long accountId) {
         boolean result = userTagService.syncTagsFromWechat(accountId);
         return result ? EnhancedResult.success("同步标签成功") : EnhancedResult.error("同步标签失败");
-    }
-
-    /** 将实体转换为 DTO */
-    private UserTagDto convertToDto(UserTag tag) {
-        if (tag == null) {
-            return null;
-        }
-        UserTagDto dto = new UserTagDto();
-        BeanUtils.copyProperties(tag, dto);
-        return dto;
     }
 }

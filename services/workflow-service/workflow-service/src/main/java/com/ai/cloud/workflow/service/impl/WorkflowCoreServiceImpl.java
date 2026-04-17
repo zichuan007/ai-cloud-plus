@@ -18,6 +18,7 @@ import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
 import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
 import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
+import com.ai.cloud.workflow.common.exception.WorkflowException;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.WorkflowCoreService;
 import com.ai.cloud.workflow.util.CosignatureHandler;
@@ -60,12 +61,12 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                         .singleResult();
 
         if (instance == null) {
-            throw new RuntimeException("流程实例不存在或已结束，无法撤回");
+            throw new WorkflowException("流程实例不存在或已结束，无法撤回");
         }
 
         String startUserId = instance.getStartUserId();
         if (startUserId == null || !startUserId.equals(request.getInitiatorId().toString())) {
-            throw new RuntimeException("仅发起人可撤回流程");
+            throw new WorkflowException("仅发起人可撤回流程");
         }
 
         // 2. 验证当前节点是否已被处理（若已有非发起人处理过任务，则不可撤回）
@@ -81,7 +82,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                         .count();
 
         if (completedTasks > 0) {
-            throw new RuntimeException("已有其他用户处理过任务，无法撤回");
+            throw new WorkflowException("已有其他用户处理过任务，无法撤回");
         }
 
         // 3. 执行撤回：删除当前实例并重新启动（或跳转回开始节点）
@@ -100,7 +101,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
         if (task == null) {
-            throw new RuntimeException("任务不存在");
+            throw new WorkflowException("任务不存在");
         }
 
         // Flowable 原生支持委派
@@ -116,12 +117,12 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         Task task = taskService.createTaskQuery().taskId(request.getTaskId()).singleResult();
         if (task == null) {
-            throw new RuntimeException("任务不存在");
+            throw new WorkflowException("任务不存在");
         }
 
         String executionId = task.getExecutionId();
         if (executionId == null) {
-            throw new RuntimeException("任务未关联执行流，无法加签");
+            throw new WorkflowException("任务未关联执行流，无法加签");
         }
 
         // 动态添加多实例执行分支
@@ -187,7 +188,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                             .singleResult();
 
             if (task == null) {
-                throw new RuntimeException("任务不存在或当前用户不是候选人: " + request.getTaskId());
+                throw new WorkflowException("任务不存在或当前用户不是候选人: " + request.getTaskId());
             }
 
             Map<String, Object> variables =
@@ -204,7 +205,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                     result.getRequiredCount());
         } catch (Exception e) {
             log.error("会签任务失败: 任务ID={}, 错误信息={}", request.getTaskId(), e.getMessage(), e);
-            throw new RuntimeException("会签任务失败: " + e.getMessage(), e);
+            throw new WorkflowException("会签任务失败: " + e.getMessage(), e);
         }
     }
 
@@ -253,7 +254,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         if (task == null) {
-            throw new RuntimeException("任务不存在: " + taskId);
+            throw new WorkflowException("任务不存在: " + taskId);
         }
 
         taskService.setAssignee(taskId, targetUserId.toString());

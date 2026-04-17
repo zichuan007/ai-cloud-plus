@@ -192,6 +192,24 @@ public class WechatAccountController {
     }
 
     /**
+     * 批量删除公众号
+     *
+     * @param ids 公众号ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "公众号管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除公众号")
+    public EnhancedResult<String> batchDeleteAccount(@RequestBody List<Long> ids) {
+        boolean result = accountService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除公众号成功") : EnhancedResult.error("批量删除公众号失败");
+    }
+
+    /**
      * 刷新 access_token
      *
      * @param id 公众号ID

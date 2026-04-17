@@ -1,10 +1,8 @@
 package com.ai.cloud.workflow.controller;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.workflow.api.vo.NotificationChannelVO;
+import com.ai.cloud.workflow.converter.NotificationChannelConverter;
 import com.ai.cloud.workflow.dao.entity.WfNotifyConfig;
 import com.ai.cloud.workflow.dao.mapper.WfNotifyConfigMapper;
 import com.ai.cloud.workflow.service.NotificationDispatchService;
@@ -40,11 +40,12 @@ public class NotificationConfigController {
     private final Map<String, NotificationChannel> channelMap;
     private final NotificationDispatchService dispatchService;
     private final Optional<WfNotifyConfigMapper> notifyConfigMapper;
+    private final NotificationChannelConverter notificationChannelConverter;
 
     /**
      * 获取所有可用渠道列表
      *
-     * @return EnhancedResult<List<Map<String, Object>>> 可用通知渠道列表，包含渠道代码、名称和可用状态
+     * @return EnhancedResult<List<NotificationChannelVO>> 可用通知渠道列表，包含渠道代码、名称和可用状态
      * @author libin
      * @date 2026-04-17 00:00
      */
@@ -53,18 +54,10 @@ public class NotificationConfigController {
             module = "通知配置",
             type = OperationLog.OperationType.QUERY,
             description = "获取通知渠道列表")
-    public EnhancedResult<List<Map<String, Object>>> getChannels() {
-        List<Map<String, Object>> channels =
-                channelMap.values().stream()
-                        .map(
-                                channel -> {
-                                    Map<String, Object> map = new HashMap<>();
-                                    map.put("code", channel.getChannelCode());
-                                    map.put("name", getChannelName(channel.getChannelCode()));
-                                    map.put("available", true);
-                                    return map;
-                                })
-                        .collect(Collectors.toList());
+    public EnhancedResult<List<NotificationChannelVO>> getChannels() {
+        List<NotificationChannelVO> channels =
+                notificationChannelConverter.toVOList(
+                        List.copyOf(channelMap.values()));
 
         return EnhancedResult.success(channels);
     }
@@ -137,13 +130,6 @@ public class NotificationConfigController {
                 configs);
 
         return EnhancedResult.success("测试通知已发送");
-    }
-
-    private String getChannelName(String code) {
-        if ("feishu".equals(code)) return "飞书";
-        if ("dingtalk".equals(code)) return "钉钉";
-        if ("wechat_work".equals(code)) return "企业微信";
-        return code;
     }
 
     /**

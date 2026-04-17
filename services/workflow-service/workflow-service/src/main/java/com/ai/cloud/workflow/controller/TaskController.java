@@ -31,6 +31,7 @@ import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
 import com.ai.cloud.workflow.api.vo.TaskTransferRequest;
 import com.ai.cloud.workflow.api.vo.TaskVO;
+import com.ai.cloud.workflow.converter.ApprovalRecordConverter;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
 import com.ai.cloud.workflow.service.ApprovalGroupService;
 import com.ai.cloud.workflow.service.PersonalProcessQueryService;
@@ -38,6 +39,7 @@ import com.ai.cloud.workflow.service.WorkflowCoreService;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -50,6 +52,7 @@ import lombok.extern.slf4j.Slf4j;
 @RestController
 @RequestMapping("/workflow/tasks")
 @Slf4j
+@RequiredArgsConstructor
 public class TaskController extends BaseController {
     private final WorkflowCoreService workflowCoreService;
     private final WorkflowProcessService workflowProcessService;
@@ -57,22 +60,7 @@ public class TaskController extends BaseController {
     private final PersonalProcessQueryService personalProcessQueryService;
     private final TaskService taskService;
     private final ApprovalGroupService approvalGroupService;
-
-    public TaskController(
-            WorkflowCoreService workflowCoreService,
-            WorkflowProcessService workflowProcessService,
-            WorkflowQueryService workflowQueryService,
-            PersonalProcessQueryService personalProcessQueryService,
-            TaskService taskService,
-            ApprovalGroupService approvalGroupService) {
-
-        this.workflowCoreService = workflowCoreService;
-        this.workflowProcessService = workflowProcessService;
-        this.workflowQueryService = workflowQueryService;
-        this.personalProcessQueryService = personalProcessQueryService;
-        this.taskService = taskService;
-        this.approvalGroupService = approvalGroupService;
-    }
+    private final ApprovalRecordConverter approvalRecordConverter;
 
     /**
      * 审批任务 - 同意
@@ -192,20 +180,7 @@ public class TaskController extends BaseController {
         EnhancedResult<List<ApprovedRecordVO>> result =
                 personalProcessQueryService.queryApprovedRecords(userId, req);
         List<WfProcessApprovalRecords> records =
-                result.getData() != null
-                        ? result.getData().stream()
-                                .map(
-                                        vo -> {
-                                            WfProcessApprovalRecords record =
-                                                    new WfProcessApprovalRecords();
-                                            record.setProcessInstanceId(vo.getProcessInstanceId());
-                                            record.setNodeName(vo.getNodeName());
-                                            record.setApprovalAction(vo.getApprovalAction());
-                                            record.setApprovalTime(vo.getApprovalTime());
-                                            return record;
-                                        })
-                                .collect(Collectors.toList())
-                        : Collections.emptyList();
+                approvalRecordConverter.toEntityList(result.getData());
 
         return EnhancedResult.successPage(records, (long) records.size(), pageNum, pageSize);
     }

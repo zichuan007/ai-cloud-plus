@@ -1,11 +1,9 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +21,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.dto.ArticleDto;
+import com.ai.cloud.wechat.oas.converter.ArticleConverter;
 import com.ai.cloud.wechat.oas.dao.entity.Article;
 import com.ai.cloud.wechat.oas.service.IArticleService;
 
@@ -41,6 +40,7 @@ import lombok.RequiredArgsConstructor;
 public class ArticleController {
 
     private final IArticleService articleService;
+    private final ArticleConverter articleConverter;
 
     /**
      * 分页查询图文列表
@@ -77,9 +77,7 @@ public class ArticleController {
         IPage<Article> articlePage = articleService.page(pageObj, wrapper);
 
         List<ArticleDto> dtoList =
-                articlePage.getRecords().stream()
-                        .map(this::convertToDto)
-                        .collect(Collectors.toList());
+                articleConverter.toDTOList(articlePage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,
@@ -88,7 +86,14 @@ public class ArticleController {
                 (int) articlePage.getCurrent());
     }
 
-    /** 查询图文详情 */
+    /**
+     * 查询图文详情
+     *
+     * @param id 图文ID
+     * @return EnhancedResult<ArticleDto> 图文详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(module = "图文管理", type = OperationLog.OperationType.QUERY, description = "查询图文详情")
     public EnhancedResult<ArticleDto> getArticleById(@PathVariable Long id) {
@@ -96,7 +101,7 @@ public class ArticleController {
         if (article == null) {
             return EnhancedResult.notFound("图文不存在");
         }
-        return EnhancedResult.success(convertToDto(article));
+        return EnhancedResult.success(articleConverter.toDTO(article));
     }
 
     /**
@@ -137,7 +142,15 @@ public class ArticleController {
         return result ? EnhancedResult.success("新增图文成功") : EnhancedResult.error("新增图文失败");
     }
 
-    /** 更新图文 */
+    /**
+     * 更新图文
+     *
+     * @param id 图文ID
+     * @param article 图文更新信息
+     * @return EnhancedResult<String> 更新结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
     @OperationLog(
             module = "图文管理",
@@ -194,13 +207,21 @@ public class ArticleController {
         return result ? EnhancedResult.success("删除图文成功") : EnhancedResult.error("删除图文失败");
     }
 
-    /** 将实体转换为 DTO */
-    private ArticleDto convertToDto(Article article) {
-        if (article == null) {
-            return null;
-        }
-        ArticleDto dto = new ArticleDto();
-        BeanUtils.copyProperties(article, dto);
-        return dto;
+    /**
+     * 批量删除图文
+     *
+     * @param ids 图文ID列表
+     * @return EnhancedResult<String> 批量删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
+    @PostMapping("/batch-delete")
+    @OperationLog(
+            module = "图文管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "批量删除图文")
+    public EnhancedResult<String> batchDeleteArticle(@RequestBody List<Long> ids) {
+        boolean result = articleService.removeByIds(ids);
+        return result ? EnhancedResult.success("批量删除图文成功") : EnhancedResult.error("批量删除图文失败");
     }
 }
