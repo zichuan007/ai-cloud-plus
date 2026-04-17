@@ -132,7 +132,11 @@ public class UserTagController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @OperationLog(module = "标签管理", type = OperationLog.OperationType.DELETE, description = "删除标签")
+    @OperationLog(
+            module = "标签管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除标签",
+            recordParams = true)
     public EnhancedResult<String> deleteTag(@PathVariable Long id) {
         boolean result = userTagService.removeById(id);
         return result ? EnhancedResult.success("删除标签成功") : EnhancedResult.error("删除标签失败");
@@ -147,7 +151,11 @@ public class UserTagController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/sync")
-    @OperationLog(module = "标签管理", type = OperationLog.OperationType.UPDATE, description = "同步微信标签")
+    @OperationLog(
+            module = "标签管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "同步微信标签",
+            recordParams = true)
     public EnhancedResult<String> syncTags(@RequestParam Long accountId) {
         boolean result = userTagService.syncTagsFromWechat(accountId);
         return result ? EnhancedResult.success("同步标签成功") : EnhancedResult.error("同步标签失败");

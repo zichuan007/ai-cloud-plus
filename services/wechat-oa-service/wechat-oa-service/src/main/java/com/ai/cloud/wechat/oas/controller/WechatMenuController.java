@@ -1,9 +1,7 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +17,7 @@ import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.api.dto.MenuDto;
+import com.ai.cloud.wechat.oas.converter.MenuConverter;
 import com.ai.cloud.wechat.oas.dao.entity.WechatMenu;
 import com.ai.cloud.wechat.oas.service.IWechatMenuService;
 
@@ -37,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 public class WechatMenuController {
 
     private final IWechatMenuService menuService;
+    private final MenuConverter menuConverter;
 
     /**
      * 获取菜单树
@@ -49,7 +49,7 @@ public class WechatMenuController {
     @GetMapping("/tree")
     public EnhancedResult<List<MenuDto>> getMenuTree(@RequestParam Long accountId) {
         List<WechatMenu> menus = menuService.getMenuTree(accountId);
-        List<MenuDto> dtoList = menus.stream().map(this::convertToDto).collect(Collectors.toList());
+        List<MenuDto> dtoList = menuConverter.toDTOList(menus);
         return EnhancedResult.success(dtoList);
     }
 
@@ -94,7 +94,8 @@ public class WechatMenuController {
     @OperationLog(
             module = "菜单管理",
             type = OperationLog.OperationType.UPDATE,
-            description = "发布菜单到微信")
+            description = "发布菜单到微信",
+            recordParams = true)
     public EnhancedResult<String> publishMenu(@PathVariable Long accountId) {
         boolean result = menuService.publishMenu(accountId);
         return result ? EnhancedResult.success("发布菜单成功") : EnhancedResult.error("发布菜单失败");
@@ -109,19 +110,13 @@ public class WechatMenuController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.DELETE, description = "删除菜单")
+    @OperationLog(
+            module = "菜单管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除菜单",
+            recordParams = true)
     public EnhancedResult<String> deleteMenu(@PathVariable Long id) {
         boolean result = menuService.removeById(id);
         return result ? EnhancedResult.success("删除菜单成功") : EnhancedResult.error("删除菜单失败");
-    }
-
-    /** 将实体转换为 DTO */
-    private MenuDto convertToDto(WechatMenu menu) {
-        if (menu == null) {
-            return null;
-        }
-        MenuDto dto = new MenuDto();
-        BeanUtils.copyProperties(menu, dto);
-        return dto;
     }
 }

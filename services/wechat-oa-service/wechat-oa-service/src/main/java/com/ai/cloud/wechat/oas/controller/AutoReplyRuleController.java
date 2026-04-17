@@ -174,7 +174,8 @@ public class AutoReplyRuleController {
     @OperationLog(
             module = "自动回复",
             type = OperationLog.OperationType.DELETE,
-            description = "删除自动回复规则")
+            description = "删除自动回复规则",
+            recordParams = true)
     public EnhancedResult<String> deleteRule(@PathVariable Long id) {
         boolean result = ruleService.removeById(id);
         return result ? EnhancedResult.success("删除规则成功") : EnhancedResult.error("删除规则失败");
@@ -193,7 +194,8 @@ public class AutoReplyRuleController {
     @OperationLog(
             module = "自动回复",
             type = OperationLog.OperationType.UPDATE,
-            description = "启用/禁用规则")
+            description = "启用/禁用规则",
+            recordParams = true)
     public EnhancedResult<String> toggleRule(@PathVariable Long id, @RequestParam Integer enabled) {
         AutoReplyRule rule = ruleService.getById(id);
         if (rule == null) {

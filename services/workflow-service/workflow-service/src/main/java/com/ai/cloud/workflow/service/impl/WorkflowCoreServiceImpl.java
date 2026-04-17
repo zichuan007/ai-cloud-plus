@@ -12,6 +12,7 @@ import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ai.cloud.workflow.annotation.Trace;
 import com.ai.cloud.workflow.api.vo.AddSignerRequest;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
@@ -92,6 +93,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
     @Override
     @Transactional
+    @Trace(operationName = "delegateTask")
     public void delegateTask(DelegateTaskRequest request) {
 
         log.info("开始委派任务: 任务ID={}, 被委派人={}", request.getTaskId(), request.getDelegateUserId());
@@ -244,6 +246,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
 
     @Override
     @Transactional
+    @Trace(operationName = "transferTask")
     public void transferTask(String taskId, Long targetUserId) {
 
         log.info("转办任务: 任务ID={}, 目标用户ID={}", taskId, targetUserId);

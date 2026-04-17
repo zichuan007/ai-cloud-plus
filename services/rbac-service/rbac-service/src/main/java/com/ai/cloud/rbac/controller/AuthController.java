@@ -26,6 +26,7 @@ import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
 import com.ai.cloud.rbac.api.dto.RefreshRequest;
 import com.ai.cloud.rbac.common.CacheConstants;
+import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.converter.AuthConverter;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.dao.entity.User;
@@ -61,7 +62,6 @@ public class AuthController {
     private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     // 缓存键前缀已迁移至 CacheConstants
-    private static final int MAX_LOGIN_ATTEMPTS = 5;
 
     /**
      * 用户登录
@@ -90,7 +90,7 @@ public class AuthController {
             Object failCount = RedisUtil.get(failKey);
 
             // 安全转换：Redis 可能将数字反序列化为 Integer 或 Long
-            if (failCount != null && ((Number) failCount).longValue() >= MAX_LOGIN_ATTEMPTS) {
+            if (failCount != null && ((Number) failCount).longValue() >= SecurityConstants.MAX_LOGIN_ATTEMPTS) {
                 return EnhancedResult.error("登录失败次数过多，账号已锁定30分钟");
             }
 

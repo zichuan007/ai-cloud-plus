@@ -14,6 +14,7 @@ import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
+import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.dao.entity.PasswordHistory;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.dao.mapper.UserMapper;
@@ -185,7 +186,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                     user.setPassword(oldUser.getPassword());
                 }
             } else {
-                user.setPassword(passwordService.encode("Aa123456!"));
+                user.setPassword(passwordService.encode(SecurityConstants.DEFAULT_PASSWORD));
                 log.info("用户 {} 未提供密码，使用默认初始密码", user.getUsername());
             }
         } else if (!passwordService.isEncoded(user.getPassword())) {

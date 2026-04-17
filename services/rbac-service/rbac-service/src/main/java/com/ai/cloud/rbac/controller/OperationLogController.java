@@ -33,16 +33,16 @@ public class OperationLogController {
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String module,
             @RequestParam(required = false) String type,
-            @RequestParam(defaultValue = "1") Integer current,
-            @RequestParam(defaultValue = "10") Integer size) {
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
 
         // 获取总数
         int total = OperationLogStore.getTotal(username, module, type);
 
         // 查询并分页
         List<OperationLogRecord> logs = OperationLogStore.queryLogs(username, module, type);
-        int fromIndex = (current - 1) * size;
-        int toIndex = Math.min(fromIndex + size, total);
+        int fromIndex = (page - 1) * pageSize;
+        int toIndex = Math.min(fromIndex + pageSize, total);
 
         List<OperationLogRecord> pageLogs =
                 fromIndex < total ? logs.subList(fromIndex, toIndex) : new java.util.ArrayList<>();
@@ -50,8 +50,8 @@ public class OperationLogController {
         Map<String, Object> result = new HashMap<>();
         result.put("records", pageLogs);
         result.put("total", total);
-        result.put("current", current);
-        result.put("size", size);
+        result.put("current", page);
+        result.put("size", pageSize);
 
         return EnhancedResult.success(result);
     }

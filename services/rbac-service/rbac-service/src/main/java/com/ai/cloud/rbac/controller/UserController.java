@@ -161,26 +161,29 @@ public class UserController {
     }
 
     /**
-     * 新增用户 (幂等性保护 + 操作日志)
+     * 批量新增用户 (幂等性保护 + 操作日志)
+     * 支持单个新增：前端传入 [user] 即可
      *
-     * @param user 用户实体对象（需包含必要字段）
+     * @param users 用户实体对象列表（需包含必要字段）
      * @return EnhancedResult<String> 操作结果信息
      * @author libin
      * @date 2026-04-17 00:00
      */
-    @PostMapping
+    @PostMapping("/batch")
     @Idempotent(expire = 5)
     @OperationLog(
             module = "用户管理",
             type = OperationLog.OperationType.CREATE,
-            description = "新增用户",
+            description = "新增用户(支持批量)",
             recordParams = true)
-    public EnhancedResult<String> addUser(@Valid @RequestBody User user) {
-        if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
-            user.setUserNo(generateUserNoWithSnowflake());
+    public EnhancedResult<String> addUsers(@Valid @RequestBody List<User> users) {
+        for (User user : users) {
+            if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
+                user.setUserNo(generateUserNoWithSnowflake());
+            }
         }
 
-        boolean result = userService.save(user);
+        boolean result = userService.saveBatch(users);
         return result ? EnhancedResult.success("新增用户成功") : EnhancedResult.error("新增用户失败");
     }
 
@@ -209,29 +212,8 @@ public class UserController {
     }
 
     /**
-     * 删除用户 (操作日志 + Redis 缓存清理 + 权限校验)
-     *
-     * @param id 用户唯一标识ID
-     * @return EnhancedResult<String> 操作结果信息
-     * @author libin
-     * @date 2026-04-17 00:00
-     */
-    @DeleteMapping("/{id}")
-    @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "删除用户")
-    public EnhancedResult<String> deleteUser(@PathVariable Long id) {
-        // 权限校验：只有管理员才能删除用户
-        checkAdminPermission();
-
-        boolean result = userService.removeById(id);
-        if (result) {
-            RedisUtil.delete("user:info:" + id);
-            return EnhancedResult.success("删除用户成功");
-        }
-        return EnhancedResult.error("删除用户失败");
-    }
-
-    /**
-     * 批量删除用户
+     * 批量删除用户 (操作日志 + Redis 缓存清理 + 权限校验)
+     * 支持单个删除：前端传入 [id] 即可
      *
      * @param ids 用户ID列表
      * @return EnhancedResult<String> 操作结果信息
@@ -239,9 +221,12 @@ public class UserController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
-    @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "批量删除用户")
-    public EnhancedResult<String> batchDeleteUsers(@RequestBody List<Long> ids) {
-        // ✅ 权限校验：批量删除需要管理员权限
+    @OperationLog(
+            module = "用户管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除用户(支持批量)")
+    public EnhancedResult<String> deleteUsers(@RequestBody List<Long> ids) {
+        // 权限校验：只有管理员才能删除用户
         checkAdminPermission();
 
         boolean result = userService.removeBatchByIds(ids);
@@ -249,9 +234,9 @@ public class UserController {
             for (Long id : ids) {
                 RedisUtil.delete(CacheConstants.USER_INFO_KEY + id);
             }
-            return EnhancedResult.success("批量删除用户成功");
+            return EnhancedResult.success("删除用户成功");
         }
-        return EnhancedResult.error("批量删除用户失败");
+        return EnhancedResult.error("删除用户失败");
     }
 
     /**

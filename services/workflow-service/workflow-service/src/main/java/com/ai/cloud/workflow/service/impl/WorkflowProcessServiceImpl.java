@@ -16,6 +16,7 @@ import org.flowable.task.api.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ai.cloud.workflow.annotation.Trace;
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
@@ -63,6 +64,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     @Transactional
+    @Trace(operationName = "startProcess")
     public String startProcess(String processDefinitionKey, InitiateProcessRequest request) {
         // 1. 校验流程定义是否存在
         ProcessDefinition definition =
@@ -119,6 +121,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     @Transactional
+    @Trace(operationName = "approveTask")
     public void approveTask(String processDefinitionKey, ApproveTaskRequest request) {
 
         doApproveTask(request, processDefinitionKey);
@@ -126,6 +129,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     @Override
     @Transactional
+    @Trace(operationName = "rejectTask")
     public void rejectTask(String processDefinitionKey, RejectTaskRequest request) {
 
         doRejectTask(request, processDefinitionKey);

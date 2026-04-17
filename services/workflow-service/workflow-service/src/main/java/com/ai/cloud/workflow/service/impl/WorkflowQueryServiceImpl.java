@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
+import com.ai.cloud.workflow.annotation.Trace;
 import com.ai.cloud.workflow.api.vo.FlowNodeRecordVO;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
@@ -53,6 +54,7 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
     private final WorkflowConverter workflowConverter;
 
     @Override
+    @Trace(operationName = "queryProcessInstances")
     public List<ProcessInstanceVO> queryProcessInstances(
             String processDefinitionKey,
             String status,
@@ -140,6 +142,7 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
     }
 
     @Override
+    @Trace(operationName = "queryUserTasks")
     public List<WfProcessApprovalRecords> queryUserTasks(TaskQueryRequest request) {
         log.debug(
                 "查询用户任务: 用户 ID={}, 状态={}, 租户 ID={}",

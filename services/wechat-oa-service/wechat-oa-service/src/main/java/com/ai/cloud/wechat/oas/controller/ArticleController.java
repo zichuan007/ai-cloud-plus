@@ -108,7 +108,11 @@ public class ArticleController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/draft")
-    @OperationLog(module = "图文管理", type = OperationLog.OperationType.CREATE, description = "保存草稿")
+    @OperationLog(
+            module = "图文管理",
+            type = OperationLog.OperationType.CREATE,
+            description = "保存草稿",
+            recordParams = true)
     public EnhancedResult<String> saveDraft(@RequestBody Article article) {
         boolean result = articleService.saveDraft(article);
         return result ? EnhancedResult.success("保存草稿成功") : EnhancedResult.error("保存草稿失败");
@@ -161,7 +165,11 @@ public class ArticleController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/{id}/publish")
-    @OperationLog(module = "图文管理", type = OperationLog.OperationType.UPDATE, description = "发布图文")
+    @OperationLog(
+            module = "图文管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "发布图文",
+            recordParams = true)
     public EnhancedResult<String> publishArticle(@PathVariable Long id) {
         boolean result = articleService.publishArticle(id);
         return result ? EnhancedResult.success("发布成功") : EnhancedResult.error("发布失败");
@@ -176,7 +184,11 @@ public class ArticleController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @OperationLog(module = "图文管理", type = OperationLog.OperationType.DELETE, description = "删除图文")
+    @OperationLog(
+            module = "图文管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除图文",
+            recordParams = true)
     public EnhancedResult<String> deleteArticle(@PathVariable Long id) {
         boolean result = articleService.removeById(id);
         return result ? EnhancedResult.success("删除图文成功") : EnhancedResult.error("删除图文失败");

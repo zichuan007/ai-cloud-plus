@@ -21,6 +21,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.service.IMenuService;
@@ -135,6 +136,7 @@ public class MenuController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping
+    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.CREATE, description = "新增菜单", recordParams = true)
     public EnhancedResult<String> addMenu(@Valid @RequestBody Menu menu) {
 
         boolean result = menuService.save(menu);
@@ -155,6 +157,7 @@ public class MenuController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}")
+    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.UPDATE, description = "修改菜单", recordParams = true)
     public EnhancedResult<String> updateMenu(@PathVariable Long id, @Valid @RequestBody Menu menu) {
 
         menu.setId(id);
@@ -175,6 +178,7 @@ public class MenuController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
+    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.DELETE, description = "删除菜单")
     public EnhancedResult<String> deleteMenu(@PathVariable Long id) {
 
         boolean result = menuService.removeById(id);

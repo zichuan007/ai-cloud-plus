@@ -20,6 +20,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.rbac.dao.entity.Dept;
 import com.ai.cloud.rbac.service.IDeptService;
 
@@ -101,6 +102,7 @@ public class DeptController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping
+    @OperationLog(module = "部门管理", type = OperationLog.OperationType.CREATE, description = "新增部门", recordParams = true)
     public EnhancedResult<String> addDept(@Valid @RequestBody Dept dept) {
         boolean result = deptService.save(dept);
         return result ? EnhancedResult.success("新增部门成功") : EnhancedResult.error("新增部门失败");
@@ -116,6 +118,7 @@ public class DeptController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}")
+    @OperationLog(module = "部门管理", type = OperationLog.OperationType.UPDATE, description = "修改部门", recordParams = true)
     public EnhancedResult<String> updateDept(@PathVariable Long id, @Valid @RequestBody Dept dept) {
         dept.setId(id);
         boolean result = deptService.updateById(dept);
@@ -131,6 +134,7 @@ public class DeptController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
+    @OperationLog(module = "部门管理", type = OperationLog.OperationType.DELETE, description = "删除部门")
     public EnhancedResult<String> deleteDept(@PathVariable Long id) {
         boolean result = deptService.removeById(id);
         return result ? EnhancedResult.success("删除部门成功") : EnhancedResult.error("删除部门失败");
@@ -157,6 +161,7 @@ public class DeptController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
+    @OperationLog(module = "部门管理", type = OperationLog.OperationType.DELETE, description = "批量删除部门")
     public EnhancedResult<String> batchDeleteDepts(@RequestBody List<Long> ids) {
         boolean result = deptService.removeBatchByIds(ids);
         return result ? EnhancedResult.success("批量删除部门成功") : EnhancedResult.error("批量删除部门失败");

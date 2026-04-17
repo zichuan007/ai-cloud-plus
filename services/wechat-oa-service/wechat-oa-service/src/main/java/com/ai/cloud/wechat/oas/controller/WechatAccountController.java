@@ -1,11 +1,9 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +24,7 @@ import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.api.dto.WechatAccountCreateDto;
 import com.ai.cloud.wechat.oas.api.dto.WechatAccountDto;
 import com.ai.cloud.wechat.oas.api.dto.WechatAccountUpdateDto;
+import com.ai.cloud.wechat.oas.converter.WechatAccountConverter;
 import com.ai.cloud.wechat.oas.dao.entity.WechatAccount;
 import com.ai.cloud.wechat.oas.service.IWechatAccountService;
 
@@ -44,6 +43,7 @@ import lombok.RequiredArgsConstructor;
 public class WechatAccountController {
 
     private final IWechatAccountService accountService;
+    private final WechatAccountConverter wechatAccountConverter;
 
     /**
      * 分页查询公众号列表
@@ -76,9 +76,7 @@ public class WechatAccountController {
         IPage<WechatAccount> accountPage = accountService.page(pageObj, wrapper);
 
         List<WechatAccountDto> dtoList =
-                accountPage.getRecords().stream()
-                        .map(this::convertToDto)
-                        .collect(Collectors.toList());
+                wechatAccountConverter.toDTOList(accountPage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,
@@ -87,7 +85,14 @@ public class WechatAccountController {
                 (int) accountPage.getCurrent());
     }
 
-    /** 查询公众号详情 */
+    /**
+     * 查询公众号详情
+     *
+     * @param id 公众号ID
+     * @return EnhancedResult<WechatAccountDto> 公众号详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(
             module = "公众号管理",
@@ -98,7 +103,7 @@ public class WechatAccountController {
         if (account == null) {
             return EnhancedResult.notFound("公众号不存在");
         }
-        return EnhancedResult.success(convertToDto(account));
+        return EnhancedResult.success(wechatAccountConverter.toDTO(account));
     }
 
     /**
@@ -176,7 +181,11 @@ public class WechatAccountController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @OperationLog(module = "公众号管理", type = OperationLog.OperationType.DELETE, description = "删除公众号")
+    @OperationLog(
+            module = "公众号管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除公众号",
+            recordParams = true)
     public EnhancedResult<String> deleteAccount(@PathVariable Long id) {
         boolean result = accountService.removeById(id);
         return result ? EnhancedResult.success("删除公众号成功") : EnhancedResult.error("删除公众号失败");
@@ -194,19 +203,10 @@ public class WechatAccountController {
     @OperationLog(
             module = "公众号管理",
             type = OperationLog.OperationType.UPDATE,
-            description = "刷新Token")
+            description = "刷新Token",
+            recordParams = true)
     public EnhancedResult<String> refreshToken(@PathVariable Long id) {
         boolean result = accountService.refreshAccessToken(id);
         return result ? EnhancedResult.success("刷新Token成功") : EnhancedResult.error("刷新Token失败");
-    }
-
-    /** 将实体转换为 DTO */
-    private WechatAccountDto convertToDto(WechatAccount account) {
-        if (account == null) {
-            return null;
-        }
-        WechatAccountDto dto = new WechatAccountDto();
-        BeanUtils.copyProperties(account, dto);
-        return dto;
     }
 }

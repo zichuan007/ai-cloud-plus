@@ -2,9 +2,7 @@ package com.ai.cloud.wechat.oas.controller;
 
 import java.io.File;
 import java.util.List;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +19,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.dto.MaterialDto;
+import com.ai.cloud.wechat.oas.converter.MaterialConverter;
 import com.ai.cloud.wechat.oas.dao.entity.Material;
 import com.ai.cloud.wechat.oas.service.IMaterialService;
 
@@ -41,6 +40,7 @@ import lombok.extern.slf4j.Slf4j;
 public class MaterialController {
 
     private final IMaterialService materialService;
+    private final MaterialConverter materialConverter;
 
     /**
      * 分页查询素材列表
@@ -77,9 +77,7 @@ public class MaterialController {
         IPage<Material> materialPage = materialService.page(pageObj, wrapper);
 
         List<MaterialDto> dtoList =
-                materialPage.getRecords().stream()
-                        .map(this::convertToDto)
-                        .collect(Collectors.toList());
+                materialConverter.toDTOList(materialPage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,
@@ -88,7 +86,14 @@ public class MaterialController {
                 (int) materialPage.getCurrent());
     }
 
-    /** 查询素材详情 */
+    /**
+     * 查询素材详情
+     *
+     * @param id 素材ID
+     * @return EnhancedResult<MaterialDto> 素材详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(module = "素材管理", type = OperationLog.OperationType.QUERY, description = "查询素材详情")
     public EnhancedResult<MaterialDto> getMaterialById(@PathVariable Long id) {
@@ -96,7 +101,7 @@ public class MaterialController {
         if (material == null) {
             return EnhancedResult.notFound("素材不存在");
         }
-        return EnhancedResult.success(convertToDto(material));
+        return EnhancedResult.success(materialConverter.toDTO(material));
     }
 
     /**
@@ -112,7 +117,11 @@ public class MaterialController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/upload")
-    @OperationLog(module = "素材管理", type = OperationLog.OperationType.CREATE, description = "上传素材")
+    @OperationLog(
+            module = "素材管理",
+            type = OperationLog.OperationType.CREATE,
+            description = "上传素材",
+            recordParams = true)
     public EnhancedResult<String> uploadMaterial(
             @RequestParam Long accountId,
             @RequestParam Integer type,
@@ -162,7 +171,11 @@ public class MaterialController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/{id}/upload-to-wechat")
-    @OperationLog(module = "素材管理", type = OperationLog.OperationType.UPDATE, description = "上传到微信")
+    @OperationLog(
+            module = "素材管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "上传到微信",
+            recordParams = true)
     public EnhancedResult<String> uploadToWechat(@PathVariable Long id) {
         boolean result = materialService.uploadToWechat(id);
         return result ? EnhancedResult.success("上传到微信成功") : EnhancedResult.error("上传到微信失败");
@@ -177,19 +190,13 @@ public class MaterialController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @OperationLog(module = "素材管理", type = OperationLog.OperationType.DELETE, description = "删除素材")
+    @OperationLog(
+            module = "素材管理",
+            type = OperationLog.OperationType.DELETE,
+            description = "删除素材",
+            recordParams = true)
     public EnhancedResult<String> deleteMaterial(@PathVariable Long id) {
         boolean result = materialService.removeById(id);
         return result ? EnhancedResult.success("删除素材成功") : EnhancedResult.error("删除素材失败");
-    }
-
-    /** 将实体转换为 DTO */
-    private MaterialDto convertToDto(Material material) {
-        if (material == null) {
-            return null;
-        }
-        MaterialDto dto = new MaterialDto();
-        BeanUtils.copyProperties(material, dto);
-        return dto;
     }
 }

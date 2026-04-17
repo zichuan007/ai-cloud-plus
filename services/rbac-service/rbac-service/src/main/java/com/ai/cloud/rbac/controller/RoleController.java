@@ -143,18 +143,23 @@ public class RoleController extends BaseController {
     }
 
     /**
-     * 新增角色
+     * 批量新增角色
+     * 支持单个新增：前端传入 [role] 即可
      *
-     * @param role 角色实体对象
+     * @param roles 角色实体对象列表
      * @return EnhancedResult<String> 操作结果信息
      * @author libin
      * @date 2026-04-17 00:00
      */
-    @PostMapping
-    @OperationLog(module = "角色管理", type = OperationLog.OperationType.CREATE, description = "新增角色", recordParams = true)
-    public EnhancedResult<String> addRole(@RequestBody Role role) {
+    @PostMapping("/batch")
+    @OperationLog(
+            module = "角色管理",
+            type = OperationLog.OperationType.CREATE,
+            description = "新增角色(支持批量)",
+            recordParams = true)
+    public EnhancedResult<String> addRoles(@RequestBody List<Role> roles) {
 
-        boolean result = roleService.save(role);
+        boolean result = roleService.saveBatch(roles);
         if (result) {
             return EnhancedResult.success("新增角色成功");
         } else {
@@ -172,6 +177,7 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}")
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "修改角色", recordParams = true)
     public EnhancedResult<String> updateRole(@PathVariable Long id, @RequestBody Role role) {
 
         role.setId(id);
@@ -192,6 +198,7 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.DELETE, description = "删除角色")
     public EnhancedResult<String> deleteRole(@PathVariable Long id) {
 
         boolean result = roleService.removeById(id);
@@ -211,6 +218,7 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.DELETE, description = "批量删除角色")
     public EnhancedResult<String> batchDeleteRoles(@RequestBody List<Long> ids) {
         // ✅ 权限校验：批量删除需要管理员权限
         checkAdminPermission();
@@ -233,6 +241,7 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}/permissions")
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "分配角色权限")
     public EnhancedResult<String> assignRolePermissions(
             @PathVariable Long id, @Valid @RequestBody AssignPermissionsDTO dto) {
 
@@ -271,6 +280,7 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}/users")
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "分配角色用户")
     public EnhancedResult<String> assignRoleUsers(
             @PathVariable Long id, @Valid @RequestBody AssignUsersDTO dto) {
 

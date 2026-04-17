@@ -1,9 +1,7 @@
 package com.ai.cloud.wechat.oas.controller;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +16,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.dto.FanUserDto;
+import com.ai.cloud.wechat.oas.converter.FanUserConverter;
 import com.ai.cloud.wechat.oas.dao.entity.FanUser;
 import com.ai.cloud.wechat.oas.service.IFanUserService;
 
@@ -36,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 public class FanUserController {
 
     private final IFanUserService fanUserService;
+    private final FanUserConverter fanUserConverter;
 
     /**
      * 分页查询粉丝列表
@@ -72,13 +72,20 @@ public class FanUserController {
         IPage<FanUser> fanPage = fanUserService.page(pageObj, wrapper);
 
         List<FanUserDto> dtoList =
-                fanPage.getRecords().stream().map(this::convertToDto).collect(Collectors.toList());
+                fanUserConverter.toDTOList(fanPage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList, fanPage.getTotal(), (int) fanPage.getSize(), (int) fanPage.getCurrent());
     }
 
-    /** 查询粉丝详情 */
+    /**
+     * 查询粉丝详情
+     *
+     * @param id 粉丝ID
+     * @return EnhancedResult<FanUserDto> 粉丝详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(module = "粉丝管理", type = OperationLog.OperationType.QUERY, description = "查询粉丝详情")
     public EnhancedResult<FanUserDto> getFanById(@PathVariable Long id) {
@@ -86,7 +93,7 @@ public class FanUserController {
         if (fan == null) {
             return EnhancedResult.notFound("粉丝不存在");
         }
-        return EnhancedResult.success(convertToDto(fan));
+        return EnhancedResult.success(fanUserConverter.toDTO(fan));
     }
 
     /**
@@ -98,19 +105,13 @@ public class FanUserController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/sync")
-    @OperationLog(module = "粉丝管理", type = OperationLog.OperationType.UPDATE, description = "同步粉丝列表")
+    @OperationLog(
+            module = "粉丝管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "同步粉丝列表",
+            recordParams = true)
     public EnhancedResult<String> syncFans(@RequestParam Long accountId) {
         boolean result = fanUserService.syncFansFromWechat(accountId);
         return result ? EnhancedResult.success("同步粉丝成功") : EnhancedResult.error("同步粉丝失败");
-    }
-
-    /** 将实体转换为 DTO */
-    private FanUserDto convertToDto(FanUser fan) {
-        if (fan == null) {
-            return null;
-        }
-        FanUserDto dto = new FanUserDto();
-        BeanUtils.copyProperties(fan, dto);
-        return dto;
     }
 }

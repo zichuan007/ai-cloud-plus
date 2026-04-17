@@ -16,6 +16,7 @@ import com.ai.cloud.common.security.exception.ValidationException;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
 import com.ai.cloud.rbac.api.dto.ForgotPasswordDto;
 import com.ai.cloud.rbac.api.dto.SendCodeDto;
+import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.dao.entity.VerificationCode;
 import com.ai.cloud.rbac.service.IMailService;
@@ -109,8 +110,8 @@ public class ForgotPasswordController extends BaseController {
         }
 
         // 检查新密码是否与历史密码相同
-        if (userService.isPasswordInHistory(user.getId(), forgotPasswordDto.getNewPassword(), 3)) {
-            throw new ValidationException("新密码不能与最近使用的3个密码相同");
+        if (userService.isPasswordInHistory(user.getId(), forgotPasswordDto.getNewPassword(), SecurityConstants.PASSWORD_HISTORY_COUNT)) {
+            throw new ValidationException("新密码不能与最近使用的" + SecurityConstants.PASSWORD_HISTORY_COUNT + "个密码相同");
         }
 
         // 标记验证码为已使用
