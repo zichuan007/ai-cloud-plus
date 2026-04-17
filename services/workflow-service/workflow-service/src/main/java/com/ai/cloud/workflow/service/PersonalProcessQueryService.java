@@ -3,6 +3,7 @@ package com.ai.cloud.workflow.service;
 import java.util.List;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext;
 import com.ai.cloud.workflow.api.vo.ApprovalLogVO;
 import com.ai.cloud.workflow.api.vo.ApprovalQueryRequest;
 import com.ai.cloud.workflow.api.vo.ApprovedCountRequest;
@@ -118,5 +119,5 @@ public interface PersonalProcessQueryService {
      */
     void updateProcessInstanceView(
             String processInstanceId,
-            com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext context);
+            ProcessInstanceUpdateContext context);
 }

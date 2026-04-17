@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,6 +22,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.api.dto.WechatAccountCreateDto;
 import com.ai.cloud.wechat.oas.api.dto.WechatAccountDto;
 import com.ai.cloud.wechat.oas.api.dto.WechatAccountUpdateDto;
@@ -34,7 +36,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/accounts")
@@ -43,7 +45,17 @@ public class WechatAccountController {
 
     private final IWechatAccountService accountService;
 
-    /** 分页查询公众号列表 */
+    /**
+     * 分页查询公众号列表
+     *
+     * @param page 页码
+     * @param pageSize 每页条数
+     * @param name 公众号名称（可选）
+     * @param status 状态（可选）
+     * @return EnhancedResult<List<WechatAccountDto>> 公众号分页列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<WechatAccountDto>> getAccountList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -89,7 +101,14 @@ public class WechatAccountController {
         return EnhancedResult.success(convertToDto(account));
     }
 
-    /** 新增公众号 */
+    /**
+     * 新增公众号
+     *
+     * @param dto 公众号创建信息
+     * @return EnhancedResult<String> 新增结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
     @OperationLog(
             module = "公众号管理",
@@ -103,13 +122,21 @@ public class WechatAccountController {
         account.setName(dto.getName());
         account.setAccountType(dto.getAccountType());
         account.setRemark(dto.getRemark());
-        account.setStatus(1);
+        account.setStatus(WechatOaConstants.AccountStatus.NORMAL);
 
         boolean result = accountService.save(account);
         return result ? EnhancedResult.success("新增公众号成功") : EnhancedResult.error("新增公众号失败");
     }
 
-    /** 修改公众号 */
+    /**
+     * 修改公众号
+     *
+     * @param id 公众号ID
+     * @param dto 公众号更新信息
+     * @return EnhancedResult<String> 修改结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
     @OperationLog(
             module = "公众号管理",
@@ -140,7 +167,14 @@ public class WechatAccountController {
         return result ? EnhancedResult.success("修改公众号成功") : EnhancedResult.error("修改公众号失败");
     }
 
-    /** 删除公众号 */
+    /**
+     * 删除公众号
+     *
+     * @param id 公众号ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "公众号管理", type = OperationLog.OperationType.DELETE, description = "删除公众号")
     public EnhancedResult<String> deleteAccount(@PathVariable Long id) {
@@ -148,7 +182,14 @@ public class WechatAccountController {
         return result ? EnhancedResult.success("删除公众号成功") : EnhancedResult.error("删除公众号失败");
     }
 
-    /** 刷新 access_token */
+    /**
+     * 刷新 access_token
+     *
+     * @param id 公众号ID
+     * @return EnhancedResult<String> 刷新结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{id}/refresh-token")
     @OperationLog(
             module = "公众号管理",
@@ -165,19 +206,7 @@ public class WechatAccountController {
             return null;
         }
         WechatAccountDto dto = new WechatAccountDto();
-        dto.setId(account.getId());
-        dto.setAppId(account.getAppId());
-        dto.setName(account.getName());
-        dto.setAvatar(account.getAvatar());
-        dto.setAccountType(account.getAccountType());
-        dto.setOriginalId(account.getOriginalId());
-        dto.setPrincipalName(account.getPrincipalName());
-        dto.setQrCodeUrl(account.getQrCodeUrl());
-        dto.setStatus(account.getStatus());
-        dto.setAuthExpireTime(account.getAuthExpireTime());
-        dto.setRemainingQuota(account.getRemainingQuota());
-        dto.setCreateTime(account.getCreateTime());
-        dto.setUpdateTime(account.getUpdateTime());
+        BeanUtils.copyProperties(account, dto);
         return dto;
     }
 }

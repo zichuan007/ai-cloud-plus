@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-02 01:20
+ * @since 2026-04-17 00:00
  */
 @Data
 @Builder
@@ -21,23 +21,33 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserProcessStatsVO {
 
+    /** 用户唯一标识ID */
     private Long userId;
 
-    private String monthYear; // YYYY-MM
+    /** 统计年月 (格式: YYYY-MM) */
+    private String monthYear;
 
+    /** 待审批流程数量 */
     private Long pendingApprovalCount;
 
+    /** 已审批流程数量 */
     private Long approvedCount;
 
+    /** 已发起流程数量 */
     private Long initiatedCount;
 
+    /** 已完成流程数量 */
     private Long completedCount;
 
+    /** 被驳回流程数量 */
     private Long rejectedCount;
 
+    /** 平均处理时间(秒) */
     private Integer avgProcessingTime;
 
+    /** 效率评分 */
     private BigDecimal efficiencyScore;
 
+    /** 最后更新时间 */
     private LocalDateTime lastUpdated;
 }

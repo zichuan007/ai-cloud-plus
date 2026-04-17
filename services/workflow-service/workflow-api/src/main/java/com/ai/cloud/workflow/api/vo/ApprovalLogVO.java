@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-02 01:20
+ * @since 2026-04-17 00:00
  */
 @Data
 @Builder
@@ -20,19 +20,27 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ApprovalLogVO {
 
+    /** 审批任务唯一标识ID */
     private String taskId;
 
+    /** 审批节点名称 */
     private String nodeName;
 
+    /** 审批人用户ID */
     private Long approverId;
 
+    /** 审批人姓名 */
     private String approverName;
 
-    private String approvalAction; // APPROVE, REJECT, REDIRECT, DELEGATE
+    /** 审批动作 (APPROVE:通过 REJECT:驳回 REDIRECT:转办 DELEGATE:委托) */
+    private String approvalAction;
 
+    /** 审批意见/备注 */
     private String approvalComment;
 
+    /** 审批操作时间 */
     private LocalDateTime approvalTime;
 
+    /** 审批耗时(秒) */
     private Integer durationSeconds;
 }

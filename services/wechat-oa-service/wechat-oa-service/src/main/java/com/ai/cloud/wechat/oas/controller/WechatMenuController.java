@@ -3,6 +3,7 @@ package com.ai.cloud.wechat.oas.controller;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.api.dto.MenuDto;
 import com.ai.cloud.wechat.oas.dao.entity.WechatMenu;
 import com.ai.cloud.wechat.oas.service.IWechatMenuService;
@@ -27,7 +29,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/menus")
@@ -36,7 +38,14 @@ public class WechatMenuController {
 
     private final IWechatMenuService menuService;
 
-    /** 获取菜单树 */
+    /**
+     * 获取菜单树
+     *
+     * @param accountId 公众号唯一标识ID
+     * @return EnhancedResult<List<MenuDto>> 嵌套的菜单树数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/tree")
     public EnhancedResult<List<MenuDto>> getMenuTree(@RequestParam Long accountId) {
         List<WechatMenu> menus = menuService.getMenuTree(accountId);
@@ -44,7 +53,15 @@ public class WechatMenuController {
         return EnhancedResult.success(dtoList);
     }
 
-    /** 保存菜单 */
+    /**
+     * 保存菜单
+     *
+     * @param accountId 公众号唯一标识ID
+     * @param menus 菜单列表
+     * @return EnhancedResult<String> 保存结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/save")
     @OperationLog(
             module = "菜单管理",
@@ -59,13 +76,20 @@ public class WechatMenuController {
         // 保存新菜单
         for (WechatMenu menu : menus) {
             menu.setAccountId(accountId);
-            menu.setStatus(0);
+            menu.setStatus(WechatOaConstants.AccountStatus.DISABLED);
         }
         boolean result = menuService.saveBatch(menus);
         return result ? EnhancedResult.success("保存菜单成功") : EnhancedResult.error("保存菜单失败");
     }
 
-    /** 发布菜单到微信 */
+    /**
+     * 发布菜单到微信
+     *
+     * @param accountId 公众号唯一标识ID
+     * @return EnhancedResult<String> 发布结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{accountId}/publish")
     @OperationLog(
             module = "菜单管理",
@@ -76,7 +100,14 @@ public class WechatMenuController {
         return result ? EnhancedResult.success("发布菜单成功") : EnhancedResult.error("发布菜单失败");
     }
 
-    /** 删除菜单 */
+    /**
+     * 删除菜单
+     *
+     * @param id 菜单ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "菜单管理", type = OperationLog.OperationType.DELETE, description = "删除菜单")
     public EnhancedResult<String> deleteMenu(@PathVariable Long id) {
@@ -90,20 +121,7 @@ public class WechatMenuController {
             return null;
         }
         MenuDto dto = new MenuDto();
-        dto.setId(menu.getId());
-        dto.setAccountId(menu.getAccountId());
-        dto.setName(menu.getName());
-        dto.setParentId(menu.getParentId());
-        dto.setMenuType(menu.getMenuType());
-        dto.setActionType(menu.getActionType());
-        dto.setUrl(menu.getUrl());
-        dto.setMiniProgramAppId(menu.getMiniProgramAppId());
-        dto.setMiniProgramPagePath(menu.getMiniProgramPagePath());
-        dto.setMenuKey(menu.getMenuKey());
-        dto.setSort(menu.getSort());
-        dto.setStatus(menu.getStatus());
-        dto.setCreateTime(menu.getCreateTime());
-        dto.setUpdateTime(menu.getUpdateTime());
+        BeanUtils.copyProperties(menu, dto);
         return dto;
     }
 }

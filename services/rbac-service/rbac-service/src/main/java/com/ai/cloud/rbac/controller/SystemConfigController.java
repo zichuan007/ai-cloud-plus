@@ -1,7 +1,9 @@
 package com.ai.cloud.rbac.controller;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,7 +69,7 @@ public class SystemConfigController {
     @PostMapping
     @OperationLog(module = "系统配置", type = OperationLog.OperationType.UPDATE, description = "保存系统配置")
     public EnhancedResult<Void> saveConfigs(@RequestBody Map<String, Object> configs) {
-        log.info("保存系统配置: {}", configs);
+        log.info("保存系统配置: {}", sanitizeConfig(configs));
         CONFIG_STORE.putAll(configs);
         return EnhancedResult.success(null);
     }
@@ -76,7 +78,7 @@ public class SystemConfigController {
     @PostMapping("/test-email")
     @OperationLog(module = "系统配置", type = OperationLog.OperationType.OTHER, description = "测试邮件配置")
     public EnhancedResult<Void> testEmailConfig(@RequestBody Map<String, Object> emailConfig) {
-        log.info("测试邮件配置: {}", emailConfig);
+        log.info("测试邮件配置: {}", sanitizeConfig(emailConfig));
         // 验证配置完整性
         String smtpHost = (String) emailConfig.get("smtpHost");
         String fromEmail = (String) emailConfig.get("fromEmail");
@@ -96,7 +98,7 @@ public class SystemConfigController {
     @PostMapping("/test-sms")
     @OperationLog(module = "系统配置", type = OperationLog.OperationType.OTHER, description = "测试短信配置")
     public EnhancedResult<Void> testSmsConfig(@RequestBody Map<String, Object> smsConfig) {
-        log.info("测试短信配置: {}", smsConfig);
+        log.info("测试短信配置: {}", sanitizeConfig(smsConfig));
         // 验证配置完整性
         String accessKey = (String) smsConfig.get("accessKey");
         String secretKey = (String) smsConfig.get("secretKey");
@@ -114,5 +116,27 @@ public class SystemConfigController {
 
         log.info("短信配置验证通过: provider={}, signName={}", smsConfig.get("provider"), signName);
         return EnhancedResult.success(null);
+    }
+
+    /** 对配置 Map 中的敏感字段进行脱敏处理 */
+    private Map<String, Object> sanitizeConfig(Map<String, Object> config) {
+        if (config == null) {
+            return null;
+        }
+        Set<String> sensitiveKeys = new HashSet<>();
+        sensitiveKeys.add("fromPassword");
+        sensitiveKeys.add("secretKey");
+        sensitiveKeys.add("accessKey");
+        sensitiveKeys.add("password");
+        sensitiveKeys.add("apiKey");
+        sensitiveKeys.add("token");
+
+        Map<String, Object> sanitized = new HashMap<>(config);
+        for (String key : sensitiveKeys) {
+            if (sanitized.containsKey(key)) {
+                sanitized.put(key, "***");
+            }
+        }
+        return sanitized;
     }
 }

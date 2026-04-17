@@ -1,11 +1,14 @@
 package com.ai.cloud.workflow.controller;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
+import org.flowable.task.api.Task;
 import org.flowable.engine.TaskService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -110,7 +113,15 @@ public class TaskController extends BaseController {
         return EnhancedResult.success(null);
     }
 
-    /** 会签审批 */
+    /**
+     * 会签审批
+     *
+     * @param taskId 任务ID
+     * @param request 审批请求
+     * @return EnhancedResult<Void> 审批结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{taskId}/cosign")
     public EnhancedResult<Void> cosignTask(
             @PathVariable String taskId, @RequestBody @Valid ApproveTaskRequest request) {
@@ -199,7 +210,14 @@ public class TaskController extends BaseController {
         return EnhancedResult.successPage(records, (long) records.size(), pageNum, pageSize);
     }
 
-    /** 待办任务数量 */
+    /**
+     * 待办任务数量
+     *
+     * @param tenantId 租户ID
+     * @return EnhancedResult<Long> 待办任务数量
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/pending/count")
     public EnhancedResult<Long> countPendingTasks(@RequestParam(defaultValue = "1") Long tenantId) {
 
@@ -267,7 +285,14 @@ public class TaskController extends BaseController {
         }
     }
 
-    /** 获取任务表单 */
+    /**
+     * 获取任务表单
+     *
+     * @param taskId 任务ID
+     * @return EnhancedResult<Object> 表单数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{taskId}/form")
     public EnhancedResult<Object> getTaskForm(@PathVariable String taskId) {
 
@@ -280,7 +305,14 @@ public class TaskController extends BaseController {
         }
     }
 
-    /** 查询组待办任务 (候选任务池) */
+    /**
+     * 查询组待办任务 (候选任务池)
+     *
+     * @param tenantId 租户ID
+     * @return EnhancedResult<List<TaskVO>> 组待办任务列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/group-todo")
     public EnhancedResult<List<TaskVO>> queryGroupTasks(
             @RequestParam(defaultValue = "1") Long tenantId) {
@@ -292,7 +324,7 @@ public class TaskController extends BaseController {
             return EnhancedResult.successPage(Collections.emptyList(), 0L, 1, 10);
         }
 
-        List<org.flowable.task.api.Task> tasks =
+        List<Task> tasks =
                 taskService
                         .createTaskQuery()
                         .taskCandidateGroupIn(groupIds)
@@ -318,7 +350,14 @@ public class TaskController extends BaseController {
         return EnhancedResult.successPage(voList, (long) voList.size(), 1, 10);
     }
 
-    /** 签收任务 (Claim) */
+    /**
+     * 签收任务 (Claim)
+     *
+     * @param taskId 任务ID
+     * @return EnhancedResult<Void> 签收结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{taskId}/claim")
     public EnhancedResult<Void> claimTask(@PathVariable String taskId) {
 
@@ -327,7 +366,14 @@ public class TaskController extends BaseController {
         return EnhancedResult.success(null);
     }
 
-    /** 退回任务到组池 (Unclaim) */
+    /**
+     * 退回任务到组池 (Unclaim)
+     *
+     * @param taskId 任务ID
+     * @return EnhancedResult<Void> 退回结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{taskId}/unclaim")
     public EnhancedResult<Void> unclaimTask(@PathVariable String taskId) {
 
@@ -335,14 +381,22 @@ public class TaskController extends BaseController {
         return EnhancedResult.success(null);
     }
 
-    /** 一键审批 (自动签收 + 完成) */
+    /**
+     * 一键审批 (自动签收 + 完成)
+     *
+     * @param taskId 任务ID
+     * @param variables 流程变量（可选）
+     * @return EnhancedResult<Void> 审批结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{taskId}/approve-one-click")
     public EnhancedResult<Void> approveOneClick(
             @PathVariable String taskId,
-            @RequestBody(required = false) java.util.Map<String, Object> variables) {
+            @RequestBody(required = false) Map<String, Object> variables) {
 
         Long userId = UserContextHolder.getCurrentUserId();
-        org.flowable.task.api.Task task =
+        Task task =
                 taskService.createTaskQuery().taskId(taskId).singleResult();
 
         if (task == null) {
@@ -355,7 +409,7 @@ public class TaskController extends BaseController {
             return EnhancedResult.error("该任务已被他人签收，无法审批");
         }
 
-        taskService.complete(taskId, variables != null ? variables : new java.util.HashMap<>());
+        taskService.complete(taskId, variables != null ? variables : new HashMap<>());
         return EnhancedResult.success(null);
     }
 }

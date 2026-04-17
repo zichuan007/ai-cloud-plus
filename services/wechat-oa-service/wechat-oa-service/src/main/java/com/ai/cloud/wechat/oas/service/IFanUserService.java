@@ -9,7 +9,7 @@ import com.ai.cloud.wechat.oas.dao.entity.FanUser;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 public interface IFanUserService extends IService<FanUser> {
 
@@ -18,6 +18,8 @@ public interface IFanUserService extends IService<FanUser> {
      *
      * @param accountId 公众号ID
      * @return 是否成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean syncFansFromWechat(Long accountId);
 }

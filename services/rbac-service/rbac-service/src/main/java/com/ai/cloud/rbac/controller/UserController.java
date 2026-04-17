@@ -2,12 +2,16 @@ package com.ai.cloud.rbac.controller;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import javax.validation.Valid;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotEmpty;
 
 import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -58,7 +62,17 @@ public class UserController {
     private static final String USER_NO_PREFIX = "EMP";
     private static final DateTimeFormatter USER_NO_DATE_FMT = DateTimeFormatter.ofPattern("yyyyMM");
 
-    /** 分页查询用户列表 */
+    /**
+     * 分页查询用户列表
+     *
+     * @param page 页码，默认 1
+     * @param pageSize 每页条数，默认 10
+     * @param username 用户名（模糊查询，可选）
+     * @param status 用户状态（可选）
+     * @return EnhancedResult<List<UserDto>> 分页用户列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     @SentinelResource(value = "user_page", blockHandler = "userPageBlockHandler")
     public EnhancedResult<List<UserDto>> getUserList(
@@ -89,7 +103,14 @@ public class UserController {
                 (int) userPage.getCurrent());
     }
 
-    /** 查询用户详情 */
+    /**
+     * 查询用户详情
+     *
+     * @param id 用户唯一标识ID
+     * @return EnhancedResult<UserDto> 用户详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.QUERY, description = "查询用户详情")
     public EnhancedResult<UserDto> getUserById(@PathVariable Long id) {
@@ -101,7 +122,14 @@ public class UserController {
         return EnhancedResult.success(userDto);
     }
 
-    /** 根据用户名查询用户 (供 Feign 调用) */
+    /**
+     * 根据用户名查询用户 (供 Feign 调用)
+     *
+     * @param username 用户名
+     * @return EnhancedResult<UserDto> 用户信息数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/username/{username}")
     public EnhancedResult<UserDto> getUserByUsername(@PathVariable String username) {
         User user = userService.findByUsername(username);
@@ -111,7 +139,15 @@ public class UserController {
         return EnhancedResult.success(convertToDto(user));
     }
 
-    /** 检查用户是否存在 (供 Feign 调用) */
+    /**
+     * 检查用户是否存在 (供 Feign 调用)
+     *
+     * @param username 用户名
+     * @param email 邮箱（可选）
+     * @return EnhancedResult<Boolean> 用户是否存在
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/exists")
     public EnhancedResult<Boolean> checkUserExists(
             @RequestParam String username, @RequestParam(required = false) String email) {
@@ -124,7 +160,14 @@ public class UserController {
         return EnhancedResult.success(exists);
     }
 
-    /** 新增用户 (幂等性保护 + 操作日志) */
+    /**
+     * 新增用户 (幂等性保护 + 操作日志)
+     *
+     * @param user 用户实体对象（需包含必要字段）
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
     @Idempotent(expire = 5)
     @OperationLog(
@@ -141,7 +184,15 @@ public class UserController {
         return result ? EnhancedResult.success("新增用户成功") : EnhancedResult.error("新增用户失败");
     }
 
-    /** 修改用户 (操作日志 + 权限校验) */
+    /**
+     * 修改用户 (操作日志 + 权限校验)
+     *
+     * @param id 用户唯一标识ID
+     * @param user 用户更新数据对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
     @OperationLog(
             module = "用户管理",
@@ -157,7 +208,14 @@ public class UserController {
         return result ? EnhancedResult.success("修改用户成功") : EnhancedResult.error("修改用户失败");
     }
 
-    /** 删除用户 (操作日志 + Redis 缓存清理 + 权限校验) */
+    /**
+     * 删除用户 (操作日志 + Redis 缓存清理 + 权限校验)
+     *
+     * @param id 用户唯一标识ID
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "删除用户")
     public EnhancedResult<String> deleteUser(@PathVariable Long id) {
@@ -172,10 +230,20 @@ public class UserController {
         return EnhancedResult.error("删除用户失败");
     }
 
-    /** 批量删除用户 */
+    /**
+     * 批量删除用户
+     *
+     * @param ids 用户ID列表
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/batch-delete")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.DELETE, description = "批量删除用户")
     public EnhancedResult<String> batchDeleteUsers(@RequestBody List<Long> ids) {
+        // ✅ 权限校验：批量删除需要管理员权限
+        checkAdminPermission();
+
         boolean result = userService.removeBatchByIds(ids);
         if (result) {
             for (Long id : ids) {
@@ -186,12 +254,20 @@ public class UserController {
         return EnhancedResult.error("批量删除用户失败");
     }
 
-    /** 重置用户密码 (Sentinel 限流保护 + 权限校验) */
+    /**
+     * 重置用户密码 (Sentinel 限流保护 + 权限校验)
+     *
+     * @param id 用户唯一标识ID
+     * @param dto 包含新密码的DTO对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}/password")
     @SentinelResource(value = "reset_password", blockHandler = "resetPwdBlockHandler")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.UPDATE, description = "重置用户密码")
     public EnhancedResult<String> resetUserPassword(
-            @PathVariable Long id, @RequestBody Map<String, String> passwordData) {
+            @PathVariable Long id, @Valid @RequestBody ResetPasswordDTO dto) {
 
         // ✅ 权限校验
         checkPermission(id);
@@ -201,7 +277,7 @@ public class UserController {
             return EnhancedResult.notFound("用户不存在");
         }
 
-        String newPassword = passwordData.get("password");
+        String newPassword = dto.getPassword();
         if (newPassword == null || newPassword.isEmpty()) {
             return EnhancedResult.error("新密码不能为空");
         }
@@ -211,11 +287,19 @@ public class UserController {
         return result ? EnhancedResult.success("重置密码成功") : EnhancedResult.error("重置密码失败");
     }
 
-    /** 分配用户角色 (权限校验) */
+    /**
+     * 分配用户角色 (权限校验)
+     *
+     * @param id 用户唯一标识ID
+     * @param dto 包含角色ID列表的DTO对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}/roles")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.UPDATE, description = "分配用户角色")
     public EnhancedResult<String> assignUserRoles(
-            @PathVariable Long id, @RequestBody Map<String, List<Long>> roleData) {
+            @PathVariable Long id, @Valid @RequestBody AssignRolesDTO dto) {
 
         // ✅ 权限校验
         checkPermission(id);
@@ -225,7 +309,7 @@ public class UserController {
             return EnhancedResult.notFound("用户不存在");
         }
 
-        List<Long> roleIds = roleData.get("roleIds");
+        List<Long> roleIds = dto.getRoleIds();
         user.setRoleIds(
                 roleIds != null
                         ? roleIds.stream().map(String::valueOf).collect(Collectors.joining(","))
@@ -234,7 +318,13 @@ public class UserController {
         return result ? EnhancedResult.success("分配角色成功") : EnhancedResult.error("分配角色失败");
     }
 
-    /** 查询可用用户列表 (用于下拉选择) */
+    /**
+     * 查询可用用户列表 (用于下拉选择)
+     *
+     * @return EnhancedResult<List<UserDto>> 可用用户列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/available")
     public EnhancedResult<List<UserDto>> getAvailableUsers() {
         QueryWrapper<User> wrapper = new QueryWrapper<>();
@@ -245,7 +335,14 @@ public class UserController {
         return EnhancedResult.success(dtoList);
     }
 
-    /** 批量查询用户 (供工作流引擎审批组配人使用) */
+    /**
+     * 批量查询用户 (供工作流引擎审批组配人使用)
+     *
+     * @param userIds 用户ID列表
+     * @return EnhancedResult<List<UserDto>> 用户列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/batch-query")
     public EnhancedResult<List<UserDto>> batchQueryUsers(@RequestBody List<Long> userIds) {
         if (userIds == null || userIds.isEmpty()) {
@@ -308,7 +405,7 @@ public class UserController {
 
     /** Sentinel 重置密码接口降级方法 */
     public EnhancedResult<String> resetPwdBlockHandler(
-            Long id, Map<String, String> passwordData, BlockException ex) {
+            Long id, ResetPasswordDTO dto, BlockException ex) {
         return EnhancedResult.error(429, "操作过于频繁，请稍后再试");
     }
 
@@ -316,5 +413,19 @@ public class UserController {
     public EnhancedResult<List<UserDto>> userPageBlockHandler(
             Integer page, Integer pageSize, String username, Integer status, BlockException ex) {
         return EnhancedResult.error(429, "查询过于频繁，请稍后再试");
+    }
+
+    /** 重置密码请求 DTO */
+    @lombok.Data
+    public static class ResetPasswordDTO {
+        @NotBlank(message = "新密码不能为空")
+        private String password;
+    }
+
+    /** 分配角色请求 DTO */
+    @lombok.Data
+    public static class AssignRolesDTO {
+        @NotEmpty(message = "角色ID列表不能为空")
+        private List<Long> roleIds;
     }
 }

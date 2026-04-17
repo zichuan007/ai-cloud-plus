@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,7 +33,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/articles")
@@ -41,7 +42,18 @@ public class ArticleController {
 
     private final IArticleService articleService;
 
-    /** 分页查询图文列表 */
+    /**
+     * 分页查询图文列表
+     *
+     * @param page 页码
+     * @param pageSize 每页条数
+     * @param accountId 公众号ID
+     * @param title 标题（可选）
+     * @param status 状态（可选）
+     * @return EnhancedResult<List<ArticleDto>> 图文分页列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<ArticleDto>> getArticleList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -87,7 +99,14 @@ public class ArticleController {
         return EnhancedResult.success(convertToDto(article));
     }
 
-    /** 保存草稿 */
+    /**
+     * 保存草稿
+     *
+     * @param article 图文信息
+     * @return EnhancedResult<String> 保存结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/draft")
     @OperationLog(module = "图文管理", type = OperationLog.OperationType.CREATE, description = "保存草稿")
     public EnhancedResult<String> saveDraft(@RequestBody Article article) {
@@ -95,7 +114,14 @@ public class ArticleController {
         return result ? EnhancedResult.success("保存草稿成功") : EnhancedResult.error("保存草稿失败");
     }
 
-    /** 新增/更新图文 */
+    /**
+     * 新增/更新图文
+     *
+     * @param article 图文信息
+     * @return EnhancedResult<String> 新增结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
     @OperationLog(
             module = "图文管理",
@@ -126,7 +152,14 @@ public class ArticleController {
         return result ? EnhancedResult.success("更新图文成功") : EnhancedResult.error("更新图文失败");
     }
 
-    /** 发布图文 */
+    /**
+     * 发布图文
+     *
+     * @param id 图文ID
+     * @return EnhancedResult<String> 发布结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{id}/publish")
     @OperationLog(module = "图文管理", type = OperationLog.OperationType.UPDATE, description = "发布图文")
     public EnhancedResult<String> publishArticle(@PathVariable Long id) {
@@ -134,7 +167,14 @@ public class ArticleController {
         return result ? EnhancedResult.success("发布成功") : EnhancedResult.error("发布失败");
     }
 
-    /** 删除图文 */
+    /**
+     * 删除图文
+     *
+     * @param id 图文ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "图文管理", type = OperationLog.OperationType.DELETE, description = "删除图文")
     public EnhancedResult<String> deleteArticle(@PathVariable Long id) {
@@ -148,23 +188,7 @@ public class ArticleController {
             return null;
         }
         ArticleDto dto = new ArticleDto();
-        dto.setId(article.getId());
-        dto.setAccountId(article.getAccountId());
-        dto.setTitle(article.getTitle());
-        dto.setAuthor(article.getAuthor());
-        dto.setCoverImage(article.getCoverImage());
-        dto.setSummary(article.getSummary());
-        dto.setContent(article.getContent());
-        dto.setReadMoreUrl(article.getReadMoreUrl());
-        dto.setStatus(article.getStatus());
-        dto.setMediaId(article.getMediaId());
-        dto.setCommentFlag(article.getCommentFlag());
-        dto.setPublishTime(article.getPublishTime());
-        dto.setReadCount(article.getReadCount());
-        dto.setShareCount(article.getShareCount());
-        dto.setFavCount(article.getFavCount());
-        dto.setCreateTime(article.getCreateTime());
-        dto.setUpdateTime(article.getUpdateTime());
+        BeanUtils.copyProperties(article, dto);
         return dto;
     }
 }

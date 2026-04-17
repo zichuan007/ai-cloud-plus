@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,7 +31,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/tags")
@@ -39,7 +40,15 @@ public class UserTagController {
 
     private final IUserTagService userTagService;
 
-    /** 获取标签列表 */
+    /**
+     * 获取标签列表
+     *
+     * @param accountId 公众号ID
+     * @param tagType 标签类型（可选）
+     * @return EnhancedResult<List<UserTagDto>> 用户标签列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/list")
     public EnhancedResult<List<UserTagDto>> getTagList(
             @RequestParam Long accountId, @RequestParam(required = false) Integer tagType) {
@@ -69,7 +78,14 @@ public class UserTagController {
         return EnhancedResult.success(convertToDto(tag));
     }
 
-    /** 新增标签 */
+    /**
+     * 新增标签
+     *
+     * @param tag 标签信息
+     * @return EnhancedResult<String> 新增结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
     @OperationLog(
             module = "标签管理",
@@ -81,7 +97,15 @@ public class UserTagController {
         return result ? EnhancedResult.success("新增标签成功") : EnhancedResult.error("新增标签失败");
     }
 
-    /** 更新标签 */
+    /**
+     * 更新标签
+     *
+     * @param id 标签ID
+     * @param tag 标签更新信息
+     * @return EnhancedResult<String> 更新结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
     @OperationLog(
             module = "标签管理",
@@ -99,7 +123,14 @@ public class UserTagController {
         return result ? EnhancedResult.success("更新标签成功") : EnhancedResult.error("更新标签失败");
     }
 
-    /** 删除标签 */
+    /**
+     * 删除标签
+     *
+     * @param id 标签ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "标签管理", type = OperationLog.OperationType.DELETE, description = "删除标签")
     public EnhancedResult<String> deleteTag(@PathVariable Long id) {
@@ -107,7 +138,14 @@ public class UserTagController {
         return result ? EnhancedResult.success("删除标签成功") : EnhancedResult.error("删除标签失败");
     }
 
-    /** 同步微信标签 */
+    /**
+     * 同步微信标签
+     *
+     * @param accountId 公众号ID
+     * @return EnhancedResult<String> 同步结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/sync")
     @OperationLog(module = "标签管理", type = OperationLog.OperationType.UPDATE, description = "同步微信标签")
     public EnhancedResult<String> syncTags(@RequestParam Long accountId) {
@@ -121,15 +159,7 @@ public class UserTagController {
             return null;
         }
         UserTagDto dto = new UserTagDto();
-        dto.setId(tag.getId());
-        dto.setAccountId(tag.getAccountId());
-        dto.setTagType(tag.getTagType());
-        dto.setName(tag.getName());
-        dto.setRuleExpression(tag.getRuleExpression());
-        dto.setWechatTagId(tag.getWechatTagId());
-        dto.setUserCount(tag.getUserCount());
-        dto.setCreateTime(tag.getCreateTime());
-        dto.setUpdateTime(tag.getUpdateTime());
+        BeanUtils.copyProperties(tag, dto);
         return dto;
     }
 }

@@ -13,8 +13,6 @@ import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
 import org.flowable.engine.repository.ProcessDefinition;
 import org.flowable.task.api.Task;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,8 +44,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class WorkflowProcessServiceImpl implements WorkflowProcessService {
-
-    private static final Logger log = LoggerFactory.getLogger(WorkflowProcessServiceImpl.class);
 
     private final RuntimeService runtimeService;
     private final TaskService taskService;
@@ -240,64 +236,74 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
 
     /** 通用任务审批逻辑 */
     private void doApproveTask(ApproveTaskRequest request, String processDefinitionKey) {
-        log.info(
-                "审批任务：任务 ID={}, 审批人 ID={}, 流程={}",
-                request.getTaskId(),
-                request.getApproverId(),
-                processDefinitionKey);
-
-        Task task =
-                taskService
-                        .createTaskQuery()
-                        .taskId(request.getTaskId())
-                        .taskAssignee(request.getApproverId().toString())
-                        .processDefinitionKey(processDefinitionKey)
-                        .singleResult();
-
-        if (task == null) {
-            throw new RuntimeException(
-                    "任务不存在或不属于当前用户，或不是 " + processDefinitionKey + " 流程：" + request.getTaskId());
-        }
-
-        Map<String, Object> variables = new HashMap<>();
-        variables.put("result", "approve");
-        variables.put("approvalComment", request.getComment());
-        variables.put("approvalAction", "APPROVE");
-        taskService.complete(request.getTaskId(), variables);
-
-        log.info("任务审批完成：任务 ID={}", request.getTaskId());
-        actionRecorder.recordTaskApproval(request, "APPROVE");
+        completeTaskWithAction(
+                request,
+                processDefinitionKey,
+                "APPROVE",
+                "approve",
+                () -> actionRecorder.recordTaskApproval(request, "APPROVE"));
     }
 
     /** 通用任务拒绝逻辑 */
     private void doRejectTask(RejectTaskRequest request, String processDefinitionKey) {
+        completeTaskWithAction(
+                request,
+                processDefinitionKey,
+                "REJECT",
+                "reject",
+                () -> actionRecorder.recordTaskRejection(request));
+    }
+
+    /** 通用任务完成模板方法 */
+    private void completeTaskWithAction(
+            Object request,
+            String processDefinitionKey,
+            String actionType,
+            String resultValue,
+            Runnable afterCompleteAction) {
+
+        String taskId =
+                request instanceof ApproveTaskRequest
+                        ? ((ApproveTaskRequest) request).getTaskId()
+                        : ((RejectTaskRequest) request).getTaskId();
+        Long approverId =
+                request instanceof ApproveTaskRequest
+                        ? ((ApproveTaskRequest) request).getApproverId()
+                        : ((RejectTaskRequest) request).getApproverId();
+        String comment =
+                request instanceof ApproveTaskRequest
+                        ? ((ApproveTaskRequest) request).getComment()
+                        : ((RejectTaskRequest) request).getComment();
+
         log.info(
-                "拒绝任务：任务 ID={}, 拒绝人 ID={}, 流程={}",
-                request.getTaskId(),
-                request.getApproverId(),
+                "{}任务：任务 ID={}, 操作人 ID={}, 流程={}",
+                actionType.equals("APPROVE") ? "审批" : "拒绝",
+                taskId,
+                approverId,
                 processDefinitionKey);
 
         Task task =
                 taskService
                         .createTaskQuery()
-                        .taskId(request.getTaskId())
-                        .taskAssignee(request.getApproverId().toString())
+                        .taskId(taskId)
+                        .taskAssignee(approverId.toString())
                         .processDefinitionKey(processDefinitionKey)
                         .singleResult();
 
         if (task == null) {
             throw new RuntimeException(
-                    "任务不存在或不属于当前用户，或不是 " + processDefinitionKey + " 流程：" + request.getTaskId());
+                    "任务不存在或不属于当前用户，或不是 " + processDefinitionKey + " 流程：" + taskId);
         }
 
         Map<String, Object> variables = new HashMap<>();
-        variables.put("result", "reject");
-        variables.put("approvalComment", request.getComment());
-        variables.put("approvalAction", "REJECT");
-        taskService.complete(request.getTaskId(), variables);
+        variables.put("result", resultValue);
+        variables.put("approvalComment", comment);
+        variables.put("approvalAction", actionType);
 
-        log.info("任务拒绝完成：任务 ID={}", request.getTaskId());
-        actionRecorder.recordTaskRejection(request);
+        taskService.complete(taskId, variables);
+
+        log.info("任务{}完成：任务 ID={}", actionType.equals("APPROVE") ? "审批" : "拒绝", taskId);
+        afterCompleteAction.run();
     }
 
     /** 通用流程回退逻辑 */

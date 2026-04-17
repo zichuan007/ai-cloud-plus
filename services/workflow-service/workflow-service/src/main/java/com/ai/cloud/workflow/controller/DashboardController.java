@@ -2,8 +2,8 @@ package com.ai.cloud.workflow.controller;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -22,12 +23,18 @@ import lombok.extern.slf4j.Slf4j;
  */
 @RestController
 @RequestMapping("/workflow/dashboard")
+@RequiredArgsConstructor
 @Slf4j
 public class DashboardController {
-    @Autowired(required = false)
-    private JdbcTemplate jdbcTemplate;
+    private final Optional<JdbcTemplate> jdbcTemplate;
 
-    /** 获取流程统计数据 */
+    /**
+     * 获取流程统计数据
+     *
+     * @return EnhancedResult<Map<String, Object>> 包含总实例数、运行中实例数、待办任务数和平均耗时
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/process-stats")
     public EnhancedResult<Map<String, Object>> getProcessStats() {
         Map<String, Object> result = new HashMap<>();
@@ -38,7 +45,7 @@ public class DashboardController {
         result.put("pendingTasks", 0);
         result.put("avgDuration", 0);
 
-        if (jdbcTemplate == null) {
+        if (jdbcTemplate.isEmpty()) {
             log.warn("JdbcTemplate 未配置，无法获取流程统计数据");
             return EnhancedResult.success(result);
         }
@@ -46,28 +53,35 @@ public class DashboardController {
         try {
             // 1. 总流程实例数
             Integer total =
-                    jdbcTemplate.queryForObject(
-                            "SELECT COUNT(*) FROM ACT_HI_PROCINST", Integer.class);
+                    jdbcTemplate
+                            .get()
+                            .queryForObject("SELECT COUNT(*) FROM ACT_HI_PROCINST", Integer.class);
             result.put("totalInstances", total != null ? total : 0);
 
             // 2. 运行中实例数 (END_TIME_ 为 null)
             Integer running =
-                    jdbcTemplate.queryForObject(
-                            "SELECT COUNT(*) FROM ACT_HI_PROCINST WHERE END_TIME_ IS NULL",
-                            Integer.class);
+                    jdbcTemplate
+                            .get()
+                            .queryForObject(
+                                    "SELECT COUNT(*) FROM ACT_HI_PROCINST WHERE END_TIME_ IS NULL",
+                                    Integer.class);
             result.put("runningInstances", running != null ? running : 0);
 
             // 3. 待办任务数
             Integer pending =
-                    jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ACT_RU_TASK", Integer.class);
+                    jdbcTemplate
+                            .get()
+                            .queryForObject("SELECT COUNT(*) FROM ACT_RU_TASK", Integer.class);
             result.put("pendingTasks", pending != null ? pending : 0);
 
             // 4. 平均耗时 (毫秒转小时)
             Double avgMs =
-                    jdbcTemplate.queryForObject(
-                            "SELECT AVG(DURATION_) FROM ACT_HI_PROCINST WHERE DURATION_ IS NOT"
-                                    + " NULL",
-                            Double.class);
+                    jdbcTemplate
+                            .get()
+                            .queryForObject(
+                                    "SELECT AVG(DURATION_) FROM ACT_HI_PROCINST WHERE DURATION_ IS"
+                                            + " NOT NULL",
+                                    Double.class);
             if (avgMs != null && avgMs > 0) {
                 result.put("avgDuration", Math.round(avgMs / 3600000.0 * 100.0) / 100.0);
             } else {
@@ -82,12 +96,18 @@ public class DashboardController {
         return EnhancedResult.success(result);
     }
 
-    /** 获取最近流程动态 (Top 10) */
+    /**
+     * 获取最近流程动态 (Top 10)
+     *
+     * @return EnhancedResult<List<Map<String, Object>>> 最近的流程实例列表，包含流程名称、发起人、开始时间和状态
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/recent-activities")
     public EnhancedResult<java.util.List<Map<String, Object>>> getRecentActivities() {
         java.util.List<Map<String, Object>> activities = new java.util.ArrayList<>();
 
-        if (jdbcTemplate == null) {
+        if (jdbcTemplate.isEmpty()) {
             return EnhancedResult.success(activities);
         }
 
@@ -98,7 +118,7 @@ public class DashboardController {
                             + "FROM ACT_HI_PROCINST "
                             + "ORDER BY START_TIME_ DESC LIMIT 10";
 
-            java.util.List<Map<String, Object>> rows = jdbcTemplate.queryForList(sql);
+            java.util.List<Map<String, Object>> rows = jdbcTemplate.get().queryForList(sql);
             for (Map<String, Object> row : rows) {
                 Map<String, Object> item = new HashMap<>();
                 item.put("processName", row.get("NAME_"));

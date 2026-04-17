@@ -1,10 +1,15 @@
 package com.ai.cloud.workflow.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+
+import org.flowable.engine.repository.ProcessDefinition;
 
 import com.ai.cloud.workflow.api.vo.FlowNodeRecordVO;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
+import com.ai.cloud.workflow.api.vo.UserProcessStatsVO;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
 
 /**
@@ -32,8 +37,8 @@ public interface WorkflowQueryService {
             String processDefinitionKey,
             String status,
             Long initiatorId,
-            java.time.LocalDateTime startTime,
-            java.time.LocalDateTime endTime,
+            LocalDateTime startTime,
+            LocalDateTime endTime,
             String businessKey,
             Long tenantId);
 
@@ -69,7 +74,7 @@ public interface WorkflowQueryService {
      * @param userId 用户ID
      * @return 流程统计信息
      */
-    com.ai.cloud.workflow.api.vo.UserProcessStatsVO getProcessStatistics(
+    UserProcessStatsVO getProcessStatistics(
             Long tenantId, Long userId);
 
     /**
@@ -97,7 +102,7 @@ public interface WorkflowQueryService {
      * @param tenantId 租户ID
      * @return 流程定义信息
      */
-    org.flowable.engine.repository.ProcessDefinition getProcessDefinition(
+    ProcessDefinition getProcessDefinition(
             String processDefinitionKey, Long tenantId);
 
     /**
@@ -106,7 +111,7 @@ public interface WorkflowQueryService {
      * @param processInstanceId 流程实例ID
      * @return 流程变量映射
      */
-    java.util.Map<String, Object> getProcessVariables(String processInstanceId);
+    Map<String, Object> getProcessVariables(String processInstanceId);
 
     /**
      * 获取流程执行路径

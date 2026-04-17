@@ -9,13 +9,13 @@ import java.util.stream.Collectors;
 import javax.annotation.PostConstruct;
 
 import org.flowable.engine.delegate.DelegateExecution;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSONObject;
 
 import com.ai.cloud.workflow.dao.entity.WfNodeAssigneeConfig;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -26,9 +26,10 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026-04-14
  */
 @Service
+@RequiredArgsConstructor
 @Slf4j
 public class AssigneeStrategyFactory {
-    @Autowired private List<AssigneeResolver> resolvers;
+    private final List<AssigneeResolver> resolvers;
 
     private final Map<String, AssigneeResolver> registry = new ConcurrentHashMap<>();
 

@@ -1,5 +1,7 @@
 package com.ai.cloud.workflow.controller;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -124,7 +126,14 @@ public class ProcessInstanceController extends BaseController {
                 processInstances, (long) processInstances.size(), pageNum, pageSize);
     }
 
-    /** 查询流程实例详情 */
+    /**
+     * 查询流程实例详情
+     *
+     * @param id 流程实例ID
+     * @return EnhancedResult<WfProcessInstancesView> 流程实例详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     public EnhancedResult<WfProcessInstancesView> getProcessInstanceDetail(
             @PathVariable String id) {
@@ -133,7 +142,15 @@ public class ProcessInstanceController extends BaseController {
         return EnhancedResult.success(detail);
     }
 
-    /** 获取流程实例高亮运行图 路径：GET /api/workflow/instances/{id}/diagram */
+    /**
+     * 获取流程实例高亮运行图
+     * 路径：GET /api/workflow/instances/{id}/diagram
+     *
+     * @param id 流程实例ID
+     * @return ResponseEntity<byte[]> 高亮流程图PNG图片字节流
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}/diagram")
     public ResponseEntity<byte[]> getProcessInstanceDiagram(@PathVariable String id) {
         InputStream diagramStream = null;
@@ -160,15 +177,16 @@ public class ProcessInstanceController extends BaseController {
             if (diagramStream != null) {
                 try {
                     diagramStream.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    log.debug("关闭流失败", e);
                 }
             }
         }
     }
 
     // 辅助方法：兼容 Java 8 读取流
-    private byte[] readAllBytes(InputStream inputStream) throws java.io.IOException {
-        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+    private byte[] readAllBytes(InputStream inputStream) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         int nRead;
         byte[] data = new byte[4096];
         while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
@@ -273,7 +291,15 @@ public class ProcessInstanceController extends BaseController {
         return EnhancedResult.success(null);
     }
 
-    /** 获取流程流转时间轴 (统一列表，时间倒序) GET /api/workflow/instances/{id}/timeline */
+    /**
+     * 获取流程流转时间轴 (统一列表，时间倒序)
+     * GET /api/workflow/instances/{id}/timeline
+     *
+     * @param id 流程实例ID
+     * @return EnhancedResult<List<FlowNodeRecordVO>> 流程节点流转记录列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}/timeline")
     public EnhancedResult<List<FlowNodeRecordVO>> getProcessTimeline(@PathVariable String id) {
 

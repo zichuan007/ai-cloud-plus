@@ -7,7 +7,7 @@ import com.ai.cloud.wechat.oas.api.dto.DashboardStatsDto;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 public interface IDashboardService {
 
@@ -17,6 +17,8 @@ public interface IDashboardService {
      * @param accountId 公众号ID
      * @param days 天数
      * @return 统计数据
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     DashboardStatsDto getDashboardStats(Long accountId, Integer days);
 }

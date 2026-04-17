@@ -11,6 +11,9 @@ public final class WechatOaConstants {
 
     private WechatOaConstants() {}
 
+    /** API 响应成功码. */
+    public static final int SUCCESS_CODE = 0;
+
     /** 账号类型 */
     public static final class AccountType {
         /** 订阅号 */

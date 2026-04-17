@@ -9,7 +9,7 @@ import lombok.Data;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-17
+ * @since 2026-04-17 00:00
  */
 @Data
 public class RoleDataScopeDTO {

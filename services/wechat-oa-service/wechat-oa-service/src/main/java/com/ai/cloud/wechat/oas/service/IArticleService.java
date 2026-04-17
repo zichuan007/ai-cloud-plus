@@ -9,7 +9,7 @@ import com.ai.cloud.wechat.oas.dao.entity.Article;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 public interface IArticleService extends IService<Article> {
 
@@ -18,6 +18,8 @@ public interface IArticleService extends IService<Article> {
      *
      * @param id 图文ID
      * @return 是否成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean publishArticle(Long id);
 
@@ -26,6 +28,8 @@ public interface IArticleService extends IService<Article> {
      *
      * @param article 图文对象
      * @return 是否成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean saveDraft(Article article);
 }

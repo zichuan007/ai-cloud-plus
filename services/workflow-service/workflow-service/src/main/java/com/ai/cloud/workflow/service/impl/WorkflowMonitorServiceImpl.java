@@ -17,8 +17,6 @@ import org.flowable.engine.history.HistoricProcessInstance;
 import org.flowable.engine.repository.ProcessDefinition;
 import org.flowable.task.api.Task;
 import org.flowable.task.api.history.HistoricTaskInstance;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.ai.cloud.workflow.service.WorkflowMonitorService;
@@ -37,7 +35,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
-    private static final Logger log = LoggerFactory.getLogger(WorkflowMonitorServiceImpl.class);
 
     private static final long TIMEOUT_HOURS = 2;
 

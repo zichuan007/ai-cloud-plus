@@ -3,13 +3,12 @@ package com.ai.cloud.workflow.service.strategy;
 import java.util.Collections;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import com.alibaba.fastjson2.JSONObject;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 指定人员审批策略 直接从配置中读取 userIds 列表
@@ -18,11 +17,10 @@ import lombok.RequiredArgsConstructor;
  * @version V2.0.0
  * @since 2026-04-14
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class UserAssigneeResolver implements AssigneeResolver {
-
-    private static final Logger log = LoggerFactory.getLogger(UserAssigneeResolver.class);
 
     @Override
     public String getType() {

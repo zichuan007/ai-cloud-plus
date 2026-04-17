@@ -31,7 +31,14 @@ import lombok.extern.slf4j.Slf4j;
 public class StartableProcessController {
     private final RepositoryService repositoryService;
 
-    /** 获取可发起的流程列表 查询所有已激活的流程定义 */
+    /**
+     * 获取可发起的流程列表
+     * 查询所有已激活的流程定义
+     *
+     * @return EnhancedResult<List<Map<String, Object>>> 可发起的流程列表，包含KEY、名称、版本、描述、分类和部署ID
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/startable")
     @OperationLog(
             module = "流程引擎",

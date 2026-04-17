@@ -3,9 +3,9 @@ package com.ai.cloud.common.file.util;
 import java.io.IOException;
 import java.io.InputStream;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 文件类型校验工具 基于文件头 Magic Number 进行校验，防止恶意文件伪装
@@ -14,9 +14,8 @@ import org.springframework.web.multipart.MultipartFile;
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class FileTypeValidator {
-
-    private static final Logger log = LoggerFactory.getLogger(FileTypeValidator.class);
 
     /** 校验是否为有效的 Excel 文件 */
     public static boolean isValidExcelFile(MultipartFile file) {

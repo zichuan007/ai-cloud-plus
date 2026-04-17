@@ -1,30 +1,26 @@
 package com.ai.cloud.rbac.service.impl;
 
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
-import com.ai.cloud.common.cache.bloom.BloomFilterUtil;
 import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
-import com.ai.cloud.rbac.common.CacheConstants;
 import com.ai.cloud.rbac.dao.entity.PasswordHistory;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.dao.mapper.UserMapper;
 import com.ai.cloud.rbac.service.IPasswordHistoryService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.PasswordService;
+import com.ai.cloud.rbac.service.UserCacheService;
 
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
@@ -34,8 +30,8 @@ import lombok.extern.slf4j.Slf4j;
  * 用户服务实现类 提供用户登录、密码修改等业务逻辑
  *
  * @author libin
- * @version V1.0
- * @since 2026-04-02 01:20
+ * @version V2.0
+ * @since 2026-04-17
  */
 @Service
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
@@ -45,12 +41,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     private final UserMapper userMapper;
     private final IPasswordHistoryService passwordHistoryService;
     private final JwtUtil jwtUtil;
-    private final StringRedisTemplate redisTemplate;
-    private final BloomFilterUtil bloomFilterUtil;
-    private final ObjectMapper objectMapper;
     private final PasswordService passwordService;
-
-    // 缓存键前缀已迁移至 CacheConstants
+    private final UserCacheService userCacheService;
 
     @Value("${app.password-history.check-count:3}")
     private int passwordHistoryCheckCount;
@@ -60,64 +52,23 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public User findByUsername(String username) {
-
-        String cacheKey = CacheConstants.USER_INFO_KEY + username;
-
-        // 1. 查缓存
-        try {
-            String cachedJson = redisTemplate.opsForValue().get(cacheKey);
-            if (cachedJson != null) {
-                if ("NULL".equals(cachedJson)) {
-                    return null;
-                }
-                return objectMapper.readValue(cachedJson, User.class);
-            }
-        } catch (Exception e) {
-            log.warn("Redis 缓存读取失败: {}", e.getMessage());
-        }
-
-        // 2. 查布隆过滤器
-        if (!bloomFilterUtil.mightContain(CacheConstants.USER_BLOOM_FILTER, username, 100000)) {
-            log.debug("布隆过滤器拦截: username={}", username);
-            return null;
-        }
-
-        // 3. 查 DB
-        User user = userMapper.selectByUsername(username);
-
-        // 4. 回填缓存和布隆过滤器
-        try {
-            if (user != null) {
-                redisTemplate
-                        .opsForValue()
-                        .set(cacheKey, objectMapper.writeValueAsString(user), 2, TimeUnit.HOURS);
-                bloomFilterUtil.add(CacheConstants.USER_BLOOM_FILTER, username, 100000);
-            } else {
-                redisTemplate.opsForValue().set(cacheKey, "NULL", 5, TimeUnit.MINUTES);
-            }
-        } catch (Exception e) {
-            log.warn("Redis 缓存写入失败: {}", e.getMessage());
-        }
-
-        return user;
+        // 委托给缓存服务处理，传入 DB 查询逻辑
+        return userCacheService.getUser(username, () -> userMapper.selectByUsername(username));
     }
 
     @Override
     public List<String> findRoleCodesByUserId(Long userId) {
-
         return userMapper.selectRoleCodesByUserId(userId);
     }
 
     @Override
     public List<String> findPermissionsByUserId(Long userId) {
-
         return userMapper.selectPermissionsByUserId(userId);
     }
 
     @Override
     public User login(String username, String password) {
-
-        User user = userMapper.selectByUsername(username);
+        User user = findByUsername(username);
         if (user == null) {
             log.warn("登录失败：用户 {} 不存在", username);
             throw new TokenAuthenticationException("用户名或密码错误");
@@ -128,12 +79,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             throw new TokenAuthenticationException("用户名或密码错误");
         }
 
-        if (user.getStatus() == 0) {
+        if (Constants.STATUS_DISABLED.equals(user.getStatus())) {
             log.warn("登录失败：用户 {} 账户被禁用", username);
             throw new TokenAuthenticationException("账户已被禁用");
         }
 
-        // 补充角色信息 (用于生成 Token 和响应)
+        // 补充角色信息
         List<Long> roleIds = userMapper.selectRoleIdsByUserId(user.getId());
         if (roleIds != null && !roleIds.isEmpty()) {
             user.setRoleIds(
@@ -142,28 +93,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                             .collect(java.util.stream.Collectors.joining(",")));
         }
 
-        // 登录成功后，顺手将用户加入布隆过滤器和缓存 (防御性编程)
-        try {
-            bloomFilterUtil.add(CacheConstants.USER_BLOOM_FILTER, username, 100000);
-            String cacheKey = CacheConstants.USER_INFO_KEY + username;
-            redisTemplate
-                    .opsForValue()
-                    .set(cacheKey, objectMapper.writeValueAsString(user), 2, TimeUnit.HOURS);
-        } catch (Exception e) {
-            log.warn("登录时同步缓存/布隆过滤器失败: {}", e.getMessage());
-        }
+        // 登录成功后刷新缓存
+        userCacheService.putUserCache(user);
 
         return user;
     }
 
     @Override
     public User getCurrentUser(String token) {
-        // 优先从网关透传的上下文中获取用户 ID
         Long userId = com.ai.cloud.common.security.util.UserContextHolder.getCurrentUserId();
         if (userId != null) {
             return this.getById(userId);
         }
-        // 兜底：如果上下文为空（如直接调用该服务），则从 Token 解析
         Claims claims = jwtUtil.parseClaims(token);
         if (claims != null) {
             Long userIdFromToken = claims.get(Constants.USER_ID_CLAIM, Long.class);
@@ -174,7 +115,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public boolean updatePassword(Long userId, UpdatePasswordDto updatePasswordDto) {
-
         if (!updatePasswordDto.getNewPassword().equals(updatePasswordDto.getConfirmPassword())) {
             throw new BusinessException("新密码与确认密码不一致");
         }
@@ -203,6 +143,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         boolean result = userMapper.updateById(user) > 0;
         if (result) {
             addPasswordToHistory(userId, hashedPassword);
+            // 密码修改后，清除缓存，强制下次重新加载
+            userCacheService.evictUserCache(user.getUsername());
         }
 
         return result;
@@ -210,10 +152,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public boolean isPasswordInHistory(Long userId, String newPassword, int historyCount) {
-
         List<PasswordHistory> histories =
                 passwordHistoryService.getRecentPasswords(userId, historyCount);
-
         for (PasswordHistory history : histories) {
             if (passwordService.matches(newPassword, history.getPassword())) {
                 return true;
@@ -224,17 +164,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public boolean addPasswordToHistory(Long userId, String hashedPassword) {
-
         return passwordHistoryService.addPasswordToHistory(userId, hashedPassword);
     }
 
-    /** 核心保存逻辑 (合并了 createUser 和 save 的重复部分) */
+    /** 核心保存逻辑 */
     private User saveUser(User user) {
         // 1. 检查用户名是否已存在
-        // 逻辑：如果是新增 (id==null) 或者 修改了用户名 (username 变了)，都需要检查
         User existingUser = userMapper.selectByUsername(user.getUsername());
         if (existingUser != null) {
-            // 如果是更新操作，且查到的用户就是自己，则允许通过
             if (user.getId() == null || !user.getId().equals(existingUser.getId())) {
                 throw new BusinessException("用户名已存在");
             }
@@ -242,45 +179,40 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         // 2. 处理密码加密
         if (user.getPassword() == null || user.getPassword().isEmpty()) {
-            // 如果是更新且没传密码，保留原密码 (不覆盖)
             if (user.getId() != null) {
                 User oldUser = userMapper.selectById(user.getId());
                 if (oldUser != null) {
                     user.setPassword(oldUser.getPassword());
                 }
             } else {
-                // 新增时没密码，使用默认密码
                 user.setPassword(passwordService.encode("Aa123456!"));
                 log.info("用户 {} 未提供密码，使用默认初始密码", user.getUsername());
             }
         } else if (!passwordService.isEncoded(user.getPassword())) {
-            // 如果传入的是明文，加密它
             user.setPassword(passwordService.encode(user.getPassword()));
         }
 
         // 3. 设置默认状态为启用
         if (user.getStatus() == null) {
-            user.setStatus(1);
+            user.setStatus(Constants.STATUS_ENABLED);
         }
 
         // 4. 插入或更新数据库
         if (user.getId() == null) {
             userMapper.insert(user);
-            // 将初始密码添加到历史记录
             addPasswordToHistory(user.getId(), user.getPassword());
-            // 新增：将新注册用户加入布隆过滤器
-            bloomFilterUtil.add(CacheConstants.USER_BLOOM_FILTER, user.getUsername(), 100000);
+            userCacheService.addToBloomFilter(user.getUsername());
         } else {
             userMapper.updateById(user);
+            // 更新后清除缓存
+            userCacheService.evictUserCache(user.getUsername());
         }
 
         return user;
     }
 
-    /** 重写save方法，委托给 saveUser 方法处理 */
     @Override
     public boolean save(User entity) {
-
         try {
             saveUser(entity);
             return true;
@@ -290,21 +222,23 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
     }
 
-    /** 重写updateById方法，处理密码字段更新 */
     @Override
     public boolean updateById(User entity) {
-
         if (entity.getPassword() != null && !entity.getPassword().isEmpty()) {
             if (!passwordService.isEncoded(entity.getPassword())) {
                 entity.setPassword(passwordService.encode(entity.getPassword()));
             }
         }
-        return super.updateById(entity);
+        boolean result = super.updateById(entity);
+        if (result) {
+            // 更新后清除缓存
+            userCacheService.evictUserCache(entity.getUsername());
+        }
+        return result;
     }
 
     @Override
     public String encodePassword(String rawPassword) {
-
         return passwordService.encode(rawPassword);
     }
 }

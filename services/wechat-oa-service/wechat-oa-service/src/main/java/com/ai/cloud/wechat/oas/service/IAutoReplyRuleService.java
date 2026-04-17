@@ -9,6 +9,6 @@ import com.ai.cloud.wechat.oas.dao.entity.AutoReplyRule;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 public interface IAutoReplyRuleService extends IService<AutoReplyRule> {}

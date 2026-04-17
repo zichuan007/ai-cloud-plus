@@ -8,10 +8,9 @@ import java.util.Map;
 
 import javax.servlet.http.HttpServletResponse;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.deepoove.poi.XWPFTemplate;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Word 处理工具 基于 poi-tl 实现强大的 Word 模板渲染
@@ -20,9 +19,8 @@ import com.deepoove.poi.XWPFTemplate;
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class WordUtil {
-
-    private static final Logger log = LoggerFactory.getLogger(WordUtil.class);
 
     /** 🌟🌟 渲染 Word 模板并下载 支持文本替换、图片插入、表格循环等复杂场景 */
     public static void renderAndDownload(

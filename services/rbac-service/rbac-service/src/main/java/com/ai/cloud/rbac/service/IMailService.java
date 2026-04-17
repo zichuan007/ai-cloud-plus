@@ -11,7 +11,25 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface IMailService {
 
+    /**
+     * 发送忘记密码验证码邮件
+     *
+     * @param to 收件人邮箱
+     * @param code 验证码
+     * @return 发送结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     CompletableFuture<Boolean> sendForgotPasswordCode(String to, String code);
 
+    /**
+     * 发送密码重置成功通知邮件
+     *
+     * @param to 收件人邮箱
+     * @param username 用户名
+     * @return 发送结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     CompletableFuture<Boolean> sendPasswordResetSuccess(String to, String username);
 }

@@ -3,9 +3,9 @@ package com.ai.cloud.workflow.controller;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +23,7 @@ import com.ai.cloud.workflow.service.notification.NotificationChannel;
 import com.ai.cloud.workflow.service.notification.NotificationResult;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 通知配置控制器
@@ -31,17 +32,22 @@ import lombok.RequiredArgsConstructor;
  * @version V1.0
  * @since 2026-04-11
  */
+@Slf4j
 @RestController
 @RequestMapping("/workflow/notification")
 @RequiredArgsConstructor
 public class NotificationConfigController {
     private final Map<String, NotificationChannel> channelMap;
     private final NotificationDispatchService dispatchService;
+    private final Optional<WfNotifyConfigMapper> notifyConfigMapper;
 
-    @Autowired(required = false)
-    private WfNotifyConfigMapper notifyConfigMapper;
-
-    /** 获取所有可用渠道列表 */
+    /**
+     * 获取所有可用渠道列表
+     *
+     * @return EnhancedResult<List<Map<String, Object>>> 可用通知渠道列表，包含渠道代码、名称和可用状态
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/channels")
     @OperationLog(
             module = "通知配置",
@@ -63,7 +69,14 @@ public class NotificationConfigController {
         return EnhancedResult.success(channels);
     }
 
-    /** 测试渠道连接 */
+    /**
+     * 测试渠道连接
+     *
+     * @param request 包含渠道代码和配置信息的请求体
+     * @return EnhancedResult<String> 测试结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/test-channel")
     @OperationLog(
             module = "通知配置",
@@ -90,11 +103,19 @@ public class NotificationConfigController {
                     ? EnhancedResult.success("连接测试成功")
                     : EnhancedResult.error("连接测试失败: " + result.getErrorMessage());
         } catch (Exception e) {
-            return EnhancedResult.error("连接测试异常: " + e.getMessage());
+            log.error("连接测试异常", e);
+            return EnhancedResult.error("连接测试异常");
         }
     }
 
-    /** 发送测试通知 */
+    /**
+     * 发送测试通知
+     *
+     * @param request 包含渠道列表和配置信息的请求体
+     * @return EnhancedResult<String> 发送结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/send-test")
     @OperationLog(module = "通知配置", type = OperationLog.OperationType.OTHER, description = "发送测试通知")
     public EnhancedResult<String> sendTestNotification(@RequestBody Map<String, Object> request) {
@@ -125,36 +146,63 @@ public class NotificationConfigController {
         return code;
     }
 
-    /** 获取通知规则配置列表 */
+    /**
+     * 获取通知规则配置列表
+     *
+     * @return EnhancedResult<List<WfNotifyConfig>> 通知规则配置列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/configs")
     @OperationLog(
             module = "通知配置",
             type = OperationLog.OperationType.QUERY,
             description = "获取通知规则列表")
     public EnhancedResult<List<WfNotifyConfig>> getNotifyConfigs() {
-        List<WfNotifyConfig> configs = notifyConfigMapper.selectList(null);
+        if (notifyConfigMapper.isEmpty()) {
+            return EnhancedResult.success(List.of());
+        }
+        List<WfNotifyConfig> configs = notifyConfigMapper.get().selectList(null);
         return EnhancedResult.success(configs);
     }
 
-    /** 保存通知规则配置 */
+    /**
+     * 保存通知规则配置
+     *
+     * @param configs 通知规则配置列表
+     * @return EnhancedResult<Void> 保存结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/configs")
     @OperationLog(module = "通知配置", type = OperationLog.OperationType.CREATE, description = "保存通知规则")
     public EnhancedResult<Void> saveNotifyConfig(@RequestBody List<WfNotifyConfig> configs) {
-        for (WfNotifyConfig config : configs) {
-            if (config.getId() != null) {
-                notifyConfigMapper.updateById(config);
-            } else {
-                notifyConfigMapper.insert(config);
+        if (notifyConfigMapper.isPresent()) {
+            for (WfNotifyConfig config : configs) {
+                if (config.getId() != null) {
+                    notifyConfigMapper.get().updateById(config);
+                } else {
+                    notifyConfigMapper.get().insert(config);
+                }
             }
         }
         return EnhancedResult.success(null);
     }
 
-    /** 删除通知规则配置 */
+    /**
+     * 删除通知规则配置
+     *
+     * @param id 通知规则配置ID
+     * @return EnhancedResult<Void> 删除结果
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/configs/{id}")
     @OperationLog(module = "通知配置", type = OperationLog.OperationType.DELETE, description = "删除通知规则")
     public EnhancedResult<Void> deleteNotifyConfig(@PathVariable Long id) {
-        notifyConfigMapper.deleteById(id);
+        if (notifyConfigMapper.isPresent()) {
+            notifyConfigMapper.get().deleteById(id);
+        }
         return EnhancedResult.success(null);
     }
 }

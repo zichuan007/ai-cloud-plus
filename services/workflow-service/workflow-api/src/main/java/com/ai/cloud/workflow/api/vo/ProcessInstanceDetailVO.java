@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-02 01:20
+ * @since 2026-04-17 00:00
  */
 @Data
 @Builder
@@ -20,7 +20,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ProcessInstanceDetailVO {
 
+    /** 流程实例基本信息 */
     private ProcessInstanceVO processInstance;
 
+    /** 审批日志记录列表 */
     private List<ApprovalLogVO> approvalLogs;
 }

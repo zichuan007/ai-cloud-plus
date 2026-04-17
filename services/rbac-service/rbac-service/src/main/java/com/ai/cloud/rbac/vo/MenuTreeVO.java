@@ -8,7 +8,8 @@ import lombok.Data;
  * 菜单树形视图对象 - 仅包含前端渲染必需字段 用于 /menus/user-menus 和 /menus/tree 接口返回
  *
  * @author libin
- * @since 2026-04-16
+ * @version V1.0
+ * @since 2026-04-17 00:00
  */
 @Data
 public class MenuTreeVO {

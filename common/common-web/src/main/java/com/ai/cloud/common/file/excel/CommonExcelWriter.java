@@ -7,12 +7,11 @@ import java.util.List;
 
 import javax.servlet.http.HttpServletResponse;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.excel.write.style.column.LongestMatchColumnWidthStyleStrategy;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Excel 流式写入器 专为大数据量导出设计，支持流式追加和自动分 Sheet
@@ -23,9 +22,8 @@ import com.alibaba.excel.write.style.column.LongestMatchColumnWidthStyleStrategy
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class CommonExcelWriter implements AutoCloseable {
-
-    private static final Logger log = LoggerFactory.getLogger(CommonExcelWriter.class);
 
     private final HttpServletResponse response;
     private final String fileName;

@@ -57,7 +57,14 @@ public class ApprovalGroupController {
         return EnhancedResult.success();
     }
 
-    /** 获取审批组详情 */
+    /**
+     * 获取审批组详情
+     *
+     * @param groupId 审批组ID
+     * @return EnhancedResult<WfApprovalGroup> 审批组详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{groupId}")
     public EnhancedResult<WfApprovalGroup> getGroup(@PathVariable Long groupId) {
         WfApprovalGroup group = approvalGroupService.getGroupById(groupId);
@@ -67,7 +74,15 @@ public class ApprovalGroupController {
         return EnhancedResult.success(group);
     }
 
-    /** 获取审批组列表 */
+    /**
+     * 获取审批组列表
+     *
+     * @param keyword 搜索关键词（可选）
+     * @param status 状态（可选）
+     * @return EnhancedResult<List<WfApprovalGroup>> 审批组列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping
     public EnhancedResult<List<WfApprovalGroup>> listGroups(
             @RequestParam(required = false) String keyword,
@@ -117,13 +132,27 @@ public class ApprovalGroupController {
         return EnhancedResult.success();
     }
 
-    /** 获取组成员列表 */
+    /**
+     * 获取组成员列表
+     *
+     * @param groupId 审批组ID
+     * @return EnhancedResult<List<WfGroupMember>> 组成员列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{groupId}/members")
     public EnhancedResult<List<WfGroupMember>> getMembers(@PathVariable Long groupId) {
         return EnhancedResult.success(approvalGroupService.listMembers(groupId));
     }
 
-    /** 获取组内审批人 ID 列表 */
+    /**
+     * 获取组内审批人 ID 列表
+     *
+     * @param groupId 审批组ID
+     * @return EnhancedResult<List<Long>> 组内审批人ID列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{groupId}/member-ids")
     public EnhancedResult<List<Long>> getMemberIds(@PathVariable Long groupId) {
         return EnhancedResult.success(approvalGroupService.getGroupMemberIds(groupId));

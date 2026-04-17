@@ -3,6 +3,7 @@ package com.ai.cloud.wechat.oas.controller;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +28,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/fans")
@@ -36,7 +37,18 @@ public class FanUserController {
 
     private final IFanUserService fanUserService;
 
-    /** 分页查询粉丝列表 */
+    /**
+     * 分页查询粉丝列表
+     *
+     * @param page 页码
+     * @param pageSize 每页条数
+     * @param accountId 公众号ID
+     * @param nickname 昵称（可选）
+     * @param subscribeStatus 订阅状态（可选）
+     * @return EnhancedResult<List<FanUserDto>> 粉丝分页列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<FanUserDto>> getFanList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -77,7 +89,14 @@ public class FanUserController {
         return EnhancedResult.success(convertToDto(fan));
     }
 
-    /** 同步粉丝列表 */
+    /**
+     * 同步粉丝列表
+     *
+     * @param accountId 公众号ID
+     * @return EnhancedResult<String> 同步结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/sync")
     @OperationLog(module = "粉丝管理", type = OperationLog.OperationType.UPDATE, description = "同步粉丝列表")
     public EnhancedResult<String> syncFans(@RequestParam Long accountId) {
@@ -91,24 +110,7 @@ public class FanUserController {
             return null;
         }
         FanUserDto dto = new FanUserDto();
-        dto.setId(fan.getId());
-        dto.setAccountId(fan.getAccountId());
-        dto.setOpenId(fan.getOpenId());
-        dto.setUnionId(fan.getUnionId());
-        dto.setNickname(fan.getNickname());
-        dto.setHeadImgUrl(fan.getHeadImgUrl());
-        dto.setSex(fan.getSex());
-        dto.setCountry(fan.getCountry());
-        dto.setProvince(fan.getProvince());
-        dto.setCity(fan.getCity());
-        dto.setSubscribeStatus(fan.getSubscribeStatus());
-        dto.setSubscribeTime(fan.getSubscribeTime());
-        dto.setUnsubscribeTime(fan.getUnsubscribeTime());
-        dto.setTagIds(fan.getTagIds());
-        dto.setBlacklist(fan.getBlacklist());
-        dto.setLastInteractTime(fan.getLastInteractTime());
-        dto.setCreateTime(fan.getCreateTime());
-        dto.setUpdateTime(fan.getUpdateTime());
+        BeanUtils.copyProperties(fan, dto);
         return dto;
     }
 }

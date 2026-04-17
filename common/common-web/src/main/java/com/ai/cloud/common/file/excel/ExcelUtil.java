@@ -12,8 +12,6 @@ import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletResponse;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.excel.EasyExcel;
@@ -27,6 +25,8 @@ import com.alibaba.excel.write.style.column.LongestMatchColumnWidthStyleStrategy
 import com.ai.cloud.common.file.excel.listener.BatchImportListener;
 import com.ai.cloud.common.file.excel.listener.ProgressImportListener;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * Excel 处理工具 基于 EasyExcel 封装，提供防 OOM 的导入导出能力
  *
@@ -34,9 +34,8 @@ import com.ai.cloud.common.file.excel.listener.ProgressImportListener;
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class ExcelUtil {
-
-    private static final Logger log = LoggerFactory.getLogger(ExcelUtil.class);
 
     /**
      * 🌟 动态列导出 (基于 Map 数据，更易用) 支持业务系统动态勾选导出列，且无需手动对齐 List 顺序

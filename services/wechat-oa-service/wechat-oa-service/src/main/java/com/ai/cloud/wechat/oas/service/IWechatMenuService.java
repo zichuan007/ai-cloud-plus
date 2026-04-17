@@ -11,7 +11,7 @@ import com.ai.cloud.wechat.oas.dao.entity.WechatMenu;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 public interface IWechatMenuService extends IService<WechatMenu> {
 
@@ -20,6 +20,8 @@ public interface IWechatMenuService extends IService<WechatMenu> {
      *
      * @param accountId 公众号ID
      * @return 菜单列表
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<WechatMenu> getMenuTree(Long accountId);
 
@@ -28,6 +30,8 @@ public interface IWechatMenuService extends IService<WechatMenu> {
      *
      * @param accountId 公众号ID
      * @return 是否成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean publishMenu(Long accountId);
 }

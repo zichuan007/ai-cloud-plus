@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/dashboard")
@@ -25,7 +25,15 @@ public class DashboardController {
 
     private final IDashboardService dashboardService;
 
-    /** 获取数据概览 */
+    /**
+     * 获取数据概览
+     *
+     * @param accountId 公众号ID
+     * @param days 统计天数（默认7天）
+     * @return EnhancedResult<DashboardStatsDto> 数据看板统计信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/stats")
     public EnhancedResult<DashboardStatsDto> getStats(
             @RequestParam Long accountId, @RequestParam(defaultValue = "7") Integer days) {

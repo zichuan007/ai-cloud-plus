@@ -21,6 +21,8 @@ public interface IPasswordHistoryService extends IService<PasswordHistory> {
      * @param userId 用户ID
      * @param limit 限制数量
      * @return 密码历史记录列表
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<PasswordHistory> getRecentPasswords(Long userId, int limit);
 
@@ -30,6 +32,8 @@ public interface IPasswordHistoryService extends IService<PasswordHistory> {
      * @param userId 用户ID
      * @param hashedPassword 加密后的密码
      * @return 添加结果
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean addPasswordToHistory(Long userId, String hashedPassword);
 }

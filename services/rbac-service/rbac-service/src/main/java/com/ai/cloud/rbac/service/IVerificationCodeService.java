@@ -21,6 +21,8 @@ public interface IVerificationCodeService extends IService<VerificationCode> {
      * @param type 验证码类型
      * @param expireMinutes 过期时间（分钟）
      * @return 生成的验证码
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     String generateCode(String email, String type, int expireMinutes);
 
@@ -32,6 +34,8 @@ public interface IVerificationCodeService extends IService<VerificationCode> {
      * @param code 验证码
      * @return 验证码实体
      * @throws BusinessException 验证失败时抛出异常
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     VerificationCode validateCode(String email, String type, String code) throws BusinessException;
 
@@ -40,9 +44,16 @@ public interface IVerificationCodeService extends IService<VerificationCode> {
      *
      * @param codeId 验证码ID
      * @return 是否标记成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean markAsUsed(Long codeId);
 
-    /** 清理过期的验证码 */
+    /**
+     * 清理过期的验证码
+     *
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     void cleanupExpiredCodes();
 }

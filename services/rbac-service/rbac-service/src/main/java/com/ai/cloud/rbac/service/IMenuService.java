@@ -11,7 +11,7 @@ import com.ai.cloud.rbac.dao.entity.Menu;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-02 01:20
+ * @since 2026-04-17 00:00
  */
 public interface IMenuService extends IService<Menu> {
 
@@ -20,6 +20,8 @@ public interface IMenuService extends IService<Menu> {
      *
      * @param roleId 角色ID
      * @return 菜单列表
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<Menu> findMenusByRoleId(Long roleId);
 
@@ -28,6 +30,8 @@ public interface IMenuService extends IService<Menu> {
      *
      * @param userId 用户ID
      * @return 菜单列表
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<Menu> findMenusByUserId(Long userId);
 
@@ -36,6 +40,8 @@ public interface IMenuService extends IService<Menu> {
      *
      * @param menus 菜单列表
      * @return 路由树
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<Menu> buildRouterTree(List<Menu> menus);
 
@@ -44,6 +50,8 @@ public interface IMenuService extends IService<Menu> {
      *
      * @param userId 用户ID
      * @return 菜单树
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<Menu> getUserMenuTree(Long userId);
 }

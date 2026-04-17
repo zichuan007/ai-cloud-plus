@@ -17,10 +17,10 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.util.Matrix;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * PDF 处理工具 支持 HTML 转 PDF，加水印等
@@ -29,9 +29,8 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class PdfUtil {
-
-    private static final Logger log = LoggerFactory.getLogger(PdfUtil.class);
 
     /** HTML 转 PDF 并下载 */
     public static void exportHtmlToPdf(

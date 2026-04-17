@@ -2,8 +2,12 @@ package com.ai.cloud.rbac.controller;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.validation.Valid;
+import javax.validation.constraints.NotEmpty;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +24,11 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
+import com.ai.cloud.common.core.entity.UserInfo;
+import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.common.log.annotation.OperationLog;
+import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
 import com.ai.cloud.rbac.dao.entity.Role;
 import com.ai.cloud.rbac.dao.entity.RoleMenu;
@@ -47,7 +55,18 @@ public class RoleController extends BaseController {
     private final IUserService userService;
     private final IRoleMenuService roleMenuService;
 
-    /** 分页查询角色列表 */
+    /**
+     * 分页查询角色列表
+     *
+     * @param page 页码，默认 1
+     * @param pageSize 每页条数，默认 10
+     * @param roleName 角色名称（模糊查询，可选）
+     * @param roleCode 角色编码（精确查询，可选）
+     * @param status 角色状态（可选）
+     * @return EnhancedResult<List<Role>> 分页角色列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<Role>> getRoleList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -79,7 +98,14 @@ public class RoleController extends BaseController {
                 (int) result.getCurrent());
     }
 
-    /** 查询角色详情 */
+    /**
+     * 查询角色详情
+     *
+     * @param id 角色唯一标识ID
+     * @return EnhancedResult<Map<String, Object>> 角色详情及数据权限部门ID列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     public EnhancedResult<Map<String, Object>> getRoleById(@PathVariable Long id) {
 
@@ -89,28 +115,43 @@ public class RoleController extends BaseController {
         }
 
         // 组装返回数据，包含 deptIds
-        Map<String, Object> result = new java.util.HashMap<>();
+        Map<String, Object> result = new HashMap<>();
         result.put("role", role);
 
         // 如果是自定义数据权限，查询关联的部门 ID
         if (role.getDataScope() != null && role.getDataScope() == 5) {
             result.put("deptIds", roleService.getRoleDeptIds(id));
         } else {
-            result.put("deptIds", new java.util.ArrayList<>());
+            result.put("deptIds", new ArrayList<>());
         }
 
         return EnhancedResult.success(result);
     }
 
-    /** 修改角色数据权限范围 */
+    /**
+     * 修改角色数据权限范围
+     *
+     * @param dto 数据权限范围更新对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/dataScope")
     public EnhancedResult<String> updateDataScope(@RequestBody RoleDataScopeDTO dto) {
         roleService.updateRoleDataScope(dto);
         return EnhancedResult.success("数据权限修改成功");
     }
 
-    /** 新增角色 */
+    /**
+     * 新增角色
+     *
+     * @param role 角色实体对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.CREATE, description = "新增角色", recordParams = true)
     public EnhancedResult<String> addRole(@RequestBody Role role) {
 
         boolean result = roleService.save(role);
@@ -121,7 +162,15 @@ public class RoleController extends BaseController {
         }
     }
 
-    /** 修改角色 */
+    /**
+     * 修改角色
+     *
+     * @param id 角色唯一标识ID
+     * @param role 角色更新数据对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
     public EnhancedResult<String> updateRole(@PathVariable Long id, @RequestBody Role role) {
 
@@ -134,7 +183,14 @@ public class RoleController extends BaseController {
         }
     }
 
-    /** 删除角色 */
+    /**
+     * 删除角色
+     *
+     * @param id 角色唯一标识ID
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     public EnhancedResult<String> deleteRole(@PathVariable Long id) {
 
@@ -146,9 +202,18 @@ public class RoleController extends BaseController {
         }
     }
 
-    /** 批量删除角色 */
+    /**
+     * 批量删除角色
+     *
+     * @param ids 角色ID列表
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/batch-delete")
     public EnhancedResult<String> batchDeleteRoles(@RequestBody List<Long> ids) {
+        // ✅ 权限校验：批量删除需要管理员权限
+        checkAdminPermission();
 
         boolean result = roleService.removeBatchByIds(ids);
         if (result) {
@@ -158,17 +223,25 @@ public class RoleController extends BaseController {
         }
     }
 
-    /** 分配角色权限 */
+    /**
+     * 分配角色权限
+     *
+     * @param id 角色唯一标识ID
+     * @param dto 包含菜单ID列表的DTO对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}/permissions")
     public EnhancedResult<String> assignRolePermissions(
-            @PathVariable Long id, @RequestBody Map<String, List<Long>> permissionData) {
+            @PathVariable Long id, @Valid @RequestBody AssignPermissionsDTO dto) {
 
         Role role = roleService.getById(id);
         if (role == null) {
             return EnhancedResult.notFound("角色不存在");
         }
 
-        List<Long> menuIds = permissionData.get("menuIds");
+        List<Long> menuIds = dto.getMenuIds();
 
         // 1. 删除该角色原有的权限关联
         roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", id));
@@ -188,17 +261,25 @@ public class RoleController extends BaseController {
         return EnhancedResult.success("分配权限成功");
     }
 
-    /** 分配角色用户 */
+    /**
+     * 分配角色用户
+     *
+     * @param id 角色唯一标识ID
+     * @param dto 包含用户ID列表的DTO对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}/users")
     public EnhancedResult<String> assignRoleUsers(
-            @PathVariable Long id, @RequestBody Map<String, List<Long>> userData) {
+            @PathVariable Long id, @Valid @RequestBody AssignUsersDTO dto) {
 
         Role role = roleService.getById(id);
         if (role == null) {
             return EnhancedResult.notFound("角色不存在");
         }
 
-        List<Long> userIds = userData.get("userIds");
+        List<Long> userIds = dto.getUserIds();
         if (userIds == null || userIds.isEmpty()) {
             return EnhancedResult.error("请选择要分配的用户");
         }
@@ -208,21 +289,20 @@ public class RoleController extends BaseController {
         List<User> usersToUpdate = new ArrayList<>();
         String roleIdStr = String.valueOf(id);
 
-        for (Long userId : userIds) {
-            User user = userService.getById(userId);
-            if (user != null) {
-                String currentRoleIds = user.getRoleIds();
-                if (currentRoleIds == null || currentRoleIds.isEmpty()) {
-                    user.setRoleIds(roleIdStr);
-                } else {
-                    // 检查是否已存在，避免重复
-                    List<String> existingIds = Arrays.asList(currentRoleIds.split(","));
-                    if (!existingIds.contains(roleIdStr)) {
-                        user.setRoleIds(currentRoleIds + "," + roleIdStr);
-                    }
+        // ✅ 修复 N+1 查询：使用批量查询替代循环单条查询
+        List<User> users = userService.listByIds(userIds);
+        for (User user : users) {
+            String currentRoleIds = user.getRoleIds();
+            if (currentRoleIds == null || currentRoleIds.isEmpty()) {
+                user.setRoleIds(roleIdStr);
+            } else {
+                // 检查是否已存在，避免重复
+                List<String> existingIds = Arrays.asList(currentRoleIds.split(","));
+                if (!existingIds.contains(roleIdStr)) {
+                    user.setRoleIds(currentRoleIds + "," + roleIdStr);
                 }
-                usersToUpdate.add(user);
             }
+            usersToUpdate.add(user);
         }
 
         if (!usersToUpdate.isEmpty()) {
@@ -230,5 +310,30 @@ public class RoleController extends BaseController {
         }
 
         return EnhancedResult.success("分配用户成功");
+    }
+
+    /** 管理员权限校验 只有管理员才能执行批量删除等敏感操作 */
+    private void checkAdminPermission() {
+        UserInfo userInfo = UserContextHolder.getUserInfo();
+        if (userInfo == null) {
+            throw new BusinessException("用户未登录");
+        }
+
+        if (!Boolean.TRUE.equals(userInfo.getIsAdmin())) {
+            throw new BusinessException("只有管理员才能执行此操作");
+        }
+    }
+
+    /** 分配权限请求 DTO */
+    @lombok.Data
+    public static class AssignPermissionsDTO {
+        private List<Long> menuIds;
+    }
+
+    /** 分配用户请求 DTO */
+    @lombok.Data
+    public static class AssignUsersDTO {
+        @NotEmpty(message = "用户ID列表不能为空")
+        private List<Long> userIds;
     }
 }

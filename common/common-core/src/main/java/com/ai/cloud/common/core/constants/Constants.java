@@ -97,4 +97,13 @@ public final class Constants {
 
     /** 追踪ID长度 */
     public static final int TRACE_ID_LENGTH = 16;
+
+    /** 角色前缀 (Spring Security). */
+    public static final String ROLE_PREFIX = "ROLE_";
+
+    /** 根节点 ID (通常用于树形结构). */
+    public static final Long ROOT_PARENT_ID = 0L;
+
+    /** 微信 API 成功响应码. */
+    public static final int WECHAT_API_SUCCESS_CODE = 0;
 }

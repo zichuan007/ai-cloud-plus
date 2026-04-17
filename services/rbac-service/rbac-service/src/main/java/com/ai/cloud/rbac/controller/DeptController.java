@@ -2,6 +2,8 @@ package com.ai.cloud.rbac.controller;
 
 import java.util.List;
 
+import javax.validation.Valid;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,7 +39,17 @@ public class DeptController extends BaseController {
 
     private final IDeptService deptService;
 
-    /** 分页查询部门列表 */
+    /**
+     * 分页查询部门列表
+     *
+     * @param page 页码，默认 1
+     * @param pageSize 每页条数，默认 10
+     * @param deptName 部门名称（模糊查询，可选）
+     * @param status 部门状态（可选）
+     * @return EnhancedResult<List<Dept>> 分页部门列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<Dept>> getDeptList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -63,7 +75,14 @@ public class DeptController extends BaseController {
                 (int) result.getCurrent());
     }
 
-    /** 查询部门详情 */
+    /**
+     * 查询部门详情
+     *
+     * @param id 部门唯一标识ID
+     * @return EnhancedResult<Dept> 部门详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     public EnhancedResult<Dept> getDeptById(@PathVariable Long id) {
         Dept dept = deptService.getById(id);
@@ -73,35 +92,70 @@ public class DeptController extends BaseController {
         return EnhancedResult.success(dept);
     }
 
-    /** 新增部门 */
+    /**
+     * 新增部门
+     *
+     * @param dept 部门实体对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
-    public EnhancedResult<String> addDept(@RequestBody Dept dept) {
+    public EnhancedResult<String> addDept(@Valid @RequestBody Dept dept) {
         boolean result = deptService.save(dept);
         return result ? EnhancedResult.success("新增部门成功") : EnhancedResult.error("新增部门失败");
     }
 
-    /** 修改部门 */
+    /**
+     * 修改部门
+     *
+     * @param id 部门唯一标识ID
+     * @param dept 部门更新数据对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
-    public EnhancedResult<String> updateDept(@PathVariable Long id, @RequestBody Dept dept) {
+    public EnhancedResult<String> updateDept(@PathVariable Long id, @Valid @RequestBody Dept dept) {
         dept.setId(id);
         boolean result = deptService.updateById(dept);
         return result ? EnhancedResult.success("修改部门成功") : EnhancedResult.error("修改部门失败");
     }
 
-    /** 删除部门 */
+    /**
+     * 删除部门
+     *
+     * @param id 部门唯一标识ID
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     public EnhancedResult<String> deleteDept(@PathVariable Long id) {
         boolean result = deptService.removeById(id);
         return result ? EnhancedResult.success("删除部门成功") : EnhancedResult.error("删除部门失败");
     }
 
-    /** 获取当前用户部门树 (逻辑已下沉至 Service 层) */
+    /**
+     * 获取当前用户部门树 (逻辑已下沉至 Service 层)
+     *
+     * @return EnhancedResult<List<Dept>> 当前用户部门树数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/tree")
     public EnhancedResult<List<Dept>> getDeptTree() {
         return EnhancedResult.success(deptService.getDeptTreeByCurrentUser());
     }
 
-    /** 批量删除部门 */
+    /**
+     * 批量删除部门
+     *
+     * @param ids 部门ID列表
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/batch-delete")
     public EnhancedResult<String> batchDeleteDepts(@RequestBody List<Long> ids) {
         boolean result = deptService.removeBatchByIds(ids);

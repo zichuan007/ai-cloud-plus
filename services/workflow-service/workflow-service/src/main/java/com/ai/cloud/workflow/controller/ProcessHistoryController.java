@@ -44,7 +44,20 @@ public class ProcessHistoryController extends BaseController {
         this.workflowQueryService = workflowQueryService;
     }
 
-    /** 我发起的流程 */
+    /**
+     * 我发起的流程
+     *
+     * @param pageNum 页码
+     * @param pageSize 每页条数
+     * @param processDefinitionKey 流程定义KEY（可选）
+     * @param status 流程状态（可选）
+     * @param startTime 开始时间（可选）
+     * @param endTime 结束时间（可选）
+     * @param tenantId 租户ID
+     * @return EnhancedResult<List<ProcessInstanceVO>> 我发起的流程实例列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/instances")
     public EnhancedResult<List<ProcessInstanceVO>> listMyInitiatedProcesses(
             @RequestParam(defaultValue = "1") Integer pageNum,
@@ -72,7 +85,15 @@ public class ProcessHistoryController extends BaseController {
         return personalProcessQueryService.queryInitiatedProcesses(userId, request);
     }
 
-    /** 查询审批历史 */
+    /**
+     * 查询审批历史
+     *
+     * @param instanceId 流程实例ID
+     * @param tenantId 租户ID
+     * @return EnhancedResult<List<ApprovalLogVO>> 审批历史记录列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{instanceId}")
     public EnhancedResult<List<ApprovalLogVO>> listApprovalHistory(
             @PathVariable String instanceId, @RequestParam(defaultValue = "1") Long tenantId) {
@@ -82,7 +103,15 @@ public class ProcessHistoryController extends BaseController {
         return EnhancedResult.successPage(approvalLogs, (long) approvalLogs.size(), 1, 10);
     }
 
-    /** 用户流程统计 */
+    /**
+     * 用户流程统计
+     *
+     * @param monthYear 年月（可选）
+     * @param tenantId 租户ID
+     * @return EnhancedResult<UserProcessStatsVO> 用户流程统计数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/statistics/user")
     public EnhancedResult<UserProcessStatsVO> getUserProcessStats(
             @RequestParam(required = false) String monthYear,
@@ -94,7 +123,15 @@ public class ProcessHistoryController extends BaseController {
         return EnhancedResult.success(stats);
     }
 
-    /** 查询流程实例详情（历史） */
+    /**
+     * 查询流程实例详情（历史）
+     *
+     * @param processInstanceId 流程实例ID
+     * @param tenantId 租户ID
+     * @return EnhancedResult<ProcessInstanceDetailVO> 流程实例详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/instance/{processInstanceId}")
     public EnhancedResult<ProcessInstanceDetailVO> getProcessInstanceDetail(
             @PathVariable String processInstanceId,
@@ -107,7 +144,15 @@ public class ProcessHistoryController extends BaseController {
         return EnhancedResult.success(detail);
     }
 
-    /** 查询审批历史记录（简化版） */
+    /**
+     * 查询审批历史记录（简化版）
+     *
+     * @param processInstanceId 流程实例ID
+     * @param tenantId 租户ID
+     * @return EnhancedResult<List<WfProcessApprovalRecords>> 审批历史记录列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/instance/{processInstanceId}/records")
     public EnhancedResult<List<WfProcessApprovalRecords>> listApprovalRecords(
             @PathVariable String processInstanceId,

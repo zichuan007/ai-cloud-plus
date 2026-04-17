@@ -1,8 +1,10 @@
 package com.ai.cloud.wechat.oas.controller;
 
+import java.io.File;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @Slf4j
 @RestController
@@ -40,7 +42,18 @@ public class MaterialController {
 
     private final IMaterialService materialService;
 
-    /** 分页查询素材列表 */
+    /**
+     * 分页查询素材列表
+     *
+     * @param page 页码
+     * @param pageSize 每页条数
+     * @param accountId 公众号ID
+     * @param type 素材类型（可选）
+     * @param name 素材名称（可选）
+     * @return EnhancedResult<List<MaterialDto>> 素材分页列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<MaterialDto>> getMaterialList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -86,7 +99,18 @@ public class MaterialController {
         return EnhancedResult.success(convertToDto(material));
     }
 
-    /** 上传素材 */
+    /**
+     * 上传素材
+     *
+     * @param accountId 公众号ID
+     * @param type 素材类型
+     * @param name 素材名称
+     * @param category 素材分类（可选）
+     * @param file 上传的文件
+     * @return EnhancedResult<String> 上传结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/upload")
     @OperationLog(module = "素材管理", type = OperationLog.OperationType.CREATE, description = "上传素材")
     public EnhancedResult<String> uploadMaterial(
@@ -100,12 +124,12 @@ public class MaterialController {
             // 保存到本地存储（或 OSS）
             String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
             String uploadDir = System.getProperty("user.dir") + "/uploads/materials/";
-            java.io.File dir = new java.io.File(uploadDir);
+            File dir = new File(uploadDir);
             if (!dir.exists()) {
                 dir.mkdirs();
             }
 
-            java.io.File dest = new java.io.File(uploadDir + fileName);
+            File dest = new File(uploadDir + fileName);
             file.transferTo(dest);
 
             String fileUrl = "/uploads/materials/" + fileName;
@@ -129,7 +153,14 @@ public class MaterialController {
         }
     }
 
-    /** 上传到微信 */
+    /**
+     * 上传到微信
+     *
+     * @param id 素材ID
+     * @return EnhancedResult<String> 上传结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/{id}/upload-to-wechat")
     @OperationLog(module = "素材管理", type = OperationLog.OperationType.UPDATE, description = "上传到微信")
     public EnhancedResult<String> uploadToWechat(@PathVariable Long id) {
@@ -137,7 +168,14 @@ public class MaterialController {
         return result ? EnhancedResult.success("上传到微信成功") : EnhancedResult.error("上传到微信失败");
     }
 
-    /** 删除素材 */
+    /**
+     * 删除素材
+     *
+     * @param id 素材ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "素材管理", type = OperationLog.OperationType.DELETE, description = "删除素材")
     public EnhancedResult<String> deleteMaterial(@PathVariable Long id) {
@@ -151,19 +189,7 @@ public class MaterialController {
             return null;
         }
         MaterialDto dto = new MaterialDto();
-        dto.setId(material.getId());
-        dto.setAccountId(material.getAccountId());
-        dto.setType(material.getType());
-        dto.setName(material.getName());
-        dto.setFileUrl(material.getFileUrl());
-        dto.setMediaId(material.getMediaId());
-        dto.setWechatUrl(material.getWechatUrl());
-        dto.setFileSize(material.getFileSize());
-        dto.setContentType(material.getContentType());
-        dto.setIsPermanent(material.getIsPermanent());
-        dto.setCategory(material.getCategory());
-        dto.setCreateTime(material.getCreateTime());
-        dto.setUpdateTime(material.getUpdateTime());
+        BeanUtils.copyProperties(material, dto);
         return dto;
     }
 }

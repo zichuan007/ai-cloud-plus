@@ -11,12 +11,19 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.rbac.dao.entity.User;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-/** 用户详细信息服务实现类 */
+/**
+ * 用户详细信息服务实现类
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-02 01:20
+ */
 @Service
 @RequiredArgsConstructor(onConstructor = @__(@Autowired))
 @Slf4j
@@ -36,7 +43,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             }
 
             // 检查用户状态
-            if (user.getStatus() == 0) {
+            if (Constants.STATUS_DISABLED.equals(user.getStatus())) {
                 log.warn("尝试加载被禁用的用户: {}", username);
                 throw new UsernameNotFoundException("账户已被禁用: " + username);
             }
@@ -47,7 +54,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
             // 添加角色权限
             for (String role : roles) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
+                authorities.add(new SimpleGrantedAuthority(Constants.ROLE_PREFIX + role));
             }
 
             // 添加权限信息
@@ -61,7 +68,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             return new org.springframework.security.core.userdetails.User(
                     user.getUsername(),
                     user.getPassword(),
-                    user.getStatus() == 1, // enabled: 1为启用，0为禁用
+                    Constants.STATUS_ENABLED.equals(user.getStatus()), // enabled: 1 为启用，0 为禁用
                     true, // accountNonExpired
                     true, // credentialsNonExpired
                     true, // accountNonLocked

@@ -12,7 +12,7 @@ import com.ai.cloud.rbac.dao.entity.User;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-02 01:20
+ * @since 2026-04-17 00:00
  */
 public interface IUserService extends IService<User> {
 
@@ -21,6 +21,8 @@ public interface IUserService extends IService<User> {
      *
      * @param username 用户名
      * @return 用户信息
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     User findByUsername(String username);
 
@@ -29,6 +31,8 @@ public interface IUserService extends IService<User> {
      *
      * @param userId 用户ID
      * @return 角色编码列表
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<String> findRoleCodesByUserId(Long userId);
 
@@ -37,6 +41,8 @@ public interface IUserService extends IService<User> {
      *
      * @param userId 用户ID
      * @return 权限列表
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     List<String> findPermissionsByUserId(Long userId);
 
@@ -46,6 +52,8 @@ public interface IUserService extends IService<User> {
      * @param username 用户名
      * @param password 密码
      * @return 用户实体对象 (登录成功说明用户一定存在)
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     User login(String username, String password);
 
@@ -54,6 +62,8 @@ public interface IUserService extends IService<User> {
      *
      * @param token JWT Token
      * @return 用户信息
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     User getCurrentUser(String token);
 
@@ -63,6 +73,8 @@ public interface IUserService extends IService<User> {
      * @param userId 用户ID
      * @param updatePasswordDto 更新密码信息
      * @return 是否成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean updatePassword(Long userId, UpdatePasswordDto updatePasswordDto);
 
@@ -73,6 +85,8 @@ public interface IUserService extends IService<User> {
      * @param newPassword 新密码
      * @param historyCount 历史记录数量
      * @return 密码是否在历史记录中
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean isPasswordInHistory(Long userId, String newPassword, int historyCount);
 
@@ -82,6 +96,8 @@ public interface IUserService extends IService<User> {
      * @param userId 用户ID
      * @param hashedPassword 加密后的密码
      * @return 是否成功
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     boolean addPasswordToHistory(Long userId, String hashedPassword);
 
@@ -90,6 +106,8 @@ public interface IUserService extends IService<User> {
      *
      * @param rawPassword 明文密码
      * @return 加密后的密码
+     * @author libin
+     * @date 2026-04-17 00:00
      */
     String encodePassword(String rawPassword);
 }

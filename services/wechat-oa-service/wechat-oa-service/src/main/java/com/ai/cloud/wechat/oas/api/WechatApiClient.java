@@ -14,6 +14,8 @@ import org.springframework.web.client.RestTemplate;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 
+import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
+
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -77,7 +79,7 @@ public class WechatApiClient {
                     restTemplate.postForEntity(url, request, String.class);
             JSONObject json = JSON.parseObject(response.getBody());
 
-            if (json.getInteger("errcode") == 0) {
+            if (WechatOaConstants.SUCCESS_CODE == json.getInteger("errcode")) {
                 log.info("发布菜单成功");
                 return true;
             } else {
@@ -167,7 +169,7 @@ public class WechatApiClient {
                     restTemplate.postForEntity(url, request, String.class);
             JSONObject json = JSON.parseObject(response.getBody());
 
-            if (json.getInteger("errcode") == 0) {
+            if (WechatOaConstants.SUCCESS_CODE == json.getInteger("errcode")) {
                 log.info("发布图文成功");
                 return true;
             } else {

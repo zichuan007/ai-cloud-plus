@@ -11,8 +11,6 @@ import org.flowable.engine.TaskService;
 import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.task.api.Task;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,12 +27,18 @@ import lombok.extern.slf4j.Slf4j;
 @RequestMapping("/workflow/monitor")
 @RequiredArgsConstructor
 public class WorkflowDataMonitorController {
-    private static final Logger log = LoggerFactory.getLogger(WorkflowDataMonitorController.class);
     private final RuntimeService runtimeService;
     private final TaskService taskService;
     private final HistoryService historyService;
 
-    /** 获取流程实例实时快照 */
+    /**
+     * 获取流程实例实时快照
+     *
+     * @param instanceId 流程实例ID
+     * @return EnhancedResult<Map<String, Object>> 包含运行任务、流程变量、执行流和历史活动的快照数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/instance/{instanceId}/snapshot")
     public EnhancedResult<Map<String, Object>> getInstanceSnapshot(
             @PathVariable String instanceId) {
@@ -97,7 +101,7 @@ public class WorkflowDataMonitorController {
             return EnhancedResult.success(result);
         } catch (Exception e) {
             log.error("获取流程快照失败", e);
-            return EnhancedResult.error("获取流程快照失败: " + e.getMessage());
+            return EnhancedResult.error("获取流程快照失败");
         }
     }
 }

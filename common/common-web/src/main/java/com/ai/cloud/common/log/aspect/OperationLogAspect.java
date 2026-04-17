@@ -12,26 +12,31 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.log.model.OperationLogRecord;
-import com.ai.cloud.common.log.store.OperationLogStore;
+import com.ai.cloud.common.log.service.SysOperationLogService;
+import com.ai.cloud.common.security.util.UserContextHolder;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * 操作日志切面
+ * 操作日志切面 (异步数据库版)
  *
  * @author libin
- * @version V1.0
- * @since 2026-04-10
+ * @version V2.0
+ * @since 2026-04-17
  */
 @Aspect
+@RequiredArgsConstructor
+@Slf4j
 public class OperationLogAspect {
 
-    private static final Logger log = LoggerFactory.getLogger(OperationLogAspect.class);
+    private final SysOperationLogService logService;
 
     @Around("@annotation(com.ai.cloud.common.log.annotation.OperationLog)")
     public Object around(ProceedingJoinPoint point) throws Throwable {
@@ -47,6 +52,24 @@ public class OperationLogAspect {
         record.setType(operationLog.type().getDescription());
         record.setDescription(operationLog.description());
         record.setMethod(method.getDeclaringClass().getName() + "." + method.getName());
+
+        // 自动填充用户信息
+        try {
+            Object userInfo = UserContextHolder.getUserInfo();
+            if (userInfo != null) {
+                // 假设 UserInfo 有 getId() 和 getUsername() 方法
+                record.setUserId(
+                        String.valueOf(userInfo.getClass().getMethod("getId").invoke(userInfo)));
+                record.setUsername(
+                        String.valueOf(
+                                userInfo.getClass().getMethod("getUsername").invoke(userInfo)));
+            }
+        } catch (Exception e) {
+            // 忽略上下文获取失败的情况
+        }
+
+        // 自动填充 TraceId
+        record.setTraceId(MDC.get("traceId"));
 
         HttpServletRequest request = getRequest();
         if (request != null) {
@@ -95,7 +118,7 @@ public class OperationLogAspect {
     }
 
     private String getClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        String xForwardedFor = request.getHeader("X-ForwardedFor");
         if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
             return xForwardedFor.split(",")[0].trim();
         }
@@ -113,7 +136,7 @@ public class OperationLogAspect {
                 record.getExecuteTime(),
                 record.getSuccess());
 
-        // 存储到内存中供查询
-        OperationLogStore.addLog(record);
+        // 异步写入数据库
+        logService.saveLogAsync(record);
     }
 }

@@ -4,14 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.alibaba.excel.context.AnalysisContext;
 import com.alibaba.excel.event.AnalysisEventListener;
 import com.alibaba.excel.exception.ExcelDataConvertException;
 
 import com.ai.cloud.common.file.excel.ExcelUtil;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Excel 批量导入监听器 自动攒够 batchSize 条数据后触发批量处理，避免频繁 IO
@@ -20,9 +19,8 @@ import com.ai.cloud.common.file.excel.ExcelUtil;
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class BatchImportListener<T> extends AnalysisEventListener<T> {
-
-    private static final Logger log = LoggerFactory.getLogger(BatchImportListener.class);
 
     /** 缓存的数据列表 */
     private final List<T> cachedDataList = new ArrayList<>();

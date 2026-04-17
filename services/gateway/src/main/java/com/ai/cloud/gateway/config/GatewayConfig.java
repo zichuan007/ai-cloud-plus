@@ -21,9 +21,7 @@ import com.ai.cloud.common.id.snowflake.SnowflakeIdGenerator;
 @Configuration
 public class GatewayConfig {
 
-    /**
-     * CORS 配置 允许前端跨域请求
-     */
+    /** CORS 配置 允许前端跨域请求 */
     @Bean
     public CorsWebFilter corsWebFilter() {
 
@@ -42,14 +40,11 @@ public class GatewayConfig {
         return new CorsWebFilter(source);
     }
 
-    /**
-     * 雪花算法 ID 生成器 (网关用于生成 TraceId)
-     */
+    /** 雪花算法 ID 生成器 (网关用于生成 TraceId) */
     @Bean
     public SnowflakeIdGenerator snowflakeIdGenerator() {
         // 初始化静态 IdGenerator，供 GlobalAuthFilter 使用
         IdGenerator.init(1, 0);
         return new SnowflakeIdGenerator(1, 0);
     }
-
 }

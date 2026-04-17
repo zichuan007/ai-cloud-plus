@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
+import org.springframework.beans.BeanUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,7 +34,7 @@ import lombok.RequiredArgsConstructor;
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-11
+ * @since 2026-04-17 00:00
  */
 @RestController
 @RequestMapping("/wechat-oa/auto-reply-rules")
@@ -42,7 +43,17 @@ public class AutoReplyRuleController {
 
     private final IAutoReplyRuleService ruleService;
 
-    /** 分页查询自动回复规则列表 */
+    /**
+     * 分页查询自动回复规则列表
+     *
+     * @param page 页码
+     * @param pageSize 每页条数
+     * @param accountId 公众号ID
+     * @param ruleType 规则类型（可选）
+     * @return EnhancedResult<List<AutoReplyRuleDto>> 自动回复规则分页列表
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<AutoReplyRuleDto>> getRuleList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -85,7 +96,14 @@ public class AutoReplyRuleController {
         return EnhancedResult.success(convertToDto(rule));
     }
 
-    /** 新增自动回复规则 */
+    /**
+     * 新增自动回复规则
+     *
+     * @param dto 自动回复规则创建信息
+     * @return EnhancedResult<String> 新增结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
     @OperationLog(
             module = "自动回复",
@@ -109,7 +127,15 @@ public class AutoReplyRuleController {
         return result ? EnhancedResult.success("新增规则成功") : EnhancedResult.error("新增规则失败");
     }
 
-    /** 修改自动回复规则 */
+    /**
+     * 修改自动回复规则
+     *
+     * @param id 规则ID
+     * @param dto 自动回复规则更新信息
+     * @return EnhancedResult<String> 修改结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
     @OperationLog(
             module = "自动回复",
@@ -136,7 +162,14 @@ public class AutoReplyRuleController {
         return result ? EnhancedResult.success("修改规则成功") : EnhancedResult.error("修改规则失败");
     }
 
-    /** 删除自动回复规则 */
+    /**
+     * 删除自动回复规则
+     *
+     * @param id 规则ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(
             module = "自动回复",
@@ -147,7 +180,15 @@ public class AutoReplyRuleController {
         return result ? EnhancedResult.success("删除规则成功") : EnhancedResult.error("删除规则失败");
     }
 
-    /** 启用/禁用规则 */
+    /**
+     * 启用/禁用规则
+     *
+     * @param id 规则ID
+     * @param enabled 启用状态（1启用/0禁用）
+     * @return EnhancedResult<String> 操作结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}/toggle")
     @OperationLog(
             module = "自动回复",
@@ -169,20 +210,7 @@ public class AutoReplyRuleController {
             return null;
         }
         AutoReplyRuleDto dto = new AutoReplyRuleDto();
-        dto.setId(rule.getId());
-        dto.setAccountId(rule.getAccountId());
-        dto.setRuleType(rule.getRuleType());
-        dto.setRuleName(rule.getRuleName());
-        dto.setMatchMode(rule.getMatchMode());
-        dto.setKeywords(rule.getKeywords());
-        dto.setReplyType(rule.getReplyType());
-        dto.setReplyContent(rule.getReplyContent());
-        dto.setPriority(rule.getPriority());
-        dto.setEnabled(rule.getEnabled());
-        dto.setEffectiveTime(rule.getEffectiveTime());
-        dto.setExpireTime(rule.getExpireTime());
-        dto.setCreateTime(rule.getCreateTime());
-        dto.setUpdateTime(rule.getUpdateTime());
+        BeanUtils.copyProperties(rule, dto);
         return dto;
     }
 }

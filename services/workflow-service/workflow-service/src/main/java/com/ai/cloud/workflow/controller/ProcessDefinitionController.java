@@ -1,9 +1,13 @@
 package com.ai.cloud.workflow.controller;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -53,7 +57,15 @@ public class ProcessDefinitionController {
     private static final String PROCESS_DEF_CACHE_PREFIX = "workflow:def:";
     private static final Duration CACHE_DURATION = Duration.ofMinutes(30);
 
-    /** 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流) 从BPMN文件中自动解析流程信息，无需用户填写表单 */
+    /**
+     * 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流)
+     * 从BPMN文件中自动解析流程信息，无需用户填写表单
+     *
+     * @param file BPMN文件
+     * @return EnhancedResult<String> 导入成功后的流程定义ID
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/import")
     @Idempotent(expire = 10)
     @SentinelResource(value = "workflow_import", blockHandler = "importBlockHandler")
@@ -83,11 +95,17 @@ public class ProcessDefinitionController {
             return EnhancedResult.success(processDefinitionId);
         } catch (Exception e) {
             log.error("导入BPMN文件失败", e);
-            return EnhancedResult.error("导入BPMN文件失败: " + e.getMessage());
+            return EnhancedResult.error("导入BPMN文件失败");
         }
     }
 
-    /** 查询流程定义列表 (Redis 缓存 + Sentinel 限流) */
+    /**
+     * 查询流程定义列表 (Redis 缓存 + Sentinel 限流)
+     *
+     * @return EnhancedResult<List<Map<String, Object>>> 流程定义列表，包含ID、名称、KEY、版本、分类和描述
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping
     @SentinelResource(value = "workflow_list", blockHandler = "listBlockHandler")
     @OperationLog(
@@ -106,7 +124,7 @@ public class ProcessDefinitionController {
                 processDefinitionService.getAllProcessDefinitions().stream()
                         .map(
                                 def -> {
-                                    Map<String, Object> map = new java.util.HashMap<>();
+                                    Map<String, Object> map = new HashMap<>();
                                     map.put("id", def.getId());
                                     map.put("name", def.getName());
                                     map.put("key", def.getKey());
@@ -115,13 +133,20 @@ public class ProcessDefinitionController {
                                     map.put("description", def.getDescription());
                                     return map;
                                 })
-                        .collect(java.util.stream.Collectors.toList());
+                        .collect(Collectors.toList());
 
         RedisUtil.set(cacheKey, definitions, CACHE_DURATION);
         return EnhancedResult.success(definitions);
     }
 
-    /** 查询流程定义详情 (Redis 缓存) */
+    /**
+     * 查询流程定义详情 (Redis 缓存)
+     *
+     * @param key 流程定义KEY
+     * @return EnhancedResult<Object> 流程定义详情
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{key}")
     @OperationLog(
             module = "流程管理",
@@ -140,7 +165,14 @@ public class ProcessDefinitionController {
         return EnhancedResult.success(definition);
     }
 
-    /** 获取流程图 */
+    /**
+     * 获取流程图
+     *
+     * @param id 流程定义ID
+     * @return ResponseEntity<byte[]> 流程图PNG图片字节流
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}/diagram")
     public ResponseEntity<byte[]> getProcessDiagram(@PathVariable String id) {
         InputStream diagramStream = null;
@@ -168,15 +200,16 @@ public class ProcessDefinitionController {
             if (diagramStream != null) {
                 try {
                     diagramStream.close();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    log.debug("关闭流失败", e);
                 }
             }
         }
     }
 
     // 辅助方法：兼容 Java 8 读取流
-    private byte[] readAllBytes(InputStream inputStream) throws java.io.IOException {
-        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+    private byte[] readAllBytes(InputStream inputStream) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         int nRead;
         byte[] data = new byte[4096];
         while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
@@ -185,7 +218,15 @@ public class ProcessDefinitionController {
         return buffer.toByteArray();
     }
 
-    /** 更新流程定义状态 (操作日志) */
+    /**
+     * 更新流程定义状态 (操作日志)
+     *
+     * @param id 流程定义ID
+     * @param statusData 包含操作类型(activate/suspend)的状态数据
+     * @return EnhancedResult<String> 操作结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}/status")
     @OperationLog(module = "流程管理", type = OperationLog.OperationType.UPDATE, description = "更新流程状态")
     public EnhancedResult<String> updateProcessDefinitionStatus(
@@ -205,11 +246,18 @@ public class ProcessDefinitionController {
             }
         } catch (Exception e) {
             log.error("更新流程状态失败", e);
-            return EnhancedResult.error("更新流程状态失败: " + e.getMessage());
+            return EnhancedResult.error("更新流程状态失败");
         }
     }
 
-    /** 删除流程定义 (操作日志 + 缓存清理) */
+    /**
+     * 删除流程定义 (操作日志 + 缓存清理)
+     *
+     * @param id 流程定义ID
+     * @return EnhancedResult<String> 删除结果消息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     @OperationLog(module = "流程管理", type = OperationLog.OperationType.DELETE, description = "删除流程定义")
     public EnhancedResult<String> deleteProcessDefinition(@PathVariable String id) {
@@ -220,7 +268,7 @@ public class ProcessDefinitionController {
             return EnhancedResult.success("删除流程定义成功");
         } catch (Exception e) {
             log.error("删除流程定义失败", e);
-            return EnhancedResult.error("删除流程定义失败: " + e.getMessage());
+            return EnhancedResult.error("删除流程定义失败");
         }
     }
 

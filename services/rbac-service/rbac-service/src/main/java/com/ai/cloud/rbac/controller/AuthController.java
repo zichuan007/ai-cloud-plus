@@ -138,7 +138,14 @@ public class AuthController {
         }
     }
 
-    /** 用户登出 (操作日志 + 清理 Refresh Token) */
+    /**
+     * 用户登出 (操作日志 + 清理 Refresh Token)
+     *
+     * @param request HTTP请求对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/logout")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.LOGOUT, description = "用户登出")
     public EnhancedResult<String> logout(HttpServletRequest request) {
@@ -160,7 +167,13 @@ public class AuthController {
         return EnhancedResult.success("登出成功");
     }
 
-    /** 获取当前用户信息 (使用网关透传的用户上下文) */
+    /**
+     * 获取当前用户信息 (使用网关透传的用户上下文)
+     *
+     * @return EnhancedResult<User> 当前用户详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/info")
     @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
     public EnhancedResult<User> getCurrentUserInfo() {
@@ -179,7 +192,15 @@ public class AuthController {
         return EnhancedResult.success(user);
     }
 
-    /** 刷新令牌 (双 Token 机制 + Sentinel 限流 + 令牌轮转) */
+    /**
+     * 刷新令牌 (双 Token 机制 + Sentinel 限流 + 令牌轮转)
+     *
+     * @param refreshRequest 刷新令牌请求对象（包含 refreshToken）
+     * @param request HTTP请求对象
+     * @return EnhancedResult<AuthResponseDto> 新的令牌对数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping("/refresh")
     @SentinelResource(value = "auth_refresh", blockHandler = "refreshBlockHandler")
     public EnhancedResult<AuthResponseDto> refreshToken(
@@ -209,7 +230,13 @@ public class AuthController {
         return EnhancedResult.success(response);
     }
 
-    /** 获取用户权限菜单树 (使用网关透传的用户上下文) */
+    /**
+     * 获取用户权限菜单树 (使用网关透传的用户上下文)
+     *
+     * @return EnhancedResult<List<MenuTreeVO>> 用户权限菜单树数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/permissions")
     public EnhancedResult<List<MenuTreeVO>> getUserPermissions() {
         Long userId = UserContextHolder.getCurrentUserId();

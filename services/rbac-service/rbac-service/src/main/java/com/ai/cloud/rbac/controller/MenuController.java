@@ -3,6 +3,8 @@ package com.ai.cloud.rbac.controller;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import javax.validation.Valid;
+
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,7 +42,17 @@ public class MenuController extends BaseController {
 
     private final IMenuService menuService;
 
-    /** 分页查询菜单列表 */
+    /**
+     * 分页查询菜单列表
+     *
+     * @param page 页码，默认 1
+     * @param pageSize 每页条数，默认 10
+     * @param menuName 菜单名称（模糊查询，可选）
+     * @param status 菜单状态（可选）
+     * @return EnhancedResult<List<Menu>> 分页菜单列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/page")
     public EnhancedResult<List<Menu>> getMenuList(
             @RequestParam(defaultValue = "1") Integer page,
@@ -68,7 +80,13 @@ public class MenuController extends BaseController {
                 (int) result.getCurrent());
     }
 
-    /** 查询菜单列表（非分页） */
+    /**
+     * 查询菜单列表（非分页）
+     *
+     * @return EnhancedResult<List<Menu>> 全量菜单列表数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping
     public EnhancedResult<List<Menu>> getAllMenuList() {
 
@@ -76,7 +94,13 @@ public class MenuController extends BaseController {
         return EnhancedResult.success(menus);
     }
 
-    /** 查询菜单树（用于菜单管理页面展示） */
+    /**
+     * 查询菜单树（用于菜单管理页面展示）
+     *
+     * @return EnhancedResult<List<MenuTreeVO>> 菜单树形结构数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/tree")
     public EnhancedResult<List<MenuTreeVO>> getMenuTree() {
         List<Menu> menus = menuService.list();
@@ -84,7 +108,14 @@ public class MenuController extends BaseController {
         return EnhancedResult.success(convertToVO(tree));
     }
 
-    /** 查询菜单详情 */
+    /**
+     * 查询菜单详情
+     *
+     * @param id 菜单唯一标识ID
+     * @return EnhancedResult<Menu> 菜单详情数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/{id}")
     public EnhancedResult<Menu> getMenuById(@PathVariable Long id) {
 
@@ -95,9 +126,16 @@ public class MenuController extends BaseController {
         return EnhancedResult.success(menu);
     }
 
-    /** 新增菜单 */
+    /**
+     * 新增菜单
+     *
+     * @param menu 菜单实体对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PostMapping
-    public EnhancedResult<String> addMenu(@RequestBody Menu menu) {
+    public EnhancedResult<String> addMenu(@Valid @RequestBody Menu menu) {
 
         boolean result = menuService.save(menu);
         if (result) {
@@ -107,9 +145,17 @@ public class MenuController extends BaseController {
         }
     }
 
-    /** 修改菜单 */
+    /**
+     * 修改菜单
+     *
+     * @param id 菜单唯一标识ID
+     * @param menu 菜单更新数据对象
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @PutMapping("/{id}")
-    public EnhancedResult<String> updateMenu(@PathVariable Long id, @RequestBody Menu menu) {
+    public EnhancedResult<String> updateMenu(@PathVariable Long id, @Valid @RequestBody Menu menu) {
 
         menu.setId(id);
         boolean result = menuService.updateById(menu);
@@ -120,7 +166,14 @@ public class MenuController extends BaseController {
         }
     }
 
-    /** 删除菜单 */
+    /**
+     * 删除菜单
+     *
+     * @param id 菜单唯一标识ID
+     * @return EnhancedResult<String> 操作结果信息
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @DeleteMapping("/{id}")
     public EnhancedResult<String> deleteMenu(@PathVariable Long id) {
 
@@ -132,7 +185,13 @@ public class MenuController extends BaseController {
         }
     }
 
-    /** 获取当前用户菜单树（与前端API路径对应） */
+    /**
+     * 获取当前用户菜单树（与前端API路径对应）
+     *
+     * @return EnhancedResult<List<MenuTreeVO>> 当前用户菜单树数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/user-menus")
     public EnhancedResult<List<MenuTreeVO>> getCurrentUserMenus() {
         Long userId = UserContextHolder.getCurrentUserId();
@@ -145,7 +204,14 @@ public class MenuController extends BaseController {
         return EnhancedResult.success(convertToVO(tree));
     }
 
-    /** 获取用户菜单树 */
+    /**
+     * 获取用户菜单树
+     *
+     * @param userId 用户唯一标识ID（字符串格式）
+     * @return EnhancedResult<List<MenuTreeVO>> 用户菜单树数据
+     * @author libin
+     * @date 2026-04-17 00:00
+     */
     @GetMapping("/tree/{userId}")
     public EnhancedResult<List<MenuTreeVO>> getUserMenuTree(@PathVariable String userId) {
 

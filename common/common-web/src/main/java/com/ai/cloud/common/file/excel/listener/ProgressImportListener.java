@@ -2,14 +2,13 @@ package com.ai.cloud.common.file.excel.listener;
 
 import java.util.function.Consumer;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.alibaba.excel.context.AnalysisContext;
 import com.alibaba.excel.event.AnalysisEventListener;
 import com.alibaba.excel.exception.ExcelDataConvertException;
 
 import com.ai.cloud.common.file.excel.ExcelUtil;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Excel 进度回调监听器 适用于超大文件导入，实时反馈进度百分比
@@ -18,9 +17,8 @@ import com.ai.cloud.common.file.excel.ExcelUtil;
  * @version V1.0
  * @since 2026-04-09
  */
+@Slf4j
 public class ProgressImportListener<T> extends AnalysisEventListener<T> {
-
-    private static final Logger log = LoggerFactory.getLogger(ProgressImportListener.class);
 
     /** 进度回调接口 */
     private final Consumer<ImportProgress> progressCallback;
