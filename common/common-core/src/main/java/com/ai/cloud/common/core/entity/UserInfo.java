@@ -49,6 +49,9 @@ public class UserInfo implements Serializable {
     /** 部门 ID */
     private Long deptId;
 
+    /** 数据权限范围 (1:全部 2:本部门 3:本部门及下级 4:仅本人 5:自定义) */
+    private Integer dataScope;
+
     /** 角色 ID 列表（逗号分隔） */
     private String roleIds;
 

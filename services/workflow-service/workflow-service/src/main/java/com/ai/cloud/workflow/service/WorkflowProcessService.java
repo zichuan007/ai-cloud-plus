@@ -1,6 +1,5 @@
 package com.ai.cloud.workflow.service;
 
-import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -8,7 +7,6 @@ import java.util.Map;
 import org.flowable.engine.repository.ProcessDefinition;
 
 import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
-import com.ai.cloud.workflow.api.vo.ImportProcessDefinitionRequest;
 import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
@@ -123,72 +121,4 @@ public interface WorkflowProcessService {
      * @return 当前活动节点ID
      */
     String getCurrentActivity(String processInstanceId);
-
-    /**
-     * 部署流程定义
-     *
-     * @param processDefinitionKey 流程定义KEY
-     */
-    void deployProcessDefinition(String processDefinitionKey);
-
-    /**
-     * 检查流程定义是否已部署
-     *
-     * @param processDefinitionKey 流程定义KEY
-     * @return 是否已部署
-     */
-    boolean isProcessDefinitionDeployed(String processDefinitionKey);
-
-    /**
-     * 获取所有流程定义
-     *
-     * @return 流程定义列表
-     */
-    List<ProcessDefinition> getAllProcessDefinitions();
-
-    /**
-     * 导入BPMN文件
-     *
-     * @param bpmnContent BPMN内容
-     * @param request 导入请求
-     * @return 流程定义ID
-     */
-    String importBpmnFile(String bpmnContent, ImportProcessDefinitionRequest request);
-
-    /**
-     * 获取流程图
-     *
-     * @param processDefinitionId 流程定义ID
-     * @return 流程图输入流
-     */
-    InputStream getProcessDiagram(String processDefinitionId);
-
-    /**
-     * 获取流程实例高亮运行图
-     *
-     * @param processInstanceId 流程实例ID
-     * @return 高亮流程图输入流
-     */
-    InputStream getProcessInstanceDiagram(String processInstanceId);
-
-    /**
-     * 激活流程定义
-     *
-     * @param processDefinitionId 流程定义ID
-     */
-    void activateProcessDefinition(String processDefinitionId);
-
-    /**
-     * 挂起流程定义
-     *
-     * @param processDefinitionId 流程定义ID
-     */
-    void suspendProcessDefinition(String processDefinitionId);
-
-    /**
-     * 删除流程定义
-     *
-     * @param processDefinitionId 流程定义ID
-     */
-    void deleteProcessDefinition(String processDefinitionId);
 }

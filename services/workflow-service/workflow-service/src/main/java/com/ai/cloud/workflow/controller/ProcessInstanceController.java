@@ -29,6 +29,7 @@ import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
 import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
+import com.ai.cloud.workflow.service.ProcessDefinitionService;
 import com.ai.cloud.workflow.service.WorkflowCoreService;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
@@ -50,15 +51,18 @@ public class ProcessInstanceController extends BaseController {
     private final WorkflowCoreService workflowCoreService;
     private final WorkflowProcessService workflowProcessService;
     private final WorkflowQueryService workflowQueryService;
+    private final ProcessDefinitionService processDefinitionService;
 
     public ProcessInstanceController(
             WorkflowCoreService workflowCoreService,
             WorkflowProcessService workflowProcessService,
-            WorkflowQueryService workflowQueryService) {
+            WorkflowQueryService workflowQueryService,
+            ProcessDefinitionService processDefinitionService) {
 
         this.workflowCoreService = workflowCoreService;
         this.workflowProcessService = workflowProcessService;
         this.workflowQueryService = workflowQueryService;
+        this.processDefinitionService = processDefinitionService;
     }
 
     /**
@@ -135,7 +139,7 @@ public class ProcessInstanceController extends BaseController {
         InputStream diagramStream = null;
         try {
             // 调用 Service 获取高亮流
-            diagramStream = workflowProcessService.getProcessInstanceDiagram(id);
+            diagramStream = processDefinitionService.getProcessInstanceDiagram(id);
 
             if (diagramStream == null) {
                 return ResponseEntity.badRequest()

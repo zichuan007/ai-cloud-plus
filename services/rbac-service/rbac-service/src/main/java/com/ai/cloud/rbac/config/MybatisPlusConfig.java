@@ -7,6 +7,8 @@ import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 
+import com.ai.cloud.common.security.interceptor.DataScopeInterceptor;
+
 /**
  * MyBatis-Plus 配置类 配置分页插件等全局设置
  *
@@ -26,8 +28,10 @@ public class MybatisPlusConfig {
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
 
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
-        // 添加 MySQL 分页插件
+        // 1. 添加 MySQL 分页插件
         interceptor.addInnerInterceptor(new PaginationInnerInterceptor(DbType.MYSQL));
+        // 2. 添加数据权限拦截器
+        interceptor.addInnerInterceptor(new DataScopeInterceptor());
         return interceptor;
     }
 }

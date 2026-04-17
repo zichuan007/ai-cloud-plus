@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
+import com.ai.cloud.common.core.annotation.DataScope;
 import com.ai.cloud.rbac.dao.entity.User;
 
 /**
@@ -17,6 +18,7 @@ import com.ai.cloud.rbac.dao.entity.User;
  * @since 2026-04-02 01:20
  */
 @Mapper
+@DataScope(deptAlias = "", userAlias = "", deptColumn = "department_id", userColumn = "id")
 public interface UserMapper extends BaseMapper<User> {
 
     /**

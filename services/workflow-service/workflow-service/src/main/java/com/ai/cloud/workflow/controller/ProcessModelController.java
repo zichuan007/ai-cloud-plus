@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
@@ -34,6 +36,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 public class ProcessModelController {
+
     private final ProcessModelService processModelService;
 
     /**
@@ -45,6 +48,7 @@ public class ProcessModelController {
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.CREATE, description = "创建流程模型")
     public EnhancedResult<String> createModel(
             @Valid @RequestBody ProcessModelCreateRequest request) {
+
         try {
             String modelId =
                     processModelService.createModel(
@@ -64,6 +68,7 @@ public class ProcessModelController {
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.UPDATE, description = "更新流程模型")
     public EnhancedResult<String> updateModel(
             @PathVariable String modelId, @RequestBody Map<String, String> request) {
+
         try {
             String name = request.get("name");
             String description = request.get("description");
@@ -84,6 +89,7 @@ public class ProcessModelController {
             description = "保存模型 XML")
     public EnhancedResult<String> saveModelXml(
             @PathVariable String modelId, @RequestBody Map<String, String> request) {
+
         try {
             String xml = request.get("xml");
             if (xml == null) {
@@ -102,6 +108,7 @@ public class ProcessModelController {
     @GetMapping
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.QUERY, description = "获取模型列表")
     public EnhancedResult<List<Map<String, Object>>> getModelList() {
+
         try {
             List<Map<String, Object>> models = processModelService.getModelList();
             return EnhancedResult.success(models);
@@ -115,6 +122,7 @@ public class ProcessModelController {
     @GetMapping("/{modelId}")
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.QUERY, description = "获取模型详情")
     public EnhancedResult<Map<String, Object>> getModelDetail(@PathVariable String modelId) {
+
         try {
             Map<String, Object> detail = processModelService.getModelDetail(modelId);
             return EnhancedResult.success(detail);
@@ -127,6 +135,7 @@ public class ProcessModelController {
     /** 获取模型 XML */
     @GetMapping("/{modelId}/xml")
     public EnhancedResult<String> getModelXml(@PathVariable String modelId) {
+
         try {
             String xml = processModelService.getModelXml(modelId);
             return EnhancedResult.success(xml);
@@ -140,6 +149,7 @@ public class ProcessModelController {
     @DeleteMapping("/{modelId}")
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.DELETE, description = "删除流程模型")
     public EnhancedResult<String> deleteModel(@PathVariable String modelId) {
+
         try {
             processModelService.deleteModel(modelId);
             return EnhancedResult.success("删除成功");
@@ -149,10 +159,28 @@ public class ProcessModelController {
         }
     }
 
+    /** 导入流程模型 */
+    @PostMapping("/import")
+    @OperationLog(
+            module = "流程模型",
+            type = OperationLog.OperationType.IMPORT,
+            description = "导入流程模型 XML")
+    public EnhancedResult<String> importModel(@RequestParam("file") MultipartFile file) {
+
+        try {
+            String modelId = processModelService.importModel(file);
+            return EnhancedResult.success(modelId);
+        } catch (Exception e) {
+            log.error("导入流程模型失败", e);
+            return EnhancedResult.error("导入流程模型失败: " + e.getMessage());
+        }
+    }
+
     /** 部署模型 */
     @PostMapping("/{modelId}/deploy")
     @OperationLog(module = "流程模型", type = OperationLog.OperationType.IMPORT, description = "部署流程模型")
     public EnhancedResult<String> deployModel(@PathVariable String modelId) {
+
         try {
             String processDefinitionId = processModelService.deployModel(modelId);
             return EnhancedResult.success("部署成功", processDefinitionId);

@@ -21,6 +21,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
 import com.ai.cloud.rbac.dao.entity.Role;
 import com.ai.cloud.rbac.dao.entity.RoleMenu;
 import com.ai.cloud.rbac.dao.entity.User;
@@ -80,13 +81,32 @@ public class RoleController extends BaseController {
 
     /** 查询角色详情 */
     @GetMapping("/{id}")
-    public EnhancedResult<Role> getRoleById(@PathVariable Long id) {
+    public EnhancedResult<Map<String, Object>> getRoleById(@PathVariable Long id) {
 
         Role role = roleService.getById(id);
         if (role == null) {
             return EnhancedResult.notFound("角色不存在");
         }
-        return EnhancedResult.success(role);
+
+        // 组装返回数据，包含 deptIds
+        Map<String, Object> result = new java.util.HashMap<>();
+        result.put("role", role);
+
+        // 如果是自定义数据权限，查询关联的部门 ID
+        if (role.getDataScope() != null && role.getDataScope() == 5) {
+            result.put("deptIds", roleService.getRoleDeptIds(id));
+        } else {
+            result.put("deptIds", new java.util.ArrayList<>());
+        }
+
+        return EnhancedResult.success(result);
+    }
+
+    /** 修改角色数据权限范围 */
+    @PutMapping("/dataScope")
+    public EnhancedResult<String> updateDataScope(@RequestBody RoleDataScopeDTO dto) {
+        roleService.updateRoleDataScope(dto);
+        return EnhancedResult.success("数据权限修改成功");
     }
 
     /** 新增角色 */

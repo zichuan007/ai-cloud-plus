@@ -13,11 +13,13 @@ import org.flowable.engine.repository.ProcessDefinition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import com.ai.cloud.workflow.service.ProcessModelService;
+import com.ai.cloud.workflow.util.BpmnXmlParser;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +42,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String createModel(String name, String key, String category, String description) {
+
         try {
             Model model = repositoryService.newModel();
             model.setName(name);
@@ -66,6 +69,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateModel(String modelId, String name, String description) {
+
         try {
             Model model = repositoryService.getModel(modelId);
             if (model == null) {
@@ -91,6 +95,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveModelXml(String modelId, String xml) {
+
         try {
             Model model = repositoryService.getModel(modelId);
             if (model == null) {
@@ -108,6 +113,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     @Override
     public List<Map<String, Object>> getModelList() {
+
         try {
             List<Model> models = repositoryService.createModelQuery().list();
             List<Map<String, Object>> result = new ArrayList<>();
@@ -139,6 +145,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     @Override
     public Map<String, Object> getModelDetail(String modelId) {
+
         try {
             Model model = repositoryService.getModel(modelId);
             if (model == null) {
@@ -183,6 +190,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     @Override
     public String getModelXml(String modelId) {
+
         try {
             byte[] bytes = repositoryService.getModelEditorSource(modelId);
             if (bytes == null || bytes.length == 0) {
@@ -198,6 +206,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteModel(String modelId) {
+
         try {
             repositoryService.deleteModel(modelId);
             log.info("删除流程模型成功: id={}", modelId);
@@ -209,7 +218,46 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public String importModel(MultipartFile file) {
+
+        try {
+            // 1. 读取 XML 内容
+            String xmlContent = new String(file.getBytes(), StandardCharsets.UTF_8);
+
+            // 2. 生产环境标准：使用公共解析器提取元数据
+            BpmnXmlParser.BpmnParseResult parseResult = BpmnXmlParser.parse(xmlContent);
+
+            // 3. 创建 Model 对象
+            Model model = repositoryService.newModel();
+            model.setKey(parseResult.getKey());
+            model.setName(parseResult.getName());
+            model.setCategory(parseResult.getCategory()); // 使用解析到的分类
+            model.setVersion(1);
+            model.setMetaInfo(
+                    createMetaInfo(parseResult.getName(), "从文件导入：" + file.getOriginalFilename()));
+
+            // 4. 保存 Model
+            repositoryService.saveModel(model);
+
+            // 5. 将 XML 源码存入 ACT_GE_BYTEARRAY 并关联到 Model
+            repositoryService.addModelEditorSource(model.getId(), file.getBytes());
+
+            log.info(
+                    "导入流程模型成功：id={}, name={}, key={}",
+                    model.getId(),
+                    parseResult.getName(),
+                    parseResult.getKey());
+            return model.getId();
+        } catch (Exception e) {
+            log.error("导入流程模型失败", e);
+            throw new RuntimeException("导入流程模型失败：" + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public String deployModel(String modelId) {
+
         try {
             Model model = repositoryService.getModel(modelId);
             if (model == null) {
@@ -255,6 +303,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     /** 创建 metaInfo JSON */
     private String createMetaInfo(String name, String description) {
+
         try {
             ObjectNode metaInfo = objectMapper.createObjectNode();
             metaInfo.put("name", name);
@@ -268,6 +317,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     /** 创建默认 BPMN XML */
     private String createDefaultBpmnXml(String key, String name) {
+
         return String.format(
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                         + "<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\"\n"
@@ -283,6 +333,7 @@ public class ProcessModelServiceImpl implements ProcessModelService {
 
     /** 检查流程是否已部署 */
     private boolean checkIfDeployed(String key) {
+
         try {
             long count =
                     repositoryService

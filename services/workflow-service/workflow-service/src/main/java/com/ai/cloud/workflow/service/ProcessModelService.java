@@ -3,6 +3,8 @@ package com.ai.cloud.workflow.service;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.web.multipart.MultipartFile;
+
 /**
  * 流程模型服务接口 基于 Flowable 原表 ACT_RE_MODEL 实现流程模型的在线设计与管理
  *
@@ -69,6 +71,14 @@ public interface ProcessModelService {
      * @param modelId 模型 ID
      */
     void deleteModel(String modelId);
+
+    /**
+     * 导入流程模型
+     *
+     * @param file BPMN XML 文件
+     * @return 模型 ID
+     */
+    String importModel(MultipartFile file);
 
     /**
      * 部署模型 将模型转换为流程定义并部署
