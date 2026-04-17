@@ -164,6 +164,14 @@ public interface WorkflowProcessService {
     InputStream getProcessDiagram(String processDefinitionId);
 
     /**
+     * 获取流程实例高亮运行图
+     *
+     * @param processInstanceId 流程实例ID
+     * @return 高亮流程图输入流
+     */
+    InputStream getProcessInstanceDiagram(String processInstanceId);
+
+    /**
      * 激活流程定义
      *
      * @param processDefinitionId 流程定义ID

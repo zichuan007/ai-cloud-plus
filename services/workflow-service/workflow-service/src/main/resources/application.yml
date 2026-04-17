@@ -100,3 +100,9 @@ app:
       min-assignees: 1
     task:
       default-timeout: 7200 # 2小时
+
+# 网关安全配置（必须与网关保持一致）
+gateway:
+  security:
+    sign-secret: gateway-sign-secret-change-me
+    signature-max-age-ms: 5000

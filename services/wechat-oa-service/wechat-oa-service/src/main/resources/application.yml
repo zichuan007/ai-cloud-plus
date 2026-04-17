@@ -64,3 +64,9 @@ wechat:
     token-refresh-ahead: 600
     # 素材上传临时目录
     material-temp-dir: /tmp/wechat-oa/material
+
+# 网关安全配置（必须与网关保持一致）
+gateway:
+  security:
+    sign-secret: gateway-sign-secret-change-me
+    signature-max-age-ms: 5000

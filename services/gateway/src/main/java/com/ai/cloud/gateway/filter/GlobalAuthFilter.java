@@ -176,8 +176,12 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
 
         String authHeader =
                 request.getHeaders().getFirst(securityProperties.getHeaders().getAuthorization());
-        if (StringUtils.hasText(authHeader) && authHeader.startsWith("Bearer ")) {
-            return authHeader.substring(7);
+        if (StringUtils.hasText(authHeader)) {
+            // 兼容带 Bearer 前缀和不带前缀的情况
+            if (authHeader.startsWith("Bearer ")) {
+                return authHeader.substring(7);
+            }
+            return authHeader;
         }
         // 兼容 URL 参数传递 token
         String tokenParam = request.getQueryParams().getFirst("token");

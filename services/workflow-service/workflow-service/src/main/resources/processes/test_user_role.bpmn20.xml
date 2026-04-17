@@ -8,40 +8,35 @@
     <!-- 
         测试流程2：指定人员+指定角色测试
         覆盖：USER 策略、ROLE 策略
-        审批人：张三(2)、李四(3)、角色=部门经理(roleId=3)
     -->
     <process id="test_user_role" name="指定人员角色测试流程" isExecutable="true">
         <documentation>
-            测试流程2：指定人员+指定角色测试
-            节点1：指定人员审批（USER）- 指定张三(2)、李四(3) 或签
-            节点2：角色审批（ROLE）- 角色ID=3（部门经理角色），所有部门经理会签
+            测试 USER/ROLE 策略：
+            节点1：指定人员 (assigneeType='USER', assigneeConfig={"userIds":[2,3]})
+            节点2：角色审批 (assigneeType='ROLE', assigneeConfig={"roleIds":[3]})
         </documentation>
 
         <startEvent id="start" name="开始"/>
 
-        <!-- 节点1：指定人员审批（USER 策略） -->
-        <userTask id="user_assignee" name="指定人员审批"
-                  flowable:candidateUsers="${candidateUsers}">
-            <documentation>测试 USER 策略，指定 userIds=[2,3]（张三、李四）</documentation>
+        <userTask id="user_assignee" name="指定人员审批">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
+            </extensionElements>
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>${signType == 'COUNTER_SIGN' ? 
-                    nrOfCompletedInstances >= nrOfInstances : 
-                    nrOfCompletedInstances >= 1}</completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 
-        <!-- 节点2：角色审批（ROLE 策略） -->
-        <userTask id="role_assignee" name="角色审批"
-                  flowable:candidateUsers="${candidateUsers}">
-            <documentation>测试 ROLE 策略，指定 roleIds=[3]（部门经理角色）</documentation>
+        <userTask id="role_assignee" name="角色审批">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
+            </extensionElements>
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>${signType == 'COUNTER_SIGN' ? 
-                    nrOfCompletedInstances >= nrOfInstances : 
-                    nrOfCompletedInstances >= 1}</completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 

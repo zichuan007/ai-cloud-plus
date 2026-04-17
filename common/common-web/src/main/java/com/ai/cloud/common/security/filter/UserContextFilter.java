@@ -7,6 +7,7 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -47,12 +48,13 @@ public class UserContextFilter extends OncePerRequestFilter {
     /** MDC Trace ID Key */
     private static final String MDC_TRACE_ID = "traceId";
 
-    /** 网关签名密钥（生产环境应使用环境变量） */
-    private static final String GATEWAY_SIGN_SECRET =
-            System.getenv().getOrDefault("GATEWAY_SIGN_SECRET", "gateway-sign-secret-change-me");
+    /** 网关签名密钥（从 application.yml 读取） */
+    @Value("${gateway.security.sign-secret:gateway-sign-secret-change-me}")
+    private String gatewaySignSecret;
 
     /** 签名有效期（毫秒） */
-    private static final long SIGNATURE_MAX_AGE_MS = 5000;
+    @Value("${gateway.security.signature-max-age-ms:5000}")
+    private long signatureMaxAgeMs;
 
     @Override
     protected void doFilterInternal(
@@ -140,8 +142,8 @@ public class UserContextFilter extends OncePerRequestFilter {
                                 username,
                                 timestamp,
                                 signature,
-                                GATEWAY_SIGN_SECRET,
-                                SIGNATURE_MAX_AGE_MS);
+                                gatewaySignSecret,
+                                signatureMaxAgeMs);
 
                 if (!valid) {
                     log.warn("网关签名验证失败: userId={}, username={}", userId, username);

@@ -28,6 +28,7 @@ spring:
       eager: true
     alibaba:
       seata:
+        enabled: false
         tx-service-group: my_test_tx_group
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:rbac_system}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
@@ -128,3 +129,9 @@ app:
     core-pool-size: 4
     max-pool-size: 8
     queue-capacity: 100
+
+# 网关安全配置（必须与网关保持一致）
+gateway:
+  security:
+    sign-secret: gateway-sign-secret-change-me
+    signature-max-age-ms: 5000

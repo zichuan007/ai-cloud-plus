@@ -7,11 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.flowable.bpmn.model.BpmnModel;
+import org.flowable.engine.HistoryService;
+import org.flowable.engine.ProcessEngine;
+import org.flowable.engine.ProcessEngineConfiguration;
 import org.flowable.engine.RepositoryService;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
+import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.repository.Deployment;
 import org.flowable.engine.repository.ProcessDefinition;
+import org.flowable.image.ProcessDiagramGenerator;
 import org.flowable.task.api.Task;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +30,7 @@ import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
+import com.ai.cloud.workflow.converter.WorkflowConverter;
 import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
 import com.ai.cloud.workflow.service.PersonalProcessQueryService;
 import com.ai.cloud.workflow.service.ProcessModelService;
@@ -52,9 +59,12 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     private final RuntimeService runtimeService;
     private final TaskService taskService;
     private final RepositoryService repositoryService;
+    private final HistoryService historyService;
+    private final ProcessEngine processEngine;
     private final ProcessModelService processModelService;
     private final PersonalProcessQueryService personalProcessQueryService;
     private final WorkflowQueryService workflowQueryService;
+    private final WorkflowConverter workflowConverter;
 
     // 共享工具组件
     private final CosignatureHandler cosignatureHandler;
@@ -176,7 +186,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                         null,
                         tenantId)
                 .stream()
-                .map(this::convertToEntity)
+                .map(workflowConverter::toEntity)
                 .collect(Collectors.toList());
     }
 
@@ -387,6 +397,79 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     }
 
     @Override
+    public InputStream getProcessInstanceDiagram(String processInstanceId) {
+        log.info("获取流程实例高亮图: 实例 ID={}", processInstanceId);
+
+        // 1. 获取流程定义 ID
+        String processDefinitionId;
+
+        // 先查运行时（进行中）
+        org.flowable.engine.runtime.ProcessInstance instance =
+                runtimeService
+                        .createProcessInstanceQuery()
+                        .processInstanceId(processInstanceId)
+                        .singleResult();
+
+        if (instance != null) {
+            processDefinitionId = instance.getProcessDefinitionId();
+        } else {
+            // 再查历史（已结束）
+            org.flowable.engine.history.HistoricProcessInstance history =
+                    historyService
+                            .createHistoricProcessInstanceQuery()
+                            .processInstanceId(processInstanceId)
+                            .singleResult();
+            if (history == null) {
+                throw new RuntimeException("流程实例不存在: " + processInstanceId);
+            }
+            processDefinitionId = history.getProcessDefinitionId();
+        }
+
+        // 2. 获取 BPMN 模型
+        BpmnModel bpmnModel = repositoryService.getBpmnModel(processDefinitionId);
+        if (bpmnModel == null || bpmnModel.getLocationMap().isEmpty()) {
+            log.warn("该流程定义没有图形信息 (XML 中缺少 BPMNDiagram 坐标信息)");
+            return null;
+        }
+
+        // 3. 计算高亮节点
+        // 3.1 当前正在执行的节点 (红色)
+        List<String> currentActivityIds = new java.util.ArrayList<>();
+        if (instance != null) {
+            currentActivityIds = runtimeService.getActiveActivityIds(processInstanceId);
+        }
+
+        // 3.2 已经执行过的节点 (绿色)
+        List<String> executedActivityIds =
+                historyService
+                        .createHistoricActivityInstanceQuery()
+                        .processInstanceId(processInstanceId)
+                        .finished()
+                        .list()
+                        .stream()
+                        .map(HistoricActivityInstance::getActivityId)
+                        .distinct()
+                        .collect(java.util.stream.Collectors.toList());
+
+        // 4. 生成高亮图片 (严格匹配 Flowable 6.7+ 的 9 参数签名)
+        ProcessEngineConfiguration config = processEngine.getProcessEngineConfiguration();
+        ProcessDiagramGenerator diagramGenerator = config.getProcessDiagramGenerator();
+
+        // 使用默认字体，如果服务器没有中文字体可能会显示方块，建议服务器安装 simsun.ttc
+        return diagramGenerator.generateDiagram(
+                bpmnModel,
+                "png",
+                currentActivityIds,
+                executedActivityIds,
+                "宋体",
+                "宋体",
+                "宋体",
+                null,
+                1.0,
+                true);
+    }
+
+    @Override
     @Transactional
     public void activateProcessDefinition(String processDefinitionId) {
 
@@ -572,31 +655,5 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         runtimeService.deleteProcessInstance(request.getProcessInstanceId(), request.getReason());
         log.info("流程终止完成: 流程实例ID={}", request.getProcessInstanceId());
         actionRecorder.recordTerminationAction(request);
-    }
-
-    // ==================== VO 转实体 ====================
-
-    private WfProcessInstancesView convertToEntity(
-            com.ai.cloud.workflow.api.vo.ProcessInstanceVO vo) {
-
-        WfProcessInstancesView entity = new WfProcessInstancesView();
-        entity.setProcessInstanceId(vo.getProcessInstanceId());
-        entity.setProcessDefinitionKey(vo.getProcessDefinitionKey());
-        entity.setProcessDefinitionName(vo.getProcessDefinitionName());
-        entity.setInitiatorId(vo.getInitiatorId());
-        entity.setInitiatorName(vo.getInitiatorName());
-        entity.setBusinessKey(vo.getBusinessKey());
-        entity.setBusinessDataSummary(vo.getBusinessDataSummary());
-        entity.setCurrentTaskId(vo.getCurrentTaskId());
-        entity.setCurrentTaskName(vo.getCurrentTaskName());
-        entity.setCurrentAssigneeIds(vo.getCurrentAssigneeIds());
-        entity.setCurrentAssigneeNames(vo.getCurrentAssigneeNames());
-        entity.setStatus(vo.getStatus());
-        entity.setStartTime(vo.getStartTime());
-        entity.setEndTime(vo.getEndTime());
-        entity.setDurationSeconds(vo.getDurationSeconds());
-        entity.setPriority(vo.getPriority());
-        entity.setProgressPercentage(vo.getProgressPercentage());
-        return entity;
     }
 }

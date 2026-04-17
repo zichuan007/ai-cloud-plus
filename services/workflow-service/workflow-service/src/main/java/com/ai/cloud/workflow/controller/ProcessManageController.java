@@ -142,17 +142,46 @@ public class ProcessManageController {
     /** 获取流程图 */
     @GetMapping("/{id}/diagram")
     public ResponseEntity<byte[]> getProcessDiagram(@PathVariable String id) {
+        InputStream diagramStream = null;
         try {
-            InputStream diagramStream = workflowProcessService.getProcessDiagram(id);
-            byte[] diagramBytes = diagramStream.readAllBytes();
+            // 1. 获取流
+            diagramStream = workflowProcessService.getProcessDiagram(id);
+
+            // 2. 判空处理
+            if (diagramStream == null) {
+                log.warn("流程图不存在，processDefinitionId={}", id);
+                return ResponseEntity.notFound().build();
+            }
+
+            // 3. 读取字节 (兼容 Java 8 写法)
+            byte[] diagramBytes = readAllBytes(diagramStream);
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE)
                     .body(diagramBytes);
         } catch (Exception e) {
-            log.error("获取流程图失败", e);
-            return ResponseEntity.notFound().build();
+            log.error("获取流程图失败, processDefinitionId={}", id, e);
+            return ResponseEntity.status(500).build();
+        } finally {
+            // 4. 确保流被关闭
+            if (diagramStream != null) {
+                try {
+                    diagramStream.close();
+                } catch (Exception ignored) {
+                }
+            }
         }
+    }
+
+    // 辅助方法：兼容 Java 8 读取流
+    private byte[] readAllBytes(InputStream inputStream) throws java.io.IOException {
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        int nRead;
+        byte[] data = new byte[4096];
+        while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
+            buffer.write(data, 0, nRead);
+        }
+        return buffer.toByteArray();
     }
 
     /** 更新流程定义状态 (操作日志) */

@@ -11,23 +11,22 @@ export const usePermissionStore = defineStore("permission", () => {
 
   async function generateRoutes() {
     try {
+      console.log("[权限菜单] 开始请求接口...");
       const result = await getPermissions();
       console.log("[权限菜单] 接口返回:", result);
-      // 后端直接返回数组，兼容对象格式
+
       menus.value = Array.isArray(result) ? result : result.menus || [];
-      console.log("[权限菜单] 菜单数量:", menus.value.length);
-    } catch (e) {
+      routes.value = transformMenusToRoutes(menus.value);
+
+      isLoaded.value = true;
+      console.log("[权限菜单] 路由生成完成，数量:", routes.value.length);
+    } catch (e: any) {
       console.error("[权限菜单] 获取失败:", e);
+      // 不设置 isLoaded = true，允许重试
       menus.value = [];
+      routes.value = [];
+      throw e; // 重新抛出，让 router/index.ts 的 catch 捕获到
     }
-
-    routes.value = transformMenusToRoutes(menus.value);
-    isLoaded.value = true;
-
-    console.log(
-      "[最终路由]",
-      routes.value.map((r) => ({ path: r.path, name: r.name })),
-    );
   }
 
   function reset() {
@@ -37,7 +36,6 @@ export const usePermissionStore = defineStore("permission", () => {
   }
 
   function getFirstMenuPath(): string {
-    // 确保返回的路径带有前导 /，以便 router.push 正确识别
     const path = routes.value[0]?.path;
     return path ? (path.startsWith("/") ? path : "/" + path) : "/";
   }
@@ -45,25 +43,19 @@ export const usePermissionStore = defineStore("permission", () => {
   return { menus, routes, isLoaded, generateRoutes, reset, getFirstMenuPath };
 });
 
-// 菜单转路由
 function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
   const modules = import.meta.glob("/src/views/**/*.vue");
   const allRoutes: RouteRecordRaw[] = [];
 
-  // 递归处理：parentPath 累计父级路径
   function processMenu(menu: MenuTree, parentPath: string = "") {
-    // 跳过按钮、隐藏、无路径
     if (menu.type === 3 || menu.visible === 0 || !menu.path) return;
 
-    // 计算当前段路径（去掉前导 /）
     const currentPath = menu.path.startsWith("/")
       ? menu.path.slice(1)
       : menu.path;
 
-    // 拼接完整路径
     const fullPath = parentPath ? `${parentPath}/${currentPath}` : currentPath;
 
-    // 目录 (type=1) 或无 component：只递归子菜单，不添加路由
     if (menu.type === 1 || !menu.component) {
       if (menu.children?.length) {
         menu.children.forEach((child) => processMenu(child, fullPath));
@@ -71,40 +63,42 @@ function transformMenusToRoutes(menus: MenuTree[]): RouteRecordRaw[] {
       return;
     }
 
-    // 子路由 path 不带前导 /，确保作为 BaseLayout 的子路由注册
     const routePath = fullPath;
 
-    // 匹配组件文件
     let component: any;
     const comp = menu.component;
     if (comp) {
-      // 尝试多种路径格式
-      const patterns = [
-        comp + ".vue",
-        comp + "/index.vue",
-        "/src/views/" + comp + ".vue",
-        "/src/views/" + comp + "/index.vue",
-      ];
-      const key = Object.keys(modules).find((k) =>
-        patterns.some((p) => k.endsWith(p)),
+      let targetPath = comp;
+      if (targetPath.startsWith("/")) targetPath = targetPath.slice(1);
+      targetPath = "/src/views/" + targetPath;
+      if (!targetPath.endsWith(".vue")) targetPath += ".vue";
+
+      const exactKey = Object.keys(modules).find((k) => k === targetPath);
+      const indexKey = Object.keys(modules).find(
+        (k) => k === targetPath.replace(".vue", "/index.vue"),
       );
+
+      const key = exactKey || indexKey;
+
       if (key) {
         component = modules[key];
+        console.log(`[组件匹配成功] ${comp} -> ${key}`);
       } else {
-        console.warn(`[路由] 未找到组件: ${comp}, 尝试路径:`, patterns);
+        console.warn(
+          `[组件匹配失败] 找不到: ${comp} (尝试路径: ${targetPath})`,
+        );
       }
     }
 
-    const route: any = {
+    const uniqueName = `Menu_${menu.id}`;
+
+    allRoutes.push({
       path: routePath,
-      name: menu.name,
-      meta: { title: menu.name, icon: menu.icon },
+      name: uniqueName,
+      meta: { title: menu.name, icon: menu.icon, menuId: menu.id },
       component,
-    };
+    } as RouteRecordRaw);
 
-    allRoutes.push(route);
-
-    // 递归子菜单
     if (menu.children?.length) {
       menu.children.forEach((child) => processMenu(child, fullPath));
     }

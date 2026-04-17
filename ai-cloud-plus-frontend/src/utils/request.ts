@@ -24,7 +24,6 @@ class RequestClient {
     // 请求拦截器
     this.instance.interceptors.request.use(
       (config) => {
-        // 统一添加 /api 前缀，避免在每个接口文件中重复书写
         if (config.url && !config.url.startsWith("/api")) {
           config.url = `/api${config.url}`;
         }
@@ -33,6 +32,7 @@ class RequestClient {
         if (token) {
           config.headers.Authorization = `Bearer ${token}`;
         }
+        console.log(`[请求拦截] ${config.method?.toUpperCase()} ${config.url}`);
         return config;
       },
       (error) => Promise.reject(error),
@@ -43,7 +43,6 @@ class RequestClient {
       (response: AxiosResponse) => {
         const { code, message, data, page } = response.data;
 
-        // 处理双层嵌套
         let actualData = data;
         if (
           data &&
@@ -55,7 +54,6 @@ class RequestClient {
         }
 
         if (code === 200 || code === 0) {
-          // 如果有 page 信息，说明是分页接口，返回 { data, page }
           if (page && typeof page === "object") {
             return { records: actualData, ...page };
           }
@@ -63,7 +61,7 @@ class RequestClient {
         }
 
         if (code === 401) {
-          this.handleUnauthorized();
+          this.handleUnauthorized(message);
           return Promise.reject(new Error(message));
         }
 
@@ -71,8 +69,9 @@ class RequestClient {
         return Promise.reject(new Error(message));
       },
       (error) => {
+        console.error("[响应拦截] 错误:", error);
         if (error.response?.status === 401) {
-          this.handleUnauthorized();
+          this.handleUnauthorized("认证令牌无效或已过期");
         } else if (error.response?.status === 403) {
           ElMessage.error("没有权限执行此操作");
         } else if (error.response?.status === 404) {
@@ -87,11 +86,24 @@ class RequestClient {
     );
   }
 
-  private handleUnauthorized() {
+  private handleUnauthorized(msg: string) {
+    if (window.location.pathname === "/login") return;
+
+    console.error("[认证失效]", msg);
+    ElMessage.error({
+      message: `登录已过期: ${msg}`,
+      duration: 3000,
+      showClose: true,
+    });
+
     Cookies.remove("access_token");
     Cookies.remove("refresh_token");
     sessionStorage.removeItem("routesLoaded");
-    router.push("/login");
+
+    // 延迟跳转让用户看到提示
+    setTimeout(() => {
+      router.push("/login");
+    }, 1000);
   }
 
   get<T = any>(url: string, config?: AxiosRequestConfig): Promise<T> {

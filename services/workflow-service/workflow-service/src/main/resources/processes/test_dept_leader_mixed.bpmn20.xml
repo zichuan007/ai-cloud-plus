@@ -8,54 +8,48 @@
     <!-- 
         测试流程3：部门主管+混合策略测试
         覆盖：DEPT_LEADER 策略、混合审批方式、空处理策略
-        审批人：发起人主管、财务组、指定人员
     -->
     <process id="test_dept_leader_mixed" name="部门主管混合测试流程" isExecutable="true">
         <documentation>
-            测试流程3：部门主管+混合策略测试
-            节点1：部门主管审批（DEPT_LEADER）- 查找发起人的一级主管
-            节点2：财务审批（GROUP）- 财务审批组(ID=3)，韩十七/张财务 或签
-            节点3：最终确认（USER）- 指定 admin(1) 审批
+            测试 DEPT_LEADER 策略：
+            节点1：部门主管审批 (assigneeType='DEPT_LEADER')
+            节点2：财务审批 (assigneeType='GROUP')
+            节点3：最终确认 (assigneeType='USER')
+            包含空处理策略测试 (emptyHandler)
         </documentation>
 
         <startEvent id="start" name="开始"/>
 
-        <!-- 节点1：部门主管审批（DEPT_LEADER 策略） -->
-        <userTask id="dept_leader_approval" name="部门主管审批"
-                  flowable:candidateUsers="${candidateUsers}">
-            <documentation>测试 DEPT_LEADER 策略，查找发起人的一级主管</documentation>
+        <userTask id="dept_leader_approval" name="部门主管审批">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
+            </extensionElements>
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>${signType == 'COUNTER_SIGN' ? 
-                    nrOfCompletedInstances >= nrOfInstances : 
-                    nrOfCompletedInstances >= 1}</completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 
-        <!-- 节点2：财务审批（GROUP 策略） -->
-        <userTask id="finance_approval" name="财务审批"
-                  flowable:candidateUsers="${candidateUsers}">
-            <documentation>测试 GROUP 策略，组ID=3（韩十七/张财务）</documentation>
+        <userTask id="finance_approval" name="财务审批">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
+            </extensionElements>
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>${signType == 'COUNTER_SIGN' ? 
-                    nrOfCompletedInstances >= nrOfInstances : 
-                    nrOfCompletedInstances >= 1}</completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 
-        <!-- 节点3：最终确认（USER 策略） -->
-        <userTask id="final_confirm" name="最终确认"
-                  flowable:candidateUsers="${candidateUsers}">
-            <documentation>测试 USER 策略，指定 userIds=[1]（admin）</documentation>
+        <userTask id="final_confirm" name="最终确认">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
+            </extensionElements>
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>${signType == 'COUNTER_SIGN' ? 
-                    nrOfCompletedInstances >= nrOfInstances : 
-                    nrOfCompletedInstances >= 1}</completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 

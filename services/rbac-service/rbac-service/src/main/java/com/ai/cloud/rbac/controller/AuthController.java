@@ -26,6 +26,7 @@ import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
 import com.ai.cloud.rbac.api.dto.RefreshRequest;
 import com.ai.cloud.rbac.common.CacheConstants;
+import com.ai.cloud.rbac.converter.AuthConverter;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.service.IMenuService;
@@ -56,6 +57,7 @@ public class AuthController {
     private final JwtBlacklistService jwtBlacklistService;
     private final IMenuService menuService;
     private final TokenService tokenService;
+    private final AuthConverter authConverter;
     private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
 
     // 缓存键前缀已迁移至 CacheConstants
@@ -143,8 +145,9 @@ public class AuthController {
 
         String authHeader = request.getHeader("Authorization");
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
+        if (authHeader != null) {
+            // 兼容带 Bearer 前缀和不带前缀的情况
+            String token = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
 
             // 1. 将 Access Token 加入黑名单
             boolean addedToBlacklist = jwtBlacklistService.addToBlacklist(token);
@@ -221,32 +224,9 @@ public class AuthController {
         }
 
         List<Menu> menuTree = menuService.getUserMenuTree(userId);
-        List<MenuTreeVO> voTree = convertToVO(menuTree);
+        List<MenuTreeVO> voTree = authConverter.toMenuTreeVOList(menuTree);
         RedisUtil.set(cacheKey, voTree, Duration.ofMinutes(30));
         return EnhancedResult.success(voTree);
-    }
-
-    /** 将 Menu 实体转换为 MenuTreeVO */
-    private List<MenuTreeVO> convertToVO(List<Menu> menus) {
-        return menus.stream().map(this::toVO).collect(java.util.stream.Collectors.toList());
-    }
-
-    /** 单个菜单转换 */
-    private MenuTreeVO toVO(Menu menu) {
-        MenuTreeVO vo = new MenuTreeVO();
-        vo.setId(menu.getId());
-        vo.setName(menu.getName());
-        vo.setType(menu.getType());
-        vo.setPath(menu.getPath());
-        vo.setComponent(menu.getComponent());
-        vo.setPermission(menu.getPermission());
-        vo.setIcon(menu.getIcon());
-        vo.setSort(menu.getSort());
-        vo.setVisible(menu.getVisible());
-        if (menu.getChildren() != null && !menu.getChildren().isEmpty()) {
-            vo.setChildren(convertToVO(menu.getChildren()));
-        }
-        return vo;
     }
 
     /** Sentinel 登录接口降级方法 当触发流控规则时调用 */

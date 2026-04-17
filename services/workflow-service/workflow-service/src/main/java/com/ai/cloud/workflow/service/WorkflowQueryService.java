@@ -2,6 +2,7 @@ package com.ai.cloud.workflow.service;
 
 import java.util.List;
 
+import com.ai.cloud.workflow.api.vo.FlowNodeRecordVO;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
@@ -130,4 +131,12 @@ public interface WorkflowQueryService {
      * @return 表单数据
      */
     Object getTaskFormData(String taskId);
+
+    /**
+     * 获取流程流转时间轴 (统一列表，时间倒序) 包含“已审批”和“待审批”节点，用于前端渲染时间轴。
+     *
+     * @param processInstanceId 流程实例ID
+     * @return 流转记录列表
+     */
+    List<FlowNodeRecordVO> getProcessTimeline(String processInstanceId);
 }

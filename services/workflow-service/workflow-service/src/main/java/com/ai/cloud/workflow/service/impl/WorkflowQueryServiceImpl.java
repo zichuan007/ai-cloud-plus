@@ -1,6 +1,8 @@
 package com.ai.cloud.workflow.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -16,11 +18,14 @@ import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
+import com.ai.cloud.workflow.api.vo.FlowNodeRecordVO;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
 import com.ai.cloud.workflow.api.vo.TaskQueryRequest;
 import com.ai.cloud.workflow.api.vo.UserProcessStatsVO;
+import com.ai.cloud.workflow.converter.WorkflowConverter;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
 import com.ai.cloud.workflow.dao.mapper.WfProcessApprovalRecordsMapper;
+import com.ai.cloud.workflow.dao.mapper.WfProcessInstancesViewMapper;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 import com.ai.cloud.workflow.util.WorkflowDateConverter;
 
@@ -28,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 工作流核心查询服务实现类 使用Flowable原生API查询流程实例、任务、审批历史等
+ * 工作流核心查询服务实现类 提供各种查询场景的接口实现
  *
  * @author libin
  * @version V1.0
@@ -40,10 +45,12 @@ import lombok.extern.slf4j.Slf4j;
 public class WorkflowQueryServiceImpl implements WorkflowQueryService {
 
     private final WfProcessApprovalRecordsMapper approvalRecordsMapper;
+    private final WfProcessInstancesViewMapper instancesViewMapper;
     private final RuntimeService runtimeService;
     private final TaskService taskService;
     private final HistoryService historyService;
     private final RepositoryService repositoryService;
+    private final WorkflowConverter workflowConverter;
 
     @Override
     public List<ProcessInstanceVO> queryProcessInstances(
@@ -87,7 +94,7 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
 
         List<org.flowable.engine.runtime.ProcessInstance> runningInstances = runningQuery.list();
         for (org.flowable.engine.runtime.ProcessInstance instance : runningInstances) {
-            ProcessInstanceVO vo = convertRunningToVO(instance);
+            ProcessInstanceVO vo = workflowConverter.toRunningVO(instance);
             vo.setStatus("RUNNING");
             result.add(vo);
         }
@@ -124,7 +131,7 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
 
         List<HistoricProcessInstance> historicInstances = historicQuery.list();
         for (HistoricProcessInstance instance : historicInstances) {
-            ProcessInstanceVO vo = convertHistoricToVO(instance);
+            ProcessInstanceVO vo = workflowConverter.toHistoricVO(instance);
             vo.setStatus(instance.getEndTime() != null ? "COMPLETED" : "RUNNING");
             result.add(vo);
         }
@@ -381,91 +388,6 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                 .collect(Collectors.toList());
     }
 
-    /** 将运行中的流程实例转换为VO */
-    private ProcessInstanceVO convertRunningToVO(
-            org.flowable.engine.runtime.ProcessInstance entity) {
-        ProcessInstanceVO vo =
-                ProcessInstanceVO.builder()
-                        .processInstanceId(entity.getId())
-                        .processDefinitionKey(entity.getProcessDefinitionKey())
-                        .businessKey(entity.getBusinessKey())
-                        .startTime(WorkflowDateConverter.toLocalDateTime(entity.getStartTime()))
-                        .build();
-
-        org.flowable.engine.repository.ProcessDefinition processDefinition =
-                repositoryService
-                        .createProcessDefinitionQuery()
-                        .processDefinitionId(entity.getProcessDefinitionId())
-                        .singleResult();
-        if (processDefinition != null) {
-            vo.setProcessDefinitionName(processDefinition.getName());
-        }
-
-        Object initiatorId = runtimeService.getVariable(entity.getId(), "initiatorId");
-        if (initiatorId != null) {
-            try {
-                vo.setInitiatorId(Long.parseLong(initiatorId.toString()));
-            } catch (NumberFormatException e) {
-                // 忽略格式错误
-            }
-        }
-        Object initiatorName = runtimeService.getVariable(entity.getId(), "initiatorName");
-        if (initiatorName != null) {
-            vo.setInitiatorName(initiatorName.toString());
-        }
-
-        Object businessData = runtimeService.getVariable(entity.getId(), "businessData");
-        if (businessData != null) {
-            vo.setBusinessDataSummary(businessData.toString());
-        }
-
-        List<Task> tasks = taskService.createTaskQuery().processInstanceId(entity.getId()).list();
-        if (!tasks.isEmpty()) {
-            Task task = tasks.get(0);
-            vo.setCurrentTaskId(task.getId());
-            vo.setCurrentTaskName(task.getName());
-            vo.setCurrentAssigneeIds(task.getAssignee());
-        }
-
-        return vo;
-    }
-
-    /** 将历史流程实例转换为VO */
-    private ProcessInstanceVO convertHistoricToVO(HistoricProcessInstance entity) {
-        ProcessInstanceVO vo =
-                ProcessInstanceVO.builder()
-                        .processInstanceId(entity.getId())
-                        .processDefinitionKey(entity.getProcessDefinitionKey())
-                        .businessKey(entity.getBusinessKey())
-                        .startTime(WorkflowDateConverter.toLocalDateTime(entity.getStartTime()))
-                        .endTime(WorkflowDateConverter.toLocalDateTime(entity.getEndTime()))
-                        .build();
-
-        org.flowable.engine.repository.ProcessDefinition processDefinition =
-                repositoryService
-                        .createProcessDefinitionQuery()
-                        .processDefinitionId(entity.getProcessDefinitionId())
-                        .singleResult();
-        if (processDefinition != null) {
-            vo.setProcessDefinitionName(processDefinition.getName());
-        }
-
-        if (entity.getStartUserId() != null) {
-            try {
-                vo.setInitiatorId(Long.parseLong(entity.getStartUserId()));
-            } catch (NumberFormatException e) {
-                // 忽略格式错误
-            }
-        }
-
-        if (entity.getStartTime() != null && entity.getEndTime() != null) {
-            long duration = entity.getEndTime().getTime() - entity.getStartTime().getTime();
-            vo.setDurationSeconds((int) (duration / 1000));
-        }
-
-        return vo;
-    }
-
     @Override
     public Object getTaskFormData(String taskId) {
         log.debug("获取任务表单数据: 任务ID={}", taskId);
@@ -492,5 +414,65 @@ public class WorkflowQueryServiceImpl implements WorkflowQueryService {
                 task != null ? task.getProcessInstanceId() : historicTask.getProcessInstanceId());
 
         return formData;
+    }
+
+    @Override
+    public List<FlowNodeRecordVO> getProcessTimeline(String processInstanceId) {
+        log.info("获取流程流转时间轴: 实例 ID={}", processInstanceId);
+        List<FlowNodeRecordVO> timeline = new ArrayList<>();
+
+        // 1. 获取【已完成】的审批记录 (从业务表查，数据最全)
+        List<WfProcessApprovalRecords> records =
+                approvalRecordsMapper.selectList(
+                        new LambdaQueryWrapper<WfProcessApprovalRecords>()
+                                .eq(
+                                        WfProcessApprovalRecords::getProcessInstanceId,
+                                        processInstanceId)
+                                .orderByDesc(WfProcessApprovalRecords::getApprovalTime));
+        for (WfProcessApprovalRecords record : records) {
+            FlowNodeRecordVO vo = new FlowNodeRecordVO();
+            vo.setNodeId(record.getNodeId());
+            vo.setNodeName(record.getNodeName());
+            vo.setAssigneeId(String.valueOf(record.getApproverId()));
+            vo.setAssigneeName(record.getApproverName());
+            vo.setAction(record.getApprovalAction()); // 如：APPROVE, REJECT
+            vo.setComment(record.getApprovalComment());
+
+            // 转换 LocalDateTime 到 Date
+            if (record.getApprovalTime() != null) {
+                vo.setTime(java.sql.Timestamp.valueOf(record.getApprovalTime()));
+            }
+
+            vo.setStatus("COMPLETED");
+            timeline.add(vo);
+        }
+
+        // 2. 获取【进行中】的待办任务 (从 Flowable 运行时表查)
+        List<Task> tasks =
+                taskService.createTaskQuery().processInstanceId(processInstanceId).list();
+
+        for (Task task : tasks) {
+            FlowNodeRecordVO vo = new FlowNodeRecordVO();
+            vo.setNodeId(task.getTaskDefinitionKey());
+            vo.setNodeName(task.getName());
+            vo.setAssigneeId(task.getAssignee());
+            vo.setAssigneeName("用户-" + task.getAssignee()); // 实际项目中可查用户名
+            vo.setAction("PENDING");
+            vo.setComment(null);
+            vo.setTime(task.getCreateTime()); // 任务到达时间
+            vo.setStatus("RUNNING");
+            timeline.add(vo);
+        }
+
+        // 3. 按时间倒序排序 (最新的在最上面)
+        Collections.sort(
+                timeline,
+                (o1, o2) -> {
+                    if (o1.getTime() == null) return 1;
+                    if (o2.getTime() == null) return -1;
+                    return o2.getTime().compareTo(o1.getTime());
+                });
+
+        return timeline;
     }
 }

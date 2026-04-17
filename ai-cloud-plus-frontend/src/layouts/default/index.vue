@@ -43,7 +43,7 @@
             <el-breadcrumb-item
               v-for="item in breadcrumbs"
               :key="item.path"
-              :to="item.path !== '/' ? item.path : undefined"
+              :to="item.path"
             >
               {{ item.meta?.title }}
             </el-breadcrumb-item>
@@ -97,17 +97,25 @@ const userStore = useUserStore();
 const permissionStore = usePermissionStore();
 const appStore = useAppStore();
 
-const activeMenu = computed(() => route.path);
+// 当前激活菜单（确保路径带 /）
+const activeMenu = computed(() => {
+  const path = route.path;
+  return path.startsWith("/") ? path : `/${path}`;
+});
+
 const breadcrumbs = computed(() =>
   route.matched.filter((item) => item.meta?.title),
 );
 
-function handleCommand(command: string) {
-  if (command === "logout") userStore.logout();
+// 标准菜单点击处理
+function handleMenuSelect(index: string) {
+  if (index && route.path !== index) {
+    router.push(index);
+  }
 }
 
-function handleMenuSelect(index: string) {
-  if (route.path !== index) router.push(index);
+function handleCommand(command: string) {
+  if (command === "logout") userStore.logout();
 }
 </script>
 

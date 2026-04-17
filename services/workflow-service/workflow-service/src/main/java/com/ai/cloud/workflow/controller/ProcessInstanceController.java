@@ -1,11 +1,15 @@
 package com.ai.cloud.workflow.controller;
 
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import javax.validation.Valid;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.workflow.api.vo.FlowNodeRecordVO;
 import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
 import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
 import com.ai.cloud.workflow.api.vo.ProcessInstanceVO;
@@ -28,6 +33,8 @@ import com.ai.cloud.workflow.service.WorkflowCoreService;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 import com.ai.cloud.workflow.service.WorkflowQueryService;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * 流程实例控制器 提供流程实例的统一入口，通过processDefinitionKey区分不同模型
  *
@@ -35,6 +42,7 @@ import com.ai.cloud.workflow.service.WorkflowQueryService;
  * @version V1.0
  * @since 2026-04-03
  */
+@Slf4j
 @RestController
 @RequestMapping("/workflow/instances")
 public class ProcessInstanceController extends BaseController {
@@ -119,6 +127,50 @@ public class ProcessInstanceController extends BaseController {
 
         WfProcessInstancesView detail = workflowCoreService.getProcessInstanceDetail(id);
         return EnhancedResult.success(detail);
+    }
+
+    /** 获取流程实例高亮运行图 路径：GET /api/workflow/instances/{id}/diagram */
+    @GetMapping("/{id}/diagram")
+    public ResponseEntity<byte[]> getProcessInstanceDiagram(@PathVariable String id) {
+        InputStream diagramStream = null;
+        try {
+            // 调用 Service 获取高亮流
+            diagramStream = workflowProcessService.getProcessInstanceDiagram(id);
+
+            if (diagramStream == null) {
+                return ResponseEntity.badRequest()
+                        .header(HttpHeaders.CONTENT_TYPE, MediaType.TEXT_PLAIN_VALUE)
+                        .body("无法生成流程图：XML 中可能缺少图形坐标信息 (BPMNDiagram)".getBytes());
+            }
+
+            // 读取字节
+            byte[] diagramBytes = readAllBytes(diagramStream);
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE)
+                    .body(diagramBytes);
+        } catch (Exception e) {
+            log.error("获取实例高亮图失败, instanceId={}", id, e);
+            return ResponseEntity.status(500).build();
+        } finally {
+            if (diagramStream != null) {
+                try {
+                    diagramStream.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    // 辅助方法：兼容 Java 8 读取流
+    private byte[] readAllBytes(InputStream inputStream) throws java.io.IOException {
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        int nRead;
+        byte[] data = new byte[4096];
+        while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
+            buffer.write(data, 0, nRead);
+        }
+        return buffer.toByteArray();
     }
 
     /**
@@ -215,5 +267,12 @@ public class ProcessInstanceController extends BaseController {
 
         workflowCoreService.activateProcessInstance(id);
         return EnhancedResult.success(null);
+    }
+
+    /** 获取流程流转时间轴 (统一列表，时间倒序) GET /api/workflow/instances/{id}/timeline */
+    @GetMapping("/{id}/timeline")
+    public EnhancedResult<List<FlowNodeRecordVO>> getProcessTimeline(@PathVariable String id) {
+
+        return EnhancedResult.success(workflowQueryService.getProcessTimeline(id));
     }
 }

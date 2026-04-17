@@ -20,10 +20,6 @@ spring:
         namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
         file-extension: yml
         refresh-enabled: true
-  config:
-    import:
-      - optional:nacos:${spring.application.name}.yml
-      - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
     gateway:
       discovery:
         locator:
@@ -60,6 +56,10 @@ spring:
             key-resolver: "#{@ipKeyResolver}"
             redis-rate-limiter.replenishRate: 10
             redis-rate-limiter.burstCapacity: 20
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yml
+      - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
 
 logging:
   level:

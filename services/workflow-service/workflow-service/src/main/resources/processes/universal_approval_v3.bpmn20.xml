@@ -16,81 +16,56 @@
     -->
     <process id="universal_approval_v3" name="通用动态审批流程 V3" isExecutable="true">
         <documentation>
-            通用动态审批流程：
-            1. 节点审批人由 wf_node_assignee_config 表配置
-            2. 支持 GROUP/USER/ROLE/DEPT_LEADER 等策略
-            3. 支持 OR_SIGN(或签)/COUNTER_SIGN(会签) 动态切换
-            4. 节点启动时自动解析并注入变量
+            V3.0 标准流程：
+            1. 审批人由 wf_node_assignee_config 表动态配置
+            2. 支持 GROUP/USER/ROLE/DEPT_LEADER 策略
+            3. 支持 OR_SIGN(或签)/COUNTER_SIGN(会签) 切换
+            4. 节点启动时 NodeVariableInjector 自动注入 assigneeList 和 signType
         </documentation>
-
-        <!-- 全局变量定义 (可选，用于初始化) -->
-        <extensionElements>
-            <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
-        </extensionElements>
 
         <startEvent id="start" name="开始"/>
 
-        <!-- 一级审批节点 -->
-        <userTask id="level1_approval" name="一级审批" flowable:assignee="${assignee}">
-            <documentation>一级审批节点，审批人由 NodeVariableInjector 动态注入</documentation>
-            
-            <!-- 绑定 ExecutionListener 到节点启动事件 -->
+        <!-- 一级审批 -->
+        <userTask id="level1_approval" name="一级审批">
             <extensionElements>
                 <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
             </extensionElements>
-
-            <!-- 多实例配置 (引擎原生并发支持) -->
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <!-- 动态完成条件：根据 signType 变量决定是或签还是会签 -->
-                <completionCondition>
-                    ${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}
-                </completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 
-        <!-- 二级审批节点 -->
-        <userTask id="level2_approval" name="二级审批" flowable:assignee="${assignee}">
-            <documentation>二级审批节点，审批人由 NodeVariableInjector 动态注入</documentation>
-            
+        <!-- 二级审批 -->
+        <userTask id="level2_approval" name="二级审批">
             <extensionElements>
                 <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
             </extensionElements>
-
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>
-                    ${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}
-                </completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 
-        <!-- 三级审批节点 (示例：支持无限扩展) -->
-        <userTask id="level3_approval" name="三级审批" flowable:assignee="${assignee}">
-            <documentation>三级审批节点</documentation>
-            
+        <!-- 三级审批 (示例：支持无限扩展) -->
+        <userTask id="level3_approval" name="三级审批">
             <extensionElements>
                 <flowable:executionListener event="start" delegateExpression="${nodeVariableInjector}" />
             </extensionElements>
-
             <multiInstanceLoopCharacteristics isSequential="false"
                 flowable:collection="${assigneeList}"
                 flowable:elementVariable="assignee">
-                <completionCondition>
-                    ${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}
-                </completionCondition>
+                <completionCondition>${signType == 'COUNTER_SIGN' ? nrOfCompletedInstances >= nrOfInstances : nrOfCompletedInstances >= 1}</completionCondition>
             </multiInstanceLoopCharacteristics>
         </userTask>
 
         <endEvent id="end" name="结束"/>
 
-        <!-- 流程连线 -->
         <sequenceFlow id="flow1" sourceRef="start" targetRef="level1_approval"/>
         <sequenceFlow id="flow2" sourceRef="level1_approval" targetRef="level2_approval"/>
         <sequenceFlow id="flow3" sourceRef="level2_approval" targetRef="level3_approval"/>
         <sequenceFlow id="flow4" sourceRef="level3_approval" targetRef="end"/>
-
     </process>
 </definitions>
