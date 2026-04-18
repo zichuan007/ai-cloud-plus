@@ -17,7 +17,7 @@ public final class CacheConstants {
     public static final String USER_INFO_KEY = "user:info:";
 
     /** 用户菜单缓存: user:menus:{userId} */
-    public static final String USER_MENUS_KEY = " ";
+    public static final String USER_MENUS_KEY = "user:menus:";
 
     /** 用户布隆过滤器: user:bloom:filter */
     public static final String USER_BLOOM_FILTER = "user:bloom:filter";

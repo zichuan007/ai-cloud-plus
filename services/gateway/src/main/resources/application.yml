@@ -30,7 +30,7 @@ spring:
         - id: rbac-service
           uri: lb://rbac-service
           predicates:
-            - Path=/api/auth/**,/api/users/**,/api/roles/**,/api/depts/**,/api/menus/**,/api/forgot-password/**,/api/api/user-info/**
+            - Path=/api/rbac/**
           filters:
             - StripPrefix=1
 
@@ -84,10 +84,10 @@ gateway:
   security:
     # 白名单路径（无需鉴权）
     white-list:
-      - /api/auth/login
-      - /api/auth/register
-      - /api/auth/captcha
-      - /api/forgot-password/**
+      - /api/rbac/auth/login
+      - /api/rbac/auth/register
+      - /api/rbac/auth/captcha
+      - /api/rbac/forgot-password/**
       - /api/wechat-oa/callback/**
       - /actuator/**
       - /doc.html
