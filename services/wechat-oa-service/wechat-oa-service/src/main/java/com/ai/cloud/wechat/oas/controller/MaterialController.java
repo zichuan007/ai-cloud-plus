@@ -7,14 +7,11 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
@@ -22,6 +19,9 @@ import com.ai.cloud.wechat.oas.api.dto.MaterialDto;
 import com.ai.cloud.wechat.oas.converter.MaterialConverter;
 import com.ai.cloud.wechat.oas.dao.entity.Material;
 import com.ai.cloud.wechat.oas.service.IMaterialService;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,17 +40,18 @@ import lombok.extern.slf4j.Slf4j;
 public class MaterialController {
 
     private final IMaterialService materialService;
+
     private final MaterialConverter materialConverter;
 
     /**
      * 分页查询素材列表
      *
-     * @param page 页码
-     * @param pageSize 每页条数
+     * @param page      页码
+     * @param pageSize  每页条数
      * @param accountId 公众号ID
-     * @param type 素材类型（可选）
-     * @param name 素材名称（可选）
-     * @return EnhancedResult<List<MaterialDto>> 素材分页列表
+     * @param type      素材类型（可选）
+     * @param name      素材名称（可选）
+     * @return EnhancedResult<List < MaterialDto>> 素材分页列表
      * @author libin
      * @date 2026-04-17 00:00
      */
@@ -97,6 +98,7 @@ public class MaterialController {
     @GetMapping("/{id}")
     @OperationLog(module = "素材管理", type = OperationLog.OperationType.QUERY, description = "查询素材详情")
     public EnhancedResult<MaterialDto> getMaterialById(@PathVariable Long id) {
+
         Material material = materialService.getById(id);
         if (material == null) {
             return EnhancedResult.notFound("素材不存在");
@@ -108,10 +110,10 @@ public class MaterialController {
      * 上传素材
      *
      * @param accountId 公众号ID
-     * @param type 素材类型
-     * @param name 素材名称
-     * @param category 素材分类（可选）
-     * @param file 上传的文件
+     * @param type      素材类型
+     * @param name      素材名称
+     * @param category  素材分类（可选）
+     * @param file      上传的文件
      * @return EnhancedResult<String> 上传结果消息
      * @author libin
      * @date 2026-04-17 00:00
@@ -177,6 +179,7 @@ public class MaterialController {
             description = "上传到微信",
             recordParams = true)
     public EnhancedResult<String> uploadToWechat(@PathVariable Long id) {
+
         boolean result = materialService.uploadToWechat(id);
         return result ? EnhancedResult.success("上传到微信成功") : EnhancedResult.error("上传到微信失败");
     }
@@ -196,6 +199,7 @@ public class MaterialController {
             description = "删除素材",
             recordParams = true)
     public EnhancedResult<String> deleteMaterial(@PathVariable Long id) {
+
         boolean result = materialService.removeById(id);
         return result ? EnhancedResult.success("删除素材成功") : EnhancedResult.error("删除素材失败");
     }
@@ -214,7 +218,9 @@ public class MaterialController {
             type = OperationLog.OperationType.DELETE,
             description = "批量删除素材")
     public EnhancedResult<String> batchDeleteMaterial(@RequestBody List<Long> ids) {
+
         boolean result = materialService.removeByIds(ids);
         return result ? EnhancedResult.success("批量删除素材成功") : EnhancedResult.error("批量删除素材失败");
     }
+
 }

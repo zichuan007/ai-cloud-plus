@@ -89,15 +89,21 @@
             </exclusions>
         </dependency>
 
-        <!-- 引入 common-data 但排除阻塞式 Redis，Gateway 必须用 Reactive Redis -->
+        <!-- 引入 common-data 但排除阻塞式组件，Gateway 必须保持纯响应式环境 -->
         <dependency>
             <groupId>com.ai.cloud</groupId>
             <artifactId>common-data</artifactId>
             <version>1.0.0-SNAPSHOT</version>
             <exclusions>
+                <!-- 排除阻塞式 Redis，Gateway 必须用 Reactive Redis -->
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-starter-data-redis</artifactId>
+                </exclusion>
+                <!-- 排除 Kafka，网关不需要发送业务日志 -->
+                <exclusion>
+                    <groupId>org.springframework.kafka</groupId>
+                    <artifactId>spring-kafka</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>

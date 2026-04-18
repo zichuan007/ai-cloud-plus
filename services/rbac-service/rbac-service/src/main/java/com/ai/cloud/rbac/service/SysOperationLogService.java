@@ -1,12 +1,12 @@
-package com.ai.cloud.common.log.service;
+package com.ai.cloud.rbac.service;
 
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
-import com.ai.cloud.common.log.entity.SysOperationLog;
-import com.ai.cloud.common.log.mapper.SysOperationLogMapper;
+import com.ai.cloud.rbac.dao.entity.SysOperationLog;
+import com.ai.cloud.rbac.dao.mapper.SysOperationLogMapper;
 import com.ai.cloud.common.log.model.OperationLogRecord;
 
 import lombok.extern.slf4j.Slf4j;

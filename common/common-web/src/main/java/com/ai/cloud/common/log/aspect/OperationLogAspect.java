@@ -13,30 +13,33 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import com.ai.cloud.common.data.kafka.KafkaConstants;
+import com.ai.cloud.common.data.kafka.model.CloudEventMessage;
+import com.ai.cloud.common.data.kafka.producer.CloudEventKafkaProducer;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.log.model.OperationLogRecord;
-import com.ai.cloud.common.log.service.SysOperationLogService;
 import com.ai.cloud.common.security.util.UserContextHolder;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 操作日志切面 (异步数据库版)
+ * 操作日志切面 (Kafka 异步上报版)
  *
  * @author libin
- * @version V2.0
- * @since 2026-04-17
+ * @version V3.0
+ * @since 2026-04-18
  */
 @Aspect
 @RequiredArgsConstructor
 @Slf4j
 public class OperationLogAspect {
 
-    private final SysOperationLogService logService;
+    private final CloudEventKafkaProducer kafkaProducer;
 
     @Around("@annotation(com.ai.cloud.common.log.annotation.OperationLog)")
     public Object around(ProceedingJoinPoint point) throws Throwable {
@@ -136,7 +139,13 @@ public class OperationLogAspect {
                 record.getExecuteTime(),
                 record.getSuccess());
 
-        // 异步写入数据库
-        logService.saveLogAsync(record);
+        // 发送到 Kafka 日志中心
+        try {
+            CloudEventMessage<OperationLogRecord> event =
+                    CloudEventMessage.of("operation.log", "common-log-aspect", record);
+            kafkaProducer.send(KafkaConstants.TOPIC_OPERATION_LOG, event);
+        } catch (Exception e) {
+            log.error("发送操作日志到 Kafka 失败", e);
+        }
     }
 }

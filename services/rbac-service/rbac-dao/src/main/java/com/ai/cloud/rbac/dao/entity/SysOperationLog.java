@@ -1,4 +1,4 @@
-package com.ai.cloud.common.log.entity;
+package com.ai.cloud.rbac.dao.entity;
 
 import java.time.LocalDateTime;
 

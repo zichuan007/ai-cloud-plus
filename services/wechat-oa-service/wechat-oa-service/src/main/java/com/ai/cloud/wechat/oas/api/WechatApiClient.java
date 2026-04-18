@@ -11,10 +11,10 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
-
 import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,14 +37,20 @@ public class WechatApiClient {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    /** 获取 access_token (使用全局配置，仅用于测试) */
+    /**
+     * 获取 access_token (使用全局配置，仅用于测试)
+     */
     @Deprecated
     public String getAccessToken() {
+
         return getAccessToken(appId, appSecret);
     }
 
-    /** 获取 access_token (支持多账号) */
+    /**
+     * 获取 access_token (支持多账号)
+     */
     public String getAccessToken(String appId, String appSecret) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s",
@@ -69,8 +75,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 获取用户详情 */
+    /**
+     * 获取用户详情
+     */
     public JSONObject getUserInfo(String accessToken, String openId) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/user/info?access_token=%s&openid=%s&lang=zh_CN",
@@ -85,8 +94,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 批量获取用户详情 */
+    /**
+     * 批量获取用户详情
+     */
     public JSONObject batchGetUserInfo(String accessToken, JSONArray userList) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/user/info/batchget?access_token=%s",
@@ -109,8 +121,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 发布菜单 */
+    /**
+     * 发布菜单
+     */
     public boolean publishMenu(String accessToken, String menuJson) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/menu/create?access_token=%s",
@@ -141,8 +156,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 上传素材 */
+    /**
+     * 上传素材
+     */
     public JSONObject uploadMaterial(String accessToken, String type, String filePath) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/material/add_material?access_token=%s&type=%s",
@@ -168,8 +186,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 获取粉丝列表 */
+    /**
+     * 获取粉丝列表
+     */
     public JSONObject getFans(String accessToken, String nextOpenId) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/user/get?access_token=%s&next_openid=%s",
@@ -184,8 +205,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 获取标签列表 */
+    /**
+     * 获取标签列表
+     */
     public JSONObject getTags(String accessToken) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/tags/get?access_token=%s", accessToken);
@@ -199,8 +223,11 @@ public class WechatApiClient {
         }
     }
 
-    /** 发布图文消息 */
+    /**
+     * 发布图文消息
+     */
     public boolean publishArticle(String accessToken, String articlesJson) {
+
         String url =
                 String.format(
                         "https://api.weixin.qq.com/cgi-bin/message/mass/sendall?access_token=%s",
@@ -230,4 +257,5 @@ public class WechatApiClient {
             return false;
         }
     }
+
 }

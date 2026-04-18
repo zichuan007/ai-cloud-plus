@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.cloud.wechat.oas.dao.mapper.AutoReplyRuleMapper">
+
+    <!-- 基础字段列表 -->
+    <sql id="Base_Column_List">
+        id, account_id, rule_name, match_type, match_mode, match_content,
+        reply_type, reply_content, media_id, status, sort_order,
+        trace_id, create_user_id, create_user_no, create_user_name, create_time,
+        update_user_id, update_user_no, update_user_name, update_time,
+        delete_flag, valid_status, remark, data_version
+    </sql>
+
+</mapper>

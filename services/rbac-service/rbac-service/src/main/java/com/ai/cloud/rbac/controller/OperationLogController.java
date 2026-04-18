@@ -1,7 +1,6 @@
 package com.ai.cloud.rbac.controller;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,50 +8,71 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ai.cloud.common.core.response.EnhancedResult;
-import com.ai.cloud.common.log.model.OperationLogRecord;
-import com.ai.cloud.common.log.store.OperationLogStore;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import lombok.extern.slf4j.Slf4j;
+import com.ai.cloud.common.core.response.EnhancedResult;
+import com.ai.cloud.rbac.dao.entity.SysOperationLog;
+import com.ai.cloud.rbac.service.SysOperationLogService;
+
+import lombok.RequiredArgsConstructor;
 
 /**
- * 操作日志查询控制器
+ * 操作日志查询控制器 (日志中心)
  *
  * @author libin
  * @version V1.0
- * @since 2026-04-15
+ * @since 2026-04-18
  */
-@Slf4j
 @RestController
 @RequestMapping("/system/operation-logs")
+@RequiredArgsConstructor
 public class OperationLogController {
 
-    /** 查询操作日志列表 */
+    private final SysOperationLogService logService;
+
+    /**
+     * 分页查询操作日志列表
+     *
+     * @param username 操作人账号
+     * @param module 操作模块
+     * @param type 操作类型
+     * @param current 当前页码
+     * @param size 每页条数
+     * @return 分页日志数据
+     */
     @GetMapping
     public EnhancedResult<Map<String, Object>> getLogs(
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String module,
             @RequestParam(required = false) String type,
-            @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @RequestParam(defaultValue = "1") Integer current,
+            @RequestParam(defaultValue = "10") Integer size) {
 
-        // 获取总数
-        int total = OperationLogStore.getTotal(username, module, type);
+        Page<SysOperationLog> page = new Page<>(current, size);
+        QueryWrapper<SysOperationLog> wrapper = new QueryWrapper<>();
 
-        // 查询并分页
-        List<OperationLogRecord> logs = OperationLogStore.queryLogs(username, module, type);
-        int fromIndex = (page - 1) * pageSize;
-        int toIndex = Math.min(fromIndex + pageSize, total);
+        if (username != null && !username.isEmpty()) {
+            wrapper.like("username", username);
+        }
+        if (module != null && !module.isEmpty()) {
+            wrapper.eq("module", module);
+        }
+        if (type != null && !type.isEmpty()) {
+            wrapper.eq("type", type);
+        }
 
-        List<OperationLogRecord> pageLogs =
-                fromIndex < total ? logs.subList(fromIndex, toIndex) : new java.util.ArrayList<>();
+        wrapper.orderByDesc("create_time");
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("records", pageLogs);
-        result.put("total", total);
-        result.put("current", page);
-        result.put("size", pageSize);
+        IPage<SysOperationLog> result = logService.page(page, wrapper);
 
-        return EnhancedResult.success(result);
+        Map<String, Object> data = new HashMap<>();
+        data.put("records", result.getRecords());
+        data.put("total", result.getTotal());
+        data.put("current", result.getCurrent());
+        data.put("size", result.getSize());
+
+        return EnhancedResult.success(data);
     }
 }

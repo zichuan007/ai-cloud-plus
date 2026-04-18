@@ -1,10 +1,10 @@
-package com.ai.cloud.common.log.mapper;
+package com.ai.cloud.rbac.dao.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
-import com.ai.cloud.common.log.entity.SysOperationLog;
+import com.ai.cloud.rbac.dao.entity.SysOperationLog;
 
 /**
  * 系统操作日志 Mapper 接口
