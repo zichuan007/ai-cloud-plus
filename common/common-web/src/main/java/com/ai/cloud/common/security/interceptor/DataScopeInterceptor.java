@@ -13,25 +13,25 @@ import org.apache.ibatis.reflection.SystemMetaObject;
 import org.apache.ibatis.session.ResultHandler;
 import org.apache.ibatis.session.RowBounds;
 
-import com.ai.cloud.common.core.annotation.DataScope;
-import com.ai.cloud.common.security.util.UserContextHolder;
 import com.baomidou.mybatisplus.core.plugins.InterceptorIgnoreHelper;
 import com.baomidou.mybatisplus.extension.plugins.inner.InnerInterceptor;
 
+import com.ai.cloud.common.core.annotation.DataScope;
+import com.ai.cloud.common.security.util.UserContextHolder;
+
+import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.expression.Expression;
-import net.sf.jsqlparser.expression.ExpressionList;
 import net.sf.jsqlparser.expression.LongValue;
 import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
 import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
+import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
 import net.sf.jsqlparser.expression.operators.relational.InExpression;
-import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.select.PlainSelect;
 import net.sf.jsqlparser.statement.select.Select;
 
 /**
- * 数据权限拦截器 自动解析 @DataScope 注解并根据当前用户权限范围拼接 SQL 过滤条件
- * 使用 JSqlParser 构建参数化表达式，防止 SQL 注入
+ * 数据权限拦截器。 自动解析 @DataScope 注解并根据当前用户权限范围拼接 SQL 过滤条件。 使用 JSqlParser 构建参数化表达式，防止 SQL 注入。
  *
  * @author libin
  * @version V3.0
@@ -91,10 +91,12 @@ public class DataScopeInterceptor implements InnerInterceptor {
     }
 
     /**
-     * 获取 Mapper 方法或类上的 @DataScope 注解
+     * 获取 Mapper 方法或类上的 @DataScope 注解。
+     *
+     * @param ms MappedStatement 对象
+     * @return @DataScope 注解，如果不存在则返回 null
      */
     private DataScope getDataScopeAnnotation(MappedStatement ms) {
-
         try {
             String id = ms.getId();
             String className = id.substring(0, id.lastIndexOf("."));
@@ -120,10 +122,13 @@ public class DataScopeInterceptor implements InnerInterceptor {
     }
 
     /**
-     * 构建 SQL 过滤表达式 (使用 JSqlParser 防止 SQL 注入)
+     * 构建 SQL 过滤表达式 (使用 JSqlParser 防止 SQL 注入)。
+     *
+     * @param dataScope 数据权限范围
+     * @param annotation @DataScope 注解配置
+     * @return SQL 过滤表达式
      */
     private Expression buildWhereExpression(Integer dataScope, DataScope annotation) {
-
         Long userId = UserContextHolder.getCurrentUserId();
         Long deptId = UserContextHolder.getCurrentDeptId();
         String deptAlias = annotation.deptAlias();
@@ -131,7 +136,7 @@ public class DataScopeInterceptor implements InnerInterceptor {
         String deptColumn = annotation.deptColumn();
         String userColumn = annotation.userColumn();
 
-        // 处理别名：如果为空，则直接使用列名；否则使用 别名。列名
+        // 处理别名：如果为空，则直接使用列名；否则使用 别名.列名
         String deptCol =
                 (deptAlias == null || deptAlias.isEmpty())
                         ? deptColumn
@@ -144,9 +149,12 @@ public class DataScopeInterceptor implements InnerInterceptor {
         switch (dataScope) {
             case 2: // 本部门
                 if (deptId != null) {
-                    return new EqualsTo(
-                            CCJSqlParserUtil.parseExpression(deptCol),
-                            new LongValue(deptId));
+                    try {
+                        return new EqualsTo(
+                                CCJSqlParserUtil.parseExpression(deptCol), new LongValue(deptId));
+                    } catch (JSQLParserException e) {
+                        throw new RuntimeException("SQL 表达式解析失败: " + deptCol, e);
+                    }
                 }
                 return buildAlwaysFalse();
 
@@ -155,17 +163,23 @@ public class DataScopeInterceptor implements InnerInterceptor {
                 if (childDepts != null && !childDepts.isEmpty()) {
                     return buildInExpression(deptCol, childDepts);
                 } else if (deptId != null) {
-                    return new EqualsTo(
-                            CCJSqlParserUtil.parseExpression(deptCol),
-                            new LongValue(deptId));
+                    try {
+                        return new EqualsTo(
+                                CCJSqlParserUtil.parseExpression(deptCol), new LongValue(deptId));
+                    } catch (JSQLParserException e) {
+                        throw new RuntimeException("SQL 表达式解析失败: " + deptCol, e);
+                    }
                 }
                 return buildAlwaysFalse();
 
             case 4: // 仅本人
                 if (userId != null) {
-                    return new EqualsTo(
-                            CCJSqlParserUtil.parseExpression(userCol),
-                            new LongValue(userId));
+                    try {
+                        return new EqualsTo(
+                                CCJSqlParserUtil.parseExpression(userCol), new LongValue(userId));
+                    } catch (JSQLParserException e) {
+                        throw new RuntimeException("SQL 表达式解析失败: " + userCol, e);
+                    }
                 }
                 return buildAlwaysFalse();
 
@@ -182,25 +196,31 @@ public class DataScopeInterceptor implements InnerInterceptor {
     }
 
     /**
-     * 构建 IN 表达式
+     * 构建 IN 表达式。
+     *
+     * @param column 列名
+     * @param values 值列表
+     * @return IN 表达式
      */
     private Expression buildInExpression(String column, List<Long> values) {
-
         List<Expression> expressions = new ArrayList<>();
         for (Long value : values) {
             expressions.add(new LongValue(value));
         }
-        return new InExpression(
-                CCJSqlParserUtil.parseExpression(column),
-                new ParenthesedExpressionList(new ExpressionList<>(expressions)));
+        try {
+            return new InExpression(
+                    CCJSqlParserUtil.parseExpression(column), new ExpressionList(expressions));
+        } catch (JSQLParserException e) {
+            throw new RuntimeException("SQL IN 表达式解析失败: " + column, e);
+        }
     }
 
     /**
-     * 构建恒假条件 (1 = 0)
+     * 构建恒假条件 (1 = 0)。
+     *
+     * @return 恒假表达式
      */
     private Expression buildAlwaysFalse() {
-
         return new EqualsTo(new LongValue(1), new LongValue(0));
     }
-
 }

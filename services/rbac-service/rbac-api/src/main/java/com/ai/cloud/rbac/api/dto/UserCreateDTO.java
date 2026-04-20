@@ -6,8 +6,7 @@ import javax.validation.constraints.NotBlank;
 import lombok.Data;
 
 /**
- * 用户创建请求 DTO
- * 用于接收前端新增用户时的请求参数，隔离 API 契约与数据库实体
+ * 用户创建请求 DTO 用于接收前端新增用户时的请求参数，隔离 API 契约与数据库实体
  *
  * @author libin
  * @version V1.0

@@ -7,8 +7,7 @@ import com.ai.cloud.common.log.model.OperationLogRecord;
 import lombok.Getter;
 
 /**
- * 操作日志事件
- * 用于解耦切面与具体的日志存储实现（如 Kafka、DB）
+ * 操作日志事件 用于解耦切面与具体的日志存储实现（如 Kafka、DB）
  *
  * @author libin
  * @version V1.0

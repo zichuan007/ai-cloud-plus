@@ -90,7 +90,8 @@ public class AuthController {
             Object failCount = RedisUtil.get(failKey);
 
             // 安全转换：Redis 可能将数字反序列化为 Integer 或 Long
-            if (failCount != null && ((Number) failCount).longValue() >= SecurityConstants.MAX_LOGIN_ATTEMPTS) {
+            if (failCount != null
+                    && ((Number) failCount).longValue() >= SecurityConstants.MAX_LOGIN_ATTEMPTS) {
                 return EnhancedResult.error("登录失败次数过多，账号已锁定30分钟");
             }
 
@@ -107,7 +108,8 @@ public class AuthController {
                 // 存入 Redis，过期时间与 Token 一致
                 if (dataScopeDeptIds != null && !dataScopeDeptIds.isEmpty()) {
                     String key = "user:data_scope:depts:" + user.getId();
-                    com.ai.cloud.common.cache.RedisUtil.set(key, dataScopeDeptIds, 7200, java.util.concurrent.TimeUnit.SECONDS);
+                    com.ai.cloud.common.cache.RedisUtil.set(
+                            key, dataScopeDeptIds, 7200, java.util.concurrent.TimeUnit.SECONDS);
                 }
             }
 
@@ -115,7 +117,11 @@ public class AuthController {
             boolean isAdmin = user.getRoleIds() != null && user.getRoleIds().contains("1");
             String accessToken =
                     jwtUtil.generateTokenWithFullClaims(
-                            user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin, dataScope);
+                            user.getUsername(),
+                            user.getId(),
+                            user.getDepartmentId(),
+                            isAdmin,
+                            dataScope);
 
             // 3. 生成 Refresh Token (UUID)
             String refreshToken = java.util.UUID.randomUUID().toString().replace("-", "");

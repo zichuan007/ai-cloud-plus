@@ -137,7 +137,11 @@ public class MenuController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping
-    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.CREATE, description = "新增菜单", recordParams = true)
+    @OperationLog(
+            module = "菜单管理",
+            type = OperationLog.OperationType.CREATE,
+            description = "新增菜单",
+            recordParams = true)
     public EnhancedResult<String> addMenu(@Valid @RequestBody Menu menu) {
 
         boolean result = menuService.save(menu);
@@ -157,7 +161,11 @@ public class MenuController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch")
-    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.CREATE, description = "批量新增菜单", recordParams = true)
+    @OperationLog(
+            module = "菜单管理",
+            type = OperationLog.OperationType.CREATE,
+            description = "批量新增菜单",
+            recordParams = true)
     public EnhancedResult<String> batchAddMenu(@Valid @RequestBody List<Menu> menus) {
 
         boolean result = menuService.saveBatch(menus);
@@ -178,7 +186,11 @@ public class MenuController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}")
-    @OperationLog(module = "菜单管理", type = OperationLog.OperationType.UPDATE, description = "修改菜单", recordParams = true)
+    @OperationLog(
+            module = "菜单管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "修改菜单",
+            recordParams = true)
     public EnhancedResult<String> updateMenu(@PathVariable Long id, @Valid @RequestBody Menu menu) {
 
         menu.setId(id);

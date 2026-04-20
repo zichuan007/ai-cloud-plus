@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.cloud.rbac.dao.mapper.RoleMapper">
+
+    <!-- 查询用户的最大数据权限范围（取角色中 dataScope 最小的值） -->
+    <select id="selectMaxDataScopeByUserId" resultType="java.lang.Integer">
+        SELECT MIN(r.data_scope)
+        FROM sys_role r
+        INNER JOIN sys_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND r.delete_flag = 0
+          AND r.valid_status = 1
+          AND r.data_scope IS NOT NULL
+    </select>
+
+</mapper>

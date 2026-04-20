@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
-import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.rbac.dao.entity.Dept;
 import com.ai.cloud.rbac.dao.entity.User;
 import com.ai.cloud.rbac.service.IDeptService;

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
 import com.ai.cloud.rbac.dao.entity.Dept;
 import com.ai.cloud.rbac.dao.entity.Role;
@@ -19,8 +20,6 @@ import com.ai.cloud.rbac.dao.mapper.RoleDeptMapper;
 import com.ai.cloud.rbac.dao.mapper.RoleMapper;
 import com.ai.cloud.rbac.dao.mapper.UserMapper;
 import com.ai.cloud.rbac.service.IRoleService;
-
-import com.ai.cloud.common.security.util.UserContextHolder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -60,16 +59,17 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
 
         // 如果是自定义模式，插入新的关联
         if (dto.getDataScope() == 5 && dto.getDeptIds() != null && !dto.getDeptIds().isEmpty()) {
-            roleDeptMapper.insertBatch(dto.getRoleId(), dto.getDeptIds(), String.valueOf(UserContextHolder.getCurrentUserId()));
+            roleDeptMapper.insertBatch(
+                    dto.getRoleId(),
+                    dto.getDeptIds(),
+                    String.valueOf(UserContextHolder.getCurrentUserId()));
         }
 
         // 3. 清理受影响用户的缓存 (dataScope=3 或 5 的用户)
         invalidateUserDataScopeCache(dto.getRoleId(), dto.getDataScope());
     }
 
-    /**
-     * 清理受影响用户的数据权限缓存
-     */
+    /** 清理受影响用户的数据权限缓存 */
     private void invalidateUserDataScopeCache(Long roleId, Integer newDataScope) {
         // 查询拥有该角色的所有用户
         List<Long> userIds = userMapper.selectUserIdsByRoleId(roleId);
@@ -114,9 +114,7 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
         }
     }
 
-    /**
-     * 查询指定部门的所有子部门 ID（包含自身）- 优化版：单次查询+内存构建树
-     */
+    /** 查询指定部门的所有子部门 ID（包含自身）- 优化版：单次查询+内存构建树 */
     private List<Long> getAllChildDeptIds(Long parentDeptId) {
         // 1. 一次性加载所有有效部门到内存
         LambdaQueryWrapper<Dept> wrapper = new LambdaQueryWrapper<>();
@@ -132,10 +130,9 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
         return new ArrayList<>(result);
     }
 
-    /**
-     * 在内存中递归收集子部门 ID
-     */
-    private void collectChildDeptIdsInMemory(Long parentDeptId, List<Dept> allDepts, Set<Long> result) {
+    /** 在内存中递归收集子部门 ID */
+    private void collectChildDeptIdsInMemory(
+            Long parentDeptId, List<Dept> allDepts, Set<Long> result) {
         for (Dept dept : allDepts) {
             if (parentDeptId.equals(dept.getParentId())) {
                 if (result.add(dept.getId())) {

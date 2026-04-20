@@ -31,10 +31,11 @@ import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
-import com.ai.cloud.common.core.util.SpringContextUtil;
 import com.ai.cloud.rbac.dao.entity.Role;
 import com.ai.cloud.rbac.dao.entity.RoleMenu;
 import com.ai.cloud.rbac.dao.entity.User;
+import com.ai.cloud.rbac.dao.mapper.RoleDeptMapper;
+import com.ai.cloud.rbac.dao.mapper.UserRoleMapper;
 import com.ai.cloud.rbac.service.IRoleMenuService;
 import com.ai.cloud.rbac.service.IRoleService;
 import com.ai.cloud.rbac.service.IUserService;
@@ -56,6 +57,8 @@ public class RoleController extends BaseController {
     private final IRoleService roleService;
     private final IUserService userService;
     private final IRoleMenuService roleMenuService;
+    private final RoleDeptMapper roleDeptMapper;
+    private final UserRoleMapper userRoleMapper;
 
     /**
      * 分页查询角色列表
@@ -140,15 +143,17 @@ public class RoleController extends BaseController {
      */
     @PutMapping("/dataScope")
     @PreAuthorize("hasRole('ADMIN')")
-    @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "修改角色数据权限")
+    @OperationLog(
+            module = "角色管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "修改角色数据权限")
     public EnhancedResult<String> updateDataScope(@RequestBody RoleDataScopeDTO dto) {
         roleService.updateRoleDataScope(dto);
         return EnhancedResult.success("数据权限修改成功");
     }
 
     /**
-     * 批量新增角色
-     * 支持单个新增：前端传入 [role] 即可
+     * 批量新增角色 支持单个新增：前端传入 [role] 即可
      *
      * @param roles 角色实体对象列表
      * @return EnhancedResult<String> 操作结果信息
@@ -181,7 +186,11 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}")
-    @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "修改角色", recordParams = true)
+    @OperationLog(
+            module = "角色管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "修改角色",
+            recordParams = true)
     public EnhancedResult<String> updateRole(@PathVariable Long id, @RequestBody Role role) {
 
         role.setId(id);
@@ -207,11 +216,9 @@ public class RoleController extends BaseController {
     public EnhancedResult<String> deleteRole(@PathVariable Long id) {
 
         // 1. 清理角色-菜单关联
-        roleMenuService.remove(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<com.ai.cloud.rbac.dao.entity.RoleMenu>().eq("role_id", id));
+        roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", id));
 
         // 2. 清理角色-用户关联
-        com.ai.cloud.rbac.dao.mapper.UserRoleMapper userRoleMapper =
-                SpringContextUtil.getBean(com.ai.cloud.rbac.dao.mapper.UserRoleMapper.class);
         userRoleMapper.deleteByRoleId(id);
 
         // 3. 清理角色-部门关联 (自定义权限)
@@ -243,9 +250,7 @@ public class RoleController extends BaseController {
 
         // 1. 清理所有关联数据
         for (Long roleId : ids) {
-            roleMenuService.remove(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<com.ai.cloud.rbac.dao.entity.RoleMenu>().eq("role_id", roleId));
-            com.ai.cloud.rbac.dao.mapper.UserRoleMapper userRoleMapper =
-                    SpringContextUtil.getBean(com.ai.cloud.rbac.dao.mapper.UserRoleMapper.class);
+            roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", roleId));
             userRoleMapper.deleteByRoleId(roleId);
             roleDeptMapper.deleteByRoleId(roleId);
         }

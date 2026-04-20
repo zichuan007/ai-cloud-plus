@@ -102,7 +102,11 @@ public class DeptController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping
-    @OperationLog(module = "部门管理", type = OperationLog.OperationType.CREATE, description = "新增部门", recordParams = true)
+    @OperationLog(
+            module = "部门管理",
+            type = OperationLog.OperationType.CREATE,
+            description = "新增部门",
+            recordParams = true)
     public EnhancedResult<String> addDept(@Valid @RequestBody Dept dept) {
         boolean result = deptService.save(dept);
         return result ? EnhancedResult.success("新增部门成功") : EnhancedResult.error("新增部门失败");
@@ -118,7 +122,11 @@ public class DeptController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/{id}")
-    @OperationLog(module = "部门管理", type = OperationLog.OperationType.UPDATE, description = "修改部门", recordParams = true)
+    @OperationLog(
+            module = "部门管理",
+            type = OperationLog.OperationType.UPDATE,
+            description = "修改部门",
+            recordParams = true)
     public EnhancedResult<String> updateDept(@PathVariable Long id, @Valid @RequestBody Dept dept) {
         dept.setId(id);
         boolean result = deptService.updateById(dept);

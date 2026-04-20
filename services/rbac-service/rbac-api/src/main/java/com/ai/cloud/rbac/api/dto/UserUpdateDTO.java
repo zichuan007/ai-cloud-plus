@@ -5,8 +5,7 @@ import javax.validation.constraints.Email;
 import lombok.Data;
 
 /**
- * 用户更新请求 DTO
- * 用于接收前端修改用户时的请求参数，隔离 API 契约与数据库实体
+ * 用户更新请求 DTO 用于接收前端修改用户时的请求参数，隔离 API 契约与数据库实体
  *
  * @author libin
  * @version V1.0

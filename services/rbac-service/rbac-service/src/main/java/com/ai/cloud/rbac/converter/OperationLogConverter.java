@@ -14,8 +14,7 @@ import com.ai.cloud.common.log.model.OperationLogRecord;
 import com.ai.cloud.rbac.dao.entity.SysOperationLog;
 
 /**
- * 操作日志转换器 (MapStruct)
- * 将 Kafka 消息中的日志记录转换为数据库实体
+ * 操作日志转换器 (MapStruct) 将 Kafka 消息中的日志记录转换为数据库实体
  *
  * @author libin
  * @version V1.0
@@ -65,10 +64,7 @@ public interface OperationLogConverter {
     @Mapping(target = "dataVersion", ignore = true)
     SysOperationLog toEntity(CloudEventMessage<OperationLogRecord> message);
 
-    /**
-     * 自定义时间提取逻辑
-     * 优先使用 record.createTime，其次使用 message.time
-     */
+    /** 自定义时间提取逻辑 优先使用 record.createTime，其次使用 message.time */
     @Named("extractTime")
     default LocalDateTime extractTime(CloudEventMessage<OperationLogRecord> message) {
         if (message.getData() != null && message.getData().getCreateTime() != null) {

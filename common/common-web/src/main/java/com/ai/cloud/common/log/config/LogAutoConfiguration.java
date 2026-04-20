@@ -18,10 +18,7 @@ import com.ai.cloud.common.log.aspect.OperationLogAspect;
 @Configuration
 public class LogAutoConfiguration {
 
-    /**
-     * 只有当 Classpath 中存在 CloudEventKafkaProducer 时，才注册日志上报切面。
-     * 这样 Gateway 等排除了 Kafka 的服务就不会报错。
-     */
+    /** 只有当 Classpath 中存在 CloudEventKafkaProducer 时，才注册日志上报切面。 这样 Gateway 等排除了 Kafka 的服务就不会报错。 */
     @Bean
     @ConditionalOnClass(CloudEventKafkaProducer.class)
     @ConditionalOnMissingBean

@@ -36,10 +36,16 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
         Long currentUserId = UserContextHolder.getCurrentUserId();
         String currentUsername = UserContextHolder.getCurrentUsername();
 
-        this.strictInsertFill(metaObject, "createUserId", String.class,
+        this.strictInsertFill(
+                metaObject,
+                "createUserId",
+                String.class,
                 currentUserId != null ? String.valueOf(currentUserId) : null);
         this.strictInsertFill(metaObject, "createUserName", String.class, currentUsername);
-        this.strictInsertFill(metaObject, "updateUserId", String.class,
+        this.strictInsertFill(
+                metaObject,
+                "updateUserId",
+                String.class,
                 currentUserId != null ? String.valueOf(currentUserId) : null);
         this.strictInsertFill(metaObject, "updateUserName", String.class, currentUsername);
     }
@@ -51,7 +57,10 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
 
         Long currentUserId = UserContextHolder.getCurrentUserId();
         String currentUsername = UserContextHolder.getCurrentUsername();
-        this.strictUpdateFill(metaObject, "updateUserId", String.class,
+        this.strictUpdateFill(
+                metaObject,
+                "updateUserId",
+                String.class,
                 currentUserId != null ? String.valueOf(currentUserId) : null);
         this.strictUpdateFill(metaObject, "updateUserName", String.class, currentUsername);
     }

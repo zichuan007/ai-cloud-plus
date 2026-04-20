@@ -5,20 +5,20 @@ import static com.ai.cloud.common.data.kafka.KafkaConstants.TOPIC_OPERATION_LOG;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import com.ai.cloud.common.data.kafka.model.CloudEventMessage;
 import com.ai.cloud.common.log.model.OperationLogRecord;
 import com.ai.cloud.rbac.converter.OperationLogConverter;
 import com.ai.cloud.rbac.dao.entity.SysOperationLog;
 import com.ai.cloud.rbac.service.SysOperationLogService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 操作日志 Kafka 消费者 (日志中心)
- * 监听 operation-log-topic，将日志写入数据库
+ * 操作日志 Kafka 消费者 (日志中心) 监听 operation-log-topic，将日志写入数据库
  *
  * @author libin
  * @version V1.2
@@ -38,15 +38,15 @@ public class OperationLogConsumer {
      *
      * @param payload JSON 字符串消息
      */
-    @KafkaListener(
-            topics = TOPIC_OPERATION_LOG,
-            groupId = "rbac-log-group")
+    @KafkaListener(topics = TOPIC_OPERATION_LOG, groupId = "rbac-log-group")
     public void consumeLog(String payload) {
         try {
             // 1. 反序列化 JSON
-            CloudEventMessage<OperationLogRecord> message = objectMapper.readValue(
-                    payload,
-                    new com.fasterxml.jackson.core.type.TypeReference<CloudEventMessage<OperationLogRecord>>() {});
+            CloudEventMessage<OperationLogRecord> message =
+                    objectMapper.readValue(
+                            payload,
+                            new com.fasterxml.jackson.core.type.TypeReference<
+                                    CloudEventMessage<OperationLogRecord>>() {});
 
             log.debug("收到操作日志消息: id={}, type={}", message.getId(), message.getType());
 

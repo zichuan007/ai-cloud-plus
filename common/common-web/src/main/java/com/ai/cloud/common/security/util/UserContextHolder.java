@@ -80,8 +80,7 @@ public class UserContextHolder {
     }
 
     /**
-     * 获取当前用户数据权限关联的部门 ID 列表
-     * 仅当 dataScope=3 (本部门及下级) 或 dataScope=5 (自定义) 时有效
+     * 获取当前用户数据权限关联的部门 ID 列表 仅当 dataScope=3 (本部门及下级) 或 dataScope=5 (自定义) 时有效
      *
      * @return 部门 ID 列表，如果不存在则返回 null
      */

@@ -60,8 +60,11 @@ public class UserContextFilter extends OncePerRequestFilter {
     /** 启动时校验签名密钥已配置 */
     @javax.annotation.PostConstruct
     public void validateSignSecret() {
-        if (gatewaySignSecret == null || "gateway-sign-secret-change-me".equals(gatewaySignSecret)) {
-            log.error("⚠️ 安全警告：网关签名密钥未配置或使用默认值！请在 application.yml 或 Nacos 中配置 gateway.security.sign-secret");
+        if (gatewaySignSecret == null
+                || "gateway-sign-secret-change-me".equals(gatewaySignSecret)) {
+            log.error(
+                    "⚠️ 安全警告：网关签名密钥未配置或使用默认值！请在 application.yml 或 Nacos 中配置"
+                            + " gateway.security.sign-secret");
             // 为了兼容本地开发调试，此处仅打印日志不阻断启动，但在生产环境必须修改
         }
     }
@@ -110,7 +113,8 @@ public class UserContextFilter extends OncePerRequestFilter {
                 java.util.List<Long> dataScopeDeptIds = null;
                 if (dataScope != null && (dataScope == 3 || dataScope == 5)) {
                     String key = "user:data_scope:depts:" + userId;
-                    dataScopeDeptIds = com.ai.cloud.common.cache.RedisUtil.get(key, java.util.List.class);
+                    dataScopeDeptIds =
+                            com.ai.cloud.common.cache.RedisUtil.get(key, java.util.List.class);
                 }
 
                 UserInfo userInfo =

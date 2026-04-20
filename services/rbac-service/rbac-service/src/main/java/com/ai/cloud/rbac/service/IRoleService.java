@@ -46,10 +46,8 @@ public interface IRoleService extends IService<Role> {
     Integer getUserMaxDataScope(Long userId);
 
     /**
-     * 查询用户数据权限关联的部门 ID 列表
-     * - dataScope=3 时：返回本部门及所有下级部门 ID
-     * - dataScope=5 时：返回角色自定义关联的部门 ID
-     * - 其他情况：返回 null
+     * 查询用户数据权限关联的部门 ID 列表 - dataScope=3 时：返回本部门及所有下级部门 ID - dataScope=5 时：返回角色自定义关联的部门 ID - 其他情况：返回
+     * null
      *
      * @param userId 用户 ID
      * @param dataScope 数据权限范围

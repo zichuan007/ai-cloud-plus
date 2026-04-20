@@ -113,8 +113,12 @@ public class ForgotPasswordController extends BaseController {
         }
 
         // 检查新密码是否与历史密码相同
-        if (userService.isPasswordInHistory(user.getId(), forgotPasswordDto.getNewPassword(), SecurityConstants.PASSWORD_HISTORY_COUNT)) {
-            throw new ValidationException("新密码不能与最近使用的" + SecurityConstants.PASSWORD_HISTORY_COUNT + "个密码相同");
+        if (userService.isPasswordInHistory(
+                user.getId(),
+                forgotPasswordDto.getNewPassword(),
+                SecurityConstants.PASSWORD_HISTORY_COUNT)) {
+            throw new ValidationException(
+                    "新密码不能与最近使用的" + SecurityConstants.PASSWORD_HISTORY_COUNT + "个密码相同");
         }
 
         // 标记验证码为已使用
@@ -132,7 +136,8 @@ public class ForgotPasswordController extends BaseController {
 
             // 发送密码重置成功通知 (异步发送，不影响事务)
             try {
-                mailService.sendPasswordResetSuccess(forgotPasswordDto.getEmail(), user.getUsername());
+                mailService.sendPasswordResetSuccess(
+                        forgotPasswordDto.getEmail(), user.getUsername());
             } catch (Exception e) {
                 // 邮件发送失败不影响密码重置成功
                 log.warn("密码重置成功通知邮件发送失败: {}", e.getMessage());

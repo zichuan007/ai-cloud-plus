@@ -5,9 +5,9 @@ import org.springframework.stereotype.Service;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.ai.cloud.common.log.model.OperationLogRecord;
 import com.ai.cloud.rbac.dao.entity.SysOperationLog;
 import com.ai.cloud.rbac.dao.mapper.SysOperationLogMapper;
-import com.ai.cloud.common.log.model.OperationLogRecord;
 
 import lombok.extern.slf4j.Slf4j;
 

@@ -1,9 +1,10 @@
 package com.ai.cloud.rbac.dao.entity;
 
-import com.ai.cloud.common.core.entity.BaseEntity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+
+import com.ai.cloud.common.core.entity.BaseEntity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;

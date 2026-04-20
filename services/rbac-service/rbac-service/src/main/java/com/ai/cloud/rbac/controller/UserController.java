@@ -10,7 +10,6 @@ import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -160,8 +159,7 @@ public class UserController {
     }
 
     /**
-     * 批量新增用户 (幂等性保护 + 操作日志)
-     * 支持单个新增：前端传入 [user] 即可
+     * 批量新增用户 (幂等性保护 + 操作日志) 支持单个新增：前端传入 [user] 即可
      *
      * @param userCreateDTOs 用户创建请求 DTO 列表
      * @return EnhancedResult<String> 操作结果信息
@@ -176,15 +174,17 @@ public class UserController {
             description = "新增用户(支持批量)",
             recordParams = true)
     public EnhancedResult<String> addUsers(@Valid @RequestBody List<UserCreateDTO> userCreateDTOs) {
-        List<User> users = userCreateDTOs.stream()
-                .map(dto -> {
-                    User user = userConverter.toCreateEntity(dto);
-                    if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
-                        user.setUserNo(generateUserNoWithSnowflake());
-                    }
-                    return user;
-                })
-                .collect(Collectors.toList());
+        List<User> users =
+                userCreateDTOs.stream()
+                        .map(
+                                dto -> {
+                                    User user = userConverter.toCreateEntity(dto);
+                                    if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
+                                        user.setUserNo(generateUserNoWithSnowflake());
+                                    }
+                                    return user;
+                                })
+                        .collect(Collectors.toList());
 
         boolean result = userService.saveBatch(users);
         return result ? EnhancedResult.success("新增用户成功") : EnhancedResult.error("新增用户失败");
@@ -205,7 +205,8 @@ public class UserController {
             type = OperationLog.OperationType.UPDATE,
             description = "修改用户",
             recordParams = true)
-    public EnhancedResult<String> updateUser(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
+    public EnhancedResult<String> updateUser(
+            @PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
         // ✅ 权限校验：非管理员只能修改自己
         checkPermission(id);
 
@@ -220,8 +221,7 @@ public class UserController {
     }
 
     /**
-     * 批量删除用户 (操作日志 + Redis 缓存清理 + 权限校验)
-     * 支持单个删除：前端传入 [id] 即可
+     * 批量删除用户 (操作日志 + Redis 缓存清理 + 权限校验) 支持单个删除：前端传入 [id] 即可
      *
      * @param ids 用户ID列表
      * @return EnhancedResult<String> 操作结果信息

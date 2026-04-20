@@ -31,7 +31,7 @@ public class JwtUtil {
      * 生成包含用户 ID 的 Access Token
      *
      * @param username 用户名
-     * @param userId   用户 ID
+     * @param userId 用户 ID
      * @return token
      */
     public String generateTokenWithClaims(String username, Long userId) {
@@ -50,11 +50,11 @@ public class JwtUtil {
     /**
      * 生成包含完整用户信息的 Access Token
      *
-     * @param username   用户名
-     * @param userId     用户 ID
-     * @param deptId     部门 ID
-     * @param isAdmin    是否管理员
-     * @param dataScope  数据权限范围 (1=全部, 2=本部门及下级, 3=本部门, 4=仅本人, 5=自定义)
+     * @param username 用户名
+     * @param userId 用户 ID
+     * @param deptId 部门 ID
+     * @param isAdmin 是否管理员
+     * @param dataScope 数据权限范围 (1=全部, 2=本部门及下级, 3=本部门, 4=仅本人, 5=自定义)
      * @return token
      */
     public String generateTokenWithFullClaims(
