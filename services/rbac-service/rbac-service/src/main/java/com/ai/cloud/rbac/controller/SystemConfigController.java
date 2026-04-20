@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,27 +59,32 @@ public class SystemConfigController {
         CONFIG_STORE.put("sms", sms);
     }
 
-    /** 获取系统配置 */
+    /** 获取系统配置 (脱敏) */
     @GetMapping
-    @OperationLog(module = "系统配置", type = OperationLog.OperationType.QUERY, description = "获取系统配置")
+    @PreAuthorize("hasRole('ADMIN')")
     public EnhancedResult<Map<String, Object>> getConfigs() {
-        return EnhancedResult.success(new HashMap<>(CONFIG_STORE));
+        Map<String, Object> configs = new HashMap<>(CONFIG_STORE);
+        // 脱敏处理：不返回密码/密钥
+        sanitizeConfig(configs);
+        return EnhancedResult.success(configs);
     }
 
-    /** 保存系统配置 */
+    /** 保存系统配置 (仅管理员) */
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "系统配置", type = OperationLog.OperationType.UPDATE, description = "保存系统配置")
     public EnhancedResult<Void> saveConfigs(@RequestBody Map<String, Object> configs) {
-        log.info("保存系统配置: {}", sanitizeConfig(configs));
+        log.info("保存系统配置: {}", sanitizeConfigForLog(configs));
         CONFIG_STORE.putAll(configs);
         return EnhancedResult.success(null);
     }
 
-    /** 测试邮件配置 */
+    /** 测试邮件配置 (仅管理员) */
     @PostMapping("/test-email")
+    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "系统配置", type = OperationLog.OperationType.OTHER, description = "测试邮件配置")
     public EnhancedResult<Void> testEmailConfig(@RequestBody Map<String, Object> emailConfig) {
-        log.info("测试邮件配置: {}", sanitizeConfig(emailConfig));
+        log.info("测试邮件配置: {}", sanitizeConfigForLog(emailConfig));
         // 验证配置完整性
         String smtpHost = (String) emailConfig.get("smtpHost");
         String fromEmail = (String) emailConfig.get("fromEmail");
@@ -94,11 +100,12 @@ public class SystemConfigController {
         return EnhancedResult.success(null);
     }
 
-    /** 测试短信配置 */
+    /** 测试短信配置 (仅管理员) */
     @PostMapping("/test-sms")
+    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "系统配置", type = OperationLog.OperationType.OTHER, description = "测试短信配置")
     public EnhancedResult<Void> testSmsConfig(@RequestBody Map<String, Object> smsConfig) {
-        log.info("测试短信配置: {}", sanitizeConfig(smsConfig));
+        log.info("测试短信配置: {}", sanitizeConfigForLog(smsConfig));
         // 验证配置完整性
         String accessKey = (String) smsConfig.get("accessKey");
         String secretKey = (String) smsConfig.get("secretKey");
@@ -118,11 +125,9 @@ public class SystemConfigController {
         return EnhancedResult.success(null);
     }
 
-    /** 对配置 Map 中的敏感字段进行脱敏处理 */
-    private Map<String, Object> sanitizeConfig(Map<String, Object> config) {
-        if (config == null) {
-            return null;
-        }
+    /** 对配置 Map 中的敏感字段进行脱敏处理 (修改原 Map) */
+    private void sanitizeConfig(Map<String, Object> config) {
+        if (config == null) return;
         Set<String> sensitiveKeys = new HashSet<>();
         sensitiveKeys.add("fromPassword");
         sensitiveKeys.add("secretKey");
@@ -131,12 +136,18 @@ public class SystemConfigController {
         sensitiveKeys.add("apiKey");
         sensitiveKeys.add("token");
 
-        Map<String, Object> sanitized = new HashMap<>(config);
         for (String key : sensitiveKeys) {
-            if (sanitized.containsKey(key)) {
-                sanitized.put(key, "***");
+            if (config.containsKey(key)) {
+                config.put(key, "***");
             }
         }
+    }
+
+    /** 对配置 Map 中的敏感字段进行脱敏处理 (返回新 Map，用于日志) */
+    private Map<String, Object> sanitizeConfigForLog(Map<String, Object> config) {
+        if (config == null) return null;
+        Map<String, Object> sanitized = new HashMap<>(config);
+        sanitizeConfig(sanitized);
         return sanitized;
     }
 }

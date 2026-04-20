@@ -140,7 +140,7 @@ public class ProcessDefinitionServiceImpl implements ProcessDefinitionService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void activateProcessDefinition(String processDefinitionId) {
         log.info("激活流程定义：{}", processDefinitionId);
         repositoryService.activateProcessDefinitionById(processDefinitionId, true, null);
@@ -148,7 +148,7 @@ public class ProcessDefinitionServiceImpl implements ProcessDefinitionService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void suspendProcessDefinition(String processDefinitionId) {
         log.info("挂起流程定义：{}", processDefinitionId);
         repositoryService.suspendProcessDefinitionById(processDefinitionId, true, null);
@@ -156,7 +156,7 @@ public class ProcessDefinitionServiceImpl implements ProcessDefinitionService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void deleteProcessDefinition(String processDefinitionId) {
         log.info("删除流程定义：{}", processDefinitionId);
 

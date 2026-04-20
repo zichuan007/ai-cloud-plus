@@ -96,7 +96,6 @@ public class MaterialController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(module = "素材管理", type = OperationLog.OperationType.QUERY, description = "查询素材详情")
     public EnhancedResult<MaterialDto> getMaterialById(@PathVariable Long id) {
 
         Material material = materialService.getById(id);

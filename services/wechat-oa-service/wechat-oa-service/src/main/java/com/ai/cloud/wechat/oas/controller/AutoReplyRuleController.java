@@ -91,10 +91,6 @@ public class AutoReplyRuleController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(
-            module = "自动回复",
-            type = OperationLog.OperationType.QUERY,
-            description = "查询自动回复规则详情")
     public EnhancedResult<AutoReplyRuleDto> getRuleById(@PathVariable Long id) {
         AutoReplyRule rule = ruleService.getById(id);
         if (rule == null) {

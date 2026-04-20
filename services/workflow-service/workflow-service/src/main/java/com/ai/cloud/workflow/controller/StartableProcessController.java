@@ -40,10 +40,6 @@ public class StartableProcessController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/startable")
-    @OperationLog(
-            module = "流程引擎",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取可发起的流程列表")
     public EnhancedResult<List<Map<String, Object>>> getStartableProcesses() {
         try {
             List<ProcessDefinition> definitions =

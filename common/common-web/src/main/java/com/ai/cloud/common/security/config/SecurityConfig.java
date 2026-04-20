@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -25,7 +25,7 @@ import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 /** 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略 */
 @Configuration
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
     private final AuthenticationEntryPointHandler authenticationEntryPointHandler;
@@ -94,11 +94,12 @@ public class SecurityConfig {
         return new GatewayAuthFilter();
     }
 
-    /** UserDetailsService Bean - 用于 JWT 过滤器验证用户 */
+    /** UserDetailsService Bean - 仅用于开发/测试环境 */
     @Bean
     @ConditionalOnMissingBean
+    @org.springframework.context.annotation.Profile("dev")
     public UserDetailsService userDetailsService() {
-        // 默认实现：仅用于开发/测试启动，允许应用在没有具体实现时正常启动
+        // 开发环境默认实现，允许应用在没有具体实现时正常启动
         // 生产环境应由具体业务服务覆盖此 Bean
         PasswordEncoder encoder = passwordEncoder();
         return username -> {

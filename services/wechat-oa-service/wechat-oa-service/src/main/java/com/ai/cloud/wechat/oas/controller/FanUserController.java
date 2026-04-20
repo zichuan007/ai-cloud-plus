@@ -89,7 +89,6 @@ public class FanUserController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(module = "粉丝管理", type = OperationLog.OperationType.QUERY, description = "查询粉丝详情")
     public EnhancedResult<FanUserDto> getFanById(@PathVariable Long id) {
         FanUser fan = fanUserService.getById(id);
         if (fan == null) {

@@ -32,13 +32,15 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
         this.strictInsertFill(metaObject, "validStatus", Integer.class, 1);
         this.strictInsertFill(metaObject, "dataVersion", Integer.class, 0);
 
-        // 填充用户信息字段
+        // 填充用户信息字段（数据库为 varchar(64)，必须用 String 类型）
         Long currentUserId = UserContextHolder.getCurrentUserId();
         String currentUsername = UserContextHolder.getCurrentUsername();
 
-        this.strictInsertFill(metaObject, "createUserId", Long.class, currentUserId);
+        this.strictInsertFill(metaObject, "createUserId", String.class,
+                currentUserId != null ? String.valueOf(currentUserId) : null);
         this.strictInsertFill(metaObject, "createUserName", String.class, currentUsername);
-        this.strictInsertFill(metaObject, "updateUserId", Long.class, currentUserId);
+        this.strictInsertFill(metaObject, "updateUserId", String.class,
+                currentUserId != null ? String.valueOf(currentUserId) : null);
         this.strictInsertFill(metaObject, "updateUserName", String.class, currentUsername);
     }
 
@@ -49,7 +51,8 @@ public class RbacMetaObjectHandler implements MetaObjectHandler {
 
         Long currentUserId = UserContextHolder.getCurrentUserId();
         String currentUsername = UserContextHolder.getCurrentUsername();
-        this.strictUpdateFill(metaObject, "updateUserId", Long.class, currentUserId);
+        this.strictUpdateFill(metaObject, "updateUserId", String.class,
+                currentUserId != null ? String.valueOf(currentUserId) : null);
         this.strictUpdateFill(metaObject, "updateUserName", String.class, currentUsername);
     }
 }

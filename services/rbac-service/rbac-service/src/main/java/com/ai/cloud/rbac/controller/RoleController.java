@@ -9,6 +9,7 @@ import java.util.Map;
 import javax.validation.Valid;
 import javax.validation.constraints.NotEmpty;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,6 +31,7 @@ import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
+import com.ai.cloud.common.core.util.SpringContextUtil;
 import com.ai.cloud.rbac.dao.entity.Role;
 import com.ai.cloud.rbac.dao.entity.RoleMenu;
 import com.ai.cloud.rbac.dao.entity.User;
@@ -129,7 +131,7 @@ public class RoleController extends BaseController {
     }
 
     /**
-     * 修改角色数据权限范围
+     * 修改角色数据权限范围 (仅管理员)
      *
      * @param dto 数据权限范围更新对象
      * @return EnhancedResult<String> 操作结果信息
@@ -137,6 +139,8 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/dataScope")
+    @PreAuthorize("hasRole('ADMIN')")
+    @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "修改角色数据权限")
     public EnhancedResult<String> updateDataScope(@RequestBody RoleDataScopeDTO dto) {
         roleService.updateRoleDataScope(dto);
         return EnhancedResult.success("数据权限修改成功");
@@ -190,7 +194,7 @@ public class RoleController extends BaseController {
     }
 
     /**
-     * 删除角色
+     * 删除角色 (级联清理关联表)
      *
      * @param id 角色唯一标识ID
      * @return EnhancedResult<String> 操作结果信息
@@ -198,9 +202,22 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "角色管理", type = OperationLog.OperationType.DELETE, description = "删除角色")
     public EnhancedResult<String> deleteRole(@PathVariable Long id) {
 
+        // 1. 清理角色-菜单关联
+        roleMenuService.remove(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<com.ai.cloud.rbac.dao.entity.RoleMenu>().eq("role_id", id));
+
+        // 2. 清理角色-用户关联
+        com.ai.cloud.rbac.dao.mapper.UserRoleMapper userRoleMapper =
+                SpringContextUtil.getBean(com.ai.cloud.rbac.dao.mapper.UserRoleMapper.class);
+        userRoleMapper.deleteByRoleId(id);
+
+        // 3. 清理角色-部门关联 (自定义权限)
+        roleDeptMapper.deleteByRoleId(id);
+
+        // 4. 删除角色
         boolean result = roleService.removeById(id);
         if (result) {
             return EnhancedResult.success("删除角色成功");
@@ -210,7 +227,7 @@ public class RoleController extends BaseController {
     }
 
     /**
-     * 批量删除角色
+     * 批量删除角色 (级联清理关联表)
      *
      * @param ids 角色ID列表
      * @return EnhancedResult<String> 操作结果信息
@@ -218,11 +235,22 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
+    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "角色管理", type = OperationLog.OperationType.DELETE, description = "批量删除角色")
     public EnhancedResult<String> batchDeleteRoles(@RequestBody List<Long> ids) {
         // ✅ 权限校验：批量删除需要管理员权限
         checkAdminPermission();
 
+        // 1. 清理所有关联数据
+        for (Long roleId : ids) {
+            roleMenuService.remove(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<com.ai.cloud.rbac.dao.entity.RoleMenu>().eq("role_id", roleId));
+            com.ai.cloud.rbac.dao.mapper.UserRoleMapper userRoleMapper =
+                    SpringContextUtil.getBean(com.ai.cloud.rbac.dao.mapper.UserRoleMapper.class);
+            userRoleMapper.deleteByRoleId(roleId);
+            roleDeptMapper.deleteByRoleId(roleId);
+        }
+
+        // 2. 批量删除角色
         boolean result = roleService.removeBatchByIds(ids);
         if (result) {
             return EnhancedResult.success("批量删除角色成功");

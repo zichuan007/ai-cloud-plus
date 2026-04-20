@@ -49,7 +49,7 @@ public class ProcessInstanceViewServiceImpl implements ProcessInstanceViewServic
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void updateProcessInstanceView(
             String processInstanceId, ProcessInstanceUpdateContext context) {
 
@@ -80,7 +80,7 @@ public class ProcessInstanceViewServiceImpl implements ProcessInstanceViewServic
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public boolean updateProcessInstanceStatus(ProcessInstanceUpdateContext context) {
         if (context.getProcessInstanceId() == null) {
             return false;

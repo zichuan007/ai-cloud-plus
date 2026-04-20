@@ -45,7 +45,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     private final CosignatureHandler cosignatureHandler;
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void recallProcess(RecallProcessRequest request) {
 
         log.info(
@@ -93,7 +93,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Trace(operationName = "delegateTask")
     public void delegateTask(DelegateTaskRequest request) {
 
@@ -110,7 +110,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void addSigners(AddSignerRequest request) {
 
         log.info("开始加签: 任务ID={}, 加签人={}", request.getTaskId(), request.getUserIds());
@@ -136,7 +136,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void jumpProcess(JumpProcessRequest request) {
 
         log.info(
@@ -156,7 +156,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void suspendProcessInstance(String processInstanceId, String reason) {
 
         log.info("挂起流程实例: {}", processInstanceId);
@@ -165,7 +165,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void activateProcessInstance(String processInstanceId) {
 
         log.info("激活流程实例: {}", processInstanceId);
@@ -174,7 +174,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void cosignTask(ApproveTaskRequest request) {
 
         try {
@@ -246,7 +246,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Trace(operationName = "transferTask")
     public void transferTask(String taskId, Long targetUserId) {
 

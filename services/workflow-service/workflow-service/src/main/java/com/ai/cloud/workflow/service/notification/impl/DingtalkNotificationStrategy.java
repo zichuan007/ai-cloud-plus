@@ -13,6 +13,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import com.ai.cloud.workflow.service.notification.NotificationChannel;
 import com.ai.cloud.workflow.service.notification.NotificationResult;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -24,8 +25,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class DingtalkNotificationStrategy implements NotificationChannel {
-    private final WebClient webClient = WebClient.create();
+    private final WebClient webClient;
 
     @Override
     public String getChannelCode() {

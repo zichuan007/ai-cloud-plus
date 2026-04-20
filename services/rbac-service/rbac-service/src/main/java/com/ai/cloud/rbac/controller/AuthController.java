@@ -59,7 +59,7 @@ public class AuthController {
     private final IMenuService menuService;
     private final TokenService tokenService;
     private final AuthConverter authConverter;
-    private final org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+    private final com.ai.cloud.rbac.service.IRoleService roleService;
 
     // 缓存键前缀已迁移至 CacheConstants
 
@@ -97,11 +97,25 @@ public class AuthController {
             // 1. 登录验证 (直接返回 User 对象，无需再查库)
             User user = userService.login(loginDto.getUsername(), loginDto.getPassword());
 
-            // 2. 生成 Access Token
+            // 2. 查询用户数据权限范围
+            Integer dataScope = roleService.getUserMaxDataScope(user.getId());
+
+            // 3. 查询数据权限关联的部门 ID 列表 (dataScope=3 或 5 时需要)
+            java.util.List<Long> dataScopeDeptIds = null;
+            if (dataScope == 3 || dataScope == 5) {
+                dataScopeDeptIds = roleService.getUserDataScopeDeptIds(user.getId(), dataScope);
+                // 存入 Redis，过期时间与 Token 一致
+                if (dataScopeDeptIds != null && !dataScopeDeptIds.isEmpty()) {
+                    String key = "user:data_scope:depts:" + user.getId();
+                    com.ai.cloud.common.cache.RedisUtil.set(key, dataScopeDeptIds, 7200, java.util.concurrent.TimeUnit.SECONDS);
+                }
+            }
+
+            // 4. 生成 Access Token (包含 dataScope)
             boolean isAdmin = user.getRoleIds() != null && user.getRoleIds().contains("1");
             String accessToken =
                     jwtUtil.generateTokenWithFullClaims(
-                            user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin);
+                            user.getUsername(), user.getId(), user.getDepartmentId(), isAdmin, dataScope);
 
             // 3. 生成 Refresh Token (UUID)
             String refreshToken = java.util.UUID.randomUUID().toString().replace("-", "");
@@ -159,7 +173,17 @@ public class AuthController {
             // 1. 将 Access Token 加入黑名单
             boolean addedToBlacklist = jwtBlacklistService.addToBlacklist(token);
 
-            // 2. 尝试清理 Refresh Token (如果前端传了 Refresh Token 在 Header 或 Body 中)
+            // 2. 清理数据权限缓存
+            try {
+                Long userId = jwtUtil.getUserIdFromToken(token);
+                if (userId != null) {
+                    com.ai.cloud.common.cache.RedisUtil.delete("user:data_scope:depts:" + userId);
+                }
+            } catch (Exception e) {
+                log.warn("清理数据权限缓存失败: {}", e.getMessage());
+            }
+
+            // 3. 尝试清理 Refresh Token (如果前端传了 Refresh Token 在 Header 或 Body 中)
             // 这里简单处理：登出通常由前端调用，前端应清理本地存储。
             // 如果需要服务端主动吊销，可从请求参数获取 refreshToken 并删除 Redis
         }
@@ -175,7 +199,6 @@ public class AuthController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/info")
-    @OperationLog(module = "认证管理", type = OperationLog.OperationType.QUERY, description = "获取用户信息")
     public EnhancedResult<User> getCurrentUserInfo() {
         Long userId = UserContextHolder.getCurrentUserId();
         if (userId == null) {

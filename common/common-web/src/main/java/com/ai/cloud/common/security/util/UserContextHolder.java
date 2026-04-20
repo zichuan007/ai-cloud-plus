@@ -62,7 +62,7 @@ public class UserContextHolder {
     /**
      * 获取当前用户的数据权限范围 1=全部，2=本部门，3=本部门及以下，4=仅本人，5=自定义
      *
-     * @return 数据权限范围，默认 4 (仅本人)
+     * @return 数据权限范围，未登录默认 4 (仅本人)
      */
     public static Integer getDataScope() {
         UserInfo userInfo = getUserInfo();
@@ -77,6 +77,17 @@ public class UserContextHolder {
     public static Long getCurrentDeptId() {
         UserInfo userInfo = getUserInfo();
         return userInfo != null ? userInfo.getDeptId() : null;
+    }
+
+    /**
+     * 获取当前用户数据权限关联的部门 ID 列表
+     * 仅当 dataScope=3 (本部门及下级) 或 dataScope=5 (自定义) 时有效
+     *
+     * @return 部门 ID 列表，如果不存在则返回 null
+     */
+    public static java.util.List<Long> getDataScopeDeptIds() {
+        UserInfo userInfo = getUserInfo();
+        return userInfo != null ? userInfo.getDataScopeDeptIds() : null;
     }
 
     /** 清除用户上下文 必须在请求结束或异步任务完成后调用，防止内存泄漏 */

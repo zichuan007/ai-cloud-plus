@@ -2,7 +2,6 @@ package com.ai.cloud.rbac.service.impl;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,7 +35,7 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026-04-17
  */
 @Service
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor
 @Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
 
@@ -48,9 +47,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Value("${app.password-history.check-count:3}")
     private int passwordHistoryCheckCount;
-
-    @Value("${app.password-history.max-count:5}")
-    private int maxPasswordHistoryCount;
 
     @Override
     public User findByUsername(String username) {

@@ -43,7 +43,6 @@ public class DashboardController {
 
     /** 获取数据概览 */
     @GetMapping("/overview")
-    @OperationLog(module = "数据看板", type = OperationLog.OperationType.QUERY, description = "获取数据概览")
     public EnhancedResult<Map<String, Object>> getOverview() {
         Map<String, Object> overview = new HashMap<>();
         overview.put("totalUsers", userService.count());
@@ -61,10 +60,6 @@ public class DashboardController {
 
     /** 获取用户增长趋势 */
     @GetMapping("/user-trend")
-    @OperationLog(
-            module = "数据看板",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取用户增长趋势")
     public EnhancedResult<List<Map<String, Object>>> getUserTrend() {
         List<Map<String, Object>> trend = new ArrayList<>();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd");
@@ -92,7 +87,6 @@ public class DashboardController {
 
     /** 获取部门分布 */
     @GetMapping("/dept-dist")
-    @OperationLog(module = "数据看板", type = OperationLog.OperationType.QUERY, description = "获取部门分布")
     public EnhancedResult<List<Map<String, Object>>> getDeptDist() {
         List<Dept> depts = deptService.list();
 

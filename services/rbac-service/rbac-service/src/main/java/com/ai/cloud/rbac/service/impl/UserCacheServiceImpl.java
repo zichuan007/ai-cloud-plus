@@ -3,7 +3,6 @@ package com.ai.cloud.rbac.service.impl;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026-04-17
  */
 @Service
-@RequiredArgsConstructor(onConstructor = @__(@Autowired))
+@RequiredArgsConstructor
 @Slf4j
 public class UserCacheServiceImpl implements UserCacheService {
 

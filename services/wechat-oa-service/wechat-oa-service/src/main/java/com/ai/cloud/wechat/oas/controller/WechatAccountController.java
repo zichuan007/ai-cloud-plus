@@ -94,10 +94,6 @@ public class WechatAccountController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(
-            module = "公众号管理",
-            type = OperationLog.OperationType.QUERY,
-            description = "查询公众号详情")
     public EnhancedResult<WechatAccountDto> getAccountById(@PathVariable Long id) {
         WechatAccount account = accountService.getById(id);
         if (account == null) {

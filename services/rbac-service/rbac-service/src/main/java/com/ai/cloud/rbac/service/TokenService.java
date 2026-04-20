@@ -152,13 +152,19 @@ public class TokenService {
 
         if (devices != null) {
             for (String device : devices) {
-                // 实际生产中应通过 device 找到所有关联的 token 并删除
-                // 这里简化处理：由于我们没存反向索引，直接删除索引即可，
-                // 真正的 token 删除依赖过期或轮转时的拦截。
-                // 若要立即失效，需维护 token -> userId 的映射。
+                // 删除每个设备对应的 token
+                String tokenKey = "token:refresh:" + device;
+                stringRedisTemplate.delete(tokenKey);
             }
+            // 删除设备索引
             stringRedisTemplate.delete(deviceIndexKey);
         }
+
+        // 将用户加入临时黑名单，确保 Access Token 也立即失效
+        // 黑名单有效期与 Access Token 剩余有效期一致 (最长 2 小时)
+        String blacklistUserKey = "user:blacklist:" + userId;
+        stringRedisTemplate.opsForValue().set(blacklistUserKey, "revoked", Duration.ofHours(2));
+
         log.warn("已吊销用户所有会话: userId={}", userId);
     }
 

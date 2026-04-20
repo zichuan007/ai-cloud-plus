@@ -49,4 +49,11 @@
           AND m.valid_status = 1
     </select>
 
+    <!-- 根据角色ID查询用户ID列表 -->
+    <select id="selectUserIdsByRoleId" resultType="java.lang.Long">
+        SELECT ur.user_id
+        FROM sys_user_role ur
+        WHERE ur.role_id = #{roleId}
+    </select>
+
 </mapper>

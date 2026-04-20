@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.flowable.engine.HistoryService;
-import org.flowable.engine.ProcessEngine;
 import org.flowable.engine.RepositoryService;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
@@ -51,7 +50,6 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     private final TaskService taskService;
     private final RepositoryService repositoryService;
     private final HistoryService historyService;
-    private final ProcessEngine processEngine;
     private final ProcessModelService processModelService;
     private final PersonalProcessQueryService personalProcessQueryService;
     private final WorkflowQueryService workflowQueryService;
@@ -64,7 +62,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     // ==================== 统一入口 ====================
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Trace(operationName = "startProcess")
     public String startProcess(String processDefinitionKey, InitiateProcessRequest request) {
         // 1. 校验流程定义是否存在
@@ -121,7 +119,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Trace(operationName = "approveTask")
     public void approveTask(String processDefinitionKey, ApproveTaskRequest request) {
 
@@ -129,7 +127,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     @Trace(operationName = "rejectTask")
     public void rejectTask(String processDefinitionKey, RejectTaskRequest request) {
 
@@ -137,14 +135,14 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void rollbackProcess(String processDefinitionKey, RollbackProcessRequest request) {
 
         doRollbackProcess(request, processDefinitionKey);
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void terminateProcess(String processDefinitionKey, TerminateProcessRequest request) {
 
         doTerminateProcess(request, processDefinitionKey);

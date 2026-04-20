@@ -1,6 +1,7 @@
 package com.ai.cloud.common.core.entity;
 
 import java.io.Serializable;
+import java.util.List;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -51,6 +52,9 @@ public class UserInfo implements Serializable {
 
     /** 数据权限范围 (1:全部 2:本部门 3:本部门及下级 4:仅本人 5:自定义) */
     private Integer dataScope;
+
+    /** 数据权限关联的部门 ID 列表 (仅 dataScope=3 或 5 时有效) */
+    private List<Long> dataScopeDeptIds;
 
     /** 角色 ID 列表（逗号分隔） */
     private String roleIds;

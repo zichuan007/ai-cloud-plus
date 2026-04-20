@@ -33,7 +33,7 @@ public class ApprovalRecordServiceImpl
     private final PersonalProcessQueryService personalProcessQueryService;
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void recordApprovalAction(ApprovalActionContext context) {
 
         WfProcessApprovalRecords record = new WfProcessApprovalRecords();
@@ -73,7 +73,7 @@ public class ApprovalRecordServiceImpl
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void batchCreateApprovalRecords(List<ApprovalActionContext> contexts) {
 
         if (contexts.isEmpty()) {

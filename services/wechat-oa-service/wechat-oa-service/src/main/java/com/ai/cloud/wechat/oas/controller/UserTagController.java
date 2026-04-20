@@ -76,7 +76,6 @@ public class UserTagController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(module = "标签管理", type = OperationLog.OperationType.QUERY, description = "查询标签详情")
     public EnhancedResult<UserTagDto> getTagById(@PathVariable Long id) {
         UserTag tag = userTagService.getById(id);
         if (tag == null) {

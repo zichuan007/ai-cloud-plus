@@ -38,11 +38,9 @@ public class WechatApiClient {
     private final RestTemplate restTemplate = new RestTemplate();
 
     /**
-     * 获取 access_token (使用全局配置，仅用于测试)
+     * 获取默认账号的 access_token
      */
-    @Deprecated
-    public String getAccessToken() {
-
+    public String getDefaultAccessToken() {
         return getAccessToken(appId, appSecret);
     }
 

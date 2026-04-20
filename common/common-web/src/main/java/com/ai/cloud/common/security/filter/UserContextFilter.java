@@ -41,6 +41,7 @@ public class UserContextFilter extends OncePerRequestFilter {
     private static final String HEADER_USERNAME = "X-Username";
     private static final String HEADER_DEPT_ID = "X-Dept-Id";
     private static final String HEADER_IS_ADMIN = "X-Is-Admin";
+    private static final String HEADER_DATA_SCOPE = "X-Data-Scope";
     private static final String HEADER_TRACE_ID = "X-Trace-Id";
     private static final String HEADER_SIGNATURE = "X-Gateway-Signature";
     private static final String HEADER_TIMESTAMP = "X-Gateway-Timestamp";
@@ -49,12 +50,21 @@ public class UserContextFilter extends OncePerRequestFilter {
     private static final String MDC_TRACE_ID = "traceId";
 
     /** 网关签名密钥（从 application.yml 读取） */
-    @Value("${gateway.security.sign-secret:gateway-sign-secret-change-me}")
+    @Value("${gateway.security.sign-secret}")
     private String gatewaySignSecret;
 
     /** 签名有效期（毫秒） */
     @Value("${gateway.security.signature-max-age-ms:5000}")
     private long signatureMaxAgeMs;
+
+    /** 启动时校验签名密钥已配置 */
+    @javax.annotation.PostConstruct
+    public void validateSignSecret() {
+        if (gatewaySignSecret == null || "gateway-sign-secret-change-me".equals(gatewaySignSecret)) {
+            log.error("⚠️ 安全警告：网关签名密钥未配置或使用默认值！请在 application.yml 或 Nacos 中配置 gateway.security.sign-secret");
+            // 为了兼容本地开发调试，此处仅打印日志不阻断启动，但在生产环境必须修改
+        }
+    }
 
     @Override
     protected void doFilterInternal(
@@ -86,6 +96,22 @@ public class UserContextFilter extends OncePerRequestFilter {
                 Long userId = Long.parseLong(userIdStr);
                 Long deptId = StringUtils.hasText(deptIdStr) ? Long.parseLong(deptIdStr) : null;
                 boolean isAdmin = "true".equalsIgnoreCase(request.getHeader(HEADER_IS_ADMIN));
+                Integer dataScope = null;
+                String dataScopeStr = request.getHeader(HEADER_DATA_SCOPE);
+                if (StringUtils.hasText(dataScopeStr)) {
+                    try {
+                        dataScope = Integer.parseInt(dataScopeStr);
+                    } catch (NumberFormatException e) {
+                        log.warn("Header 数据权限格式错误: {}", dataScopeStr);
+                    }
+                }
+
+                // 2.3 从 Redis 获取数据权限关联的部门 ID 列表 (dataScope=3 或 5 时)
+                java.util.List<Long> dataScopeDeptIds = null;
+                if (dataScope != null && (dataScope == 3 || dataScope == 5)) {
+                    String key = "user:data_scope:depts:" + userId;
+                    dataScopeDeptIds = com.ai.cloud.common.cache.RedisUtil.get(key, java.util.List.class);
+                }
 
                 UserInfo userInfo =
                         UserInfo.builder()
@@ -93,6 +119,8 @@ public class UserContextFilter extends OncePerRequestFilter {
                                 .username(username)
                                 .deptId(deptId)
                                 .isAdmin(isAdmin)
+                                .dataScope(dataScope)
+                                .dataScopeDeptIds(dataScopeDeptIds)
                                 .build();
 
                 UserContextHolder.setUserInfo(userInfo);
@@ -132,36 +160,39 @@ public class UserContextFilter extends OncePerRequestFilter {
         String signature = request.getHeader(HEADER_SIGNATURE);
         String timestampStr = request.getHeader(HEADER_TIMESTAMP);
 
-        // 如果提供了签名，则必须验证通过
-        if (StringUtils.hasText(signature) && StringUtils.hasText(timestampStr)) {
-            try {
-                long timestamp = Long.parseLong(timestampStr);
-                boolean valid =
-                        GatewaySignatureUtil.verifySignature(
-                                userId,
-                                username,
-                                timestamp,
-                                signature,
-                                gatewaySignSecret,
-                                signatureMaxAgeMs);
+        // 强制要求签名和签名时间戳
+        if (!StringUtils.hasText(signature) || !StringUtils.hasText(timestampStr)) {
+            log.warn("缺少网关签名或时间戳: userId={}, username={}", userId, username);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"code\":401,\"message\":\"缺少网关签名\"}");
+            return false;
+        }
 
-                if (!valid) {
-                    log.warn("网关签名验证失败: userId={}, username={}", userId, username);
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType("application/json;charset=UTF-8");
-                    response.getWriter().write("{\"code\":401,\"message\":\"网关签名验证失败\"}");
-                    return false;
-                }
-            } catch (NumberFormatException e) {
-                log.warn("网关签名时间戳格式错误: {}", timestampStr);
+        try {
+            long timestamp = Long.parseLong(timestampStr);
+            boolean valid =
+                    GatewaySignatureUtil.verifySignature(
+                            userId,
+                            username,
+                            timestamp,
+                            signature,
+                            gatewaySignSecret,
+                            signatureMaxAgeMs);
+
+            if (!valid) {
+                log.warn("网关签名验证失败: userId={}, username={}", userId, username);
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"code\":401,\"message\":\"签名时间戳格式错误\"}");
+                response.getWriter().write("{\"code\":401,\"message\":\"网关签名验证失败\"}");
                 return false;
             }
-        } else {
-            // 开发环境允许无签名
-            log.debug("未提供网关签名，跳过验证（开发模式）");
+        } catch (NumberFormatException e) {
+            log.warn("网关签名时间戳格式错误: {}", timestampStr);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"code\":401,\"message\":\"签名时间戳格式错误\"}");
+            return false;
         }
         return true;
     }

@@ -128,7 +128,6 @@ public class ProcessModelController {
      * @date 2026-04-17 00:00
      */
     @GetMapping
-    @OperationLog(module = "流程模型", type = OperationLog.OperationType.QUERY, description = "获取模型列表")
     public EnhancedResult<List<Map<String, Object>>> getModelList() {
 
         try {
@@ -149,7 +148,6 @@ public class ProcessModelController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{modelId}")
-    @OperationLog(module = "流程模型", type = OperationLog.OperationType.QUERY, description = "获取模型详情")
     public EnhancedResult<Map<String, Object>> getModelDetail(@PathVariable String modelId) {
 
         try {

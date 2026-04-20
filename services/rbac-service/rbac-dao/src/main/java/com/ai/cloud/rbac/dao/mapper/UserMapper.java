@@ -52,4 +52,12 @@ public interface UserMapper extends BaseMapper<User> {
      * @return 权限列表
      */
     List<String> selectPermissionsByUserId(@Param("userId") Long userId);
+
+    /**
+     * 根据角色ID查询用户ID列表
+     *
+     * @param roleId 角色ID
+     * @return 用户ID列表
+     */
+    List<Long> selectUserIdsByRoleId(@Param("roleId") Long roleId);
 }

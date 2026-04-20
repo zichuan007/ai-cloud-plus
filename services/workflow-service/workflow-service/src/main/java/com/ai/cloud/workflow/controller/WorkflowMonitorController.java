@@ -36,10 +36,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/statistics")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取监控统计数据")
     public EnhancedResult<Map<String, Object>> getMonitorStatistics() {
         try {
             Map<String, Object> stats = workflowMonitorService.getMonitorStatistics();
@@ -58,10 +54,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/instance-trend")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取流程实例趋势")
     public EnhancedResult<List<Map<String, Object>>> getInstanceTrend() {
         try {
             List<Map<String, Object>> trend = workflowMonitorService.getInstanceTrend();
@@ -80,10 +72,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/type-distribution")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取流程类型分布")
     public EnhancedResult<List<Map<String, Object>>> getProcessTypeDistribution() {
         try {
             List<Map<String, Object>> distribution =
@@ -103,10 +91,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/top-processes")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取运行中流程 TOP 5")
     public EnhancedResult<List<Map<String, Object>>> getTopRunningProcesses() {
         try {
             List<Map<String, Object>> topProcesses =
@@ -126,10 +110,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/timeout-tasks")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取超时任务列表")
     public EnhancedResult<List<Map<String, Object>>> getTimeoutTasks() {
         try {
             List<Map<String, Object>> timeoutTasks = workflowMonitorService.getTimeoutTasks();
@@ -148,10 +128,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/efficiency")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取效率分析数据")
     public EnhancedResult<Map<String, Object>> getEfficiencyAnalysis() {
         try {
             Map<String, Object> analysis = workflowMonitorService.getEfficiencyAnalysis();
@@ -170,10 +146,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/bottlenecks")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取瓶颈节点数据")
     public EnhancedResult<List<Map<String, Object>>> getBottleneckNodes() {
         try {
             List<Map<String, Object>> bottlenecks = workflowMonitorService.getBottleneckNodes();
@@ -192,10 +164,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/department-efficiency")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取部门审批效率排名")
     public EnhancedResult<List<Map<String, Object>>> getDepartmentEfficiency() {
         try {
             List<Map<String, Object>> efficiency = workflowMonitorService.getDepartmentEfficiency();
@@ -214,10 +182,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/completion-rate")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取流程完成率趋势")
     public EnhancedResult<List<Map<String, Object>>> getCompletionRateTrend() {
         try {
             List<Map<String, Object>> trend = workflowMonitorService.getCompletionRateTrend();
@@ -236,10 +200,6 @@ public class WorkflowMonitorController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/node-duration")
-    @OperationLog(
-            module = "流程监控",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取流程节点耗时统计")
     public EnhancedResult<List<Map<String, Object>>> getNodeDurationStatistics() {
         try {
             List<Map<String, Object>> nodeStats =

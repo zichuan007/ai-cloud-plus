@@ -76,8 +76,9 @@ management:
       enabled: true
 
 jwt:
-  secret: ${JWT_SECRET:022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b}
+  secret: 022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b
   expire: 7200
+  refresh-expire: 604800
 
 # 网关安全配置
 gateway:

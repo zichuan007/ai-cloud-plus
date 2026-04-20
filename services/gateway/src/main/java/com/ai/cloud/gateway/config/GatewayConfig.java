@@ -2,6 +2,7 @@ package com.ai.cloud.gateway.config;
 
 import java.util.Arrays;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -21,13 +22,17 @@ import com.ai.cloud.common.id.snowflake.SnowflakeIdGenerator;
 @Configuration
 public class GatewayConfig {
 
+    @Value("${gateway.cors.allowed-origins:*}")
+    private String allowedOrigins;
+
     /** CORS 配置 允许前端跨域请求 */
     @Bean
     public CorsWebFilter corsWebFilter() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
+        // 安全修复：生产环境应配置具体域名，禁止 * + credentials 组合
+        configuration.setAllowedOriginPatterns(Arrays.asList(allowedOrigins.split(",")));
         configuration.setAllowedMethods(
                 Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("*"));

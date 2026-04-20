@@ -95,7 +95,6 @@ public class ArticleController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(module = "图文管理", type = OperationLog.OperationType.QUERY, description = "查询图文详情")
     public EnhancedResult<ArticleDto> getArticleById(@PathVariable Long id) {
         Article article = articleService.getById(id);
         if (article == null) {

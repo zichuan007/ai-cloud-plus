@@ -109,10 +109,6 @@ public class ProcessDefinitionController {
      */
     @GetMapping
     @SentinelResource(value = "workflow_list", blockHandler = "listBlockHandler")
-    @OperationLog(
-            module = "流程管理",
-            type = OperationLog.OperationType.QUERY,
-            description = "查询流程定义列表")
     public EnhancedResult<List<ProcessDefinitionVO>> listProcessDefinitions() {
         String cacheKey = "workflow:def:list";
         List<ProcessDefinitionVO> cachedList = RedisUtil.get(cacheKey, List.class);
@@ -138,10 +134,6 @@ public class ProcessDefinitionController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{key}")
-    @OperationLog(
-            module = "流程管理",
-            type = OperationLog.OperationType.QUERY,
-            description = "查询流程定义详情")
     public EnhancedResult<Object> getProcessDefinition(@PathVariable String key) {
         String cacheKey = PROCESS_DEF_CACHE_PREFIX + key;
         Object cached = RedisUtil.get(cacheKey);

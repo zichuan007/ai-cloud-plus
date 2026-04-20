@@ -1,6 +1,5 @@
 package com.ai.cloud.gateway.filter;
 
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -78,16 +77,30 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
             String tokenHash = SecureUtil.sha256(token);
             String blacklistKey = Constants.JWT_BLACKLIST_PREFIX + tokenHash;
 
+            // 5. 检查用户是否被临时拉黑 (revokeAllUserSessions 设置)
+            Long userIdFromClaims = claims.get("userId", Long.class);
+            String userBlacklistKey = "user:blacklist:" + userIdFromClaims;
+
             return redisTemplate
                     .hasKey(blacklistKey)
                     .flatMap(
-                            isBlacklisted -> {
-                                if (Boolean.TRUE.equals(isBlacklisted)) {
-                                    log.warn("网关拦截：Token 已在黑名单中, userId={}", claims.get("userId"));
+                            isTokenBlacklisted -> {
+                                if (Boolean.TRUE.equals(isTokenBlacklisted)) {
+                                    log.warn("网关拦截：Token 已在黑名单中, userId={}", userIdFromClaims);
                                     return unauthorizedResponse(exchange, "认证令牌已失效，请重新登录");
                                 }
-                                return processTokenAndForward(
-                                        exchange, chain, request, claims, token, path);
+                                // 检查用户级别黑名单
+                                return redisTemplate
+                                        .hasKey(userBlacklistKey)
+                                        .flatMap(
+                                                isUserBlacklisted -> {
+                                                    if (Boolean.TRUE.equals(isUserBlacklisted)) {
+                                                        log.warn("网关拦截：用户已被临时拉黑, userId={}", userIdFromClaims);
+                                                        return unauthorizedResponse(exchange, "认证令牌已失效，请重新登录");
+                                                    }
+                                                    return processTokenAndForward(
+                                                            exchange, chain, request, claims, token, path);
+                                                });
                             });
 
         } catch (Exception e) {
@@ -109,6 +122,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         String username = claims.getSubject();
         Long deptId = claims.get("deptId", Long.class);
         Boolean isAdmin = claims.get("isAdmin", Boolean.class);
+        Integer dataScope = claims.get("dataScope", Integer.class);
 
         if (userId == null) {
             return unauthorizedResponse(exchange, "认证令牌格式错误");
@@ -128,6 +142,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         GatewaySecurityProperties.Headers headers = securityProperties.getHeaders();
         String isAdminStr = (isAdmin != null && isAdmin) ? "true" : "false";
         String deptIdStr = (deptId != null) ? String.valueOf(deptId) : "";
+        String dataScopeStr = (dataScope != null) ? String.valueOf(dataScope) : "";
 
         ServerHttpRequest mutatedRequest =
                 request.mutate()
@@ -136,6 +151,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
                         .header(headers.getTraceId(), traceId)
                         .header(headers.getDeptId(), deptIdStr)
                         .header(headers.getIsAdmin(), isAdminStr)
+                        .header(headers.getDataScope(), dataScopeStr)
                         .header(headers.getSignature(), signature)
                         .header(headers.getTimestamp(), String.valueOf(timestamp))
                         .build();
@@ -171,7 +187,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return false;
     }
 
-    /** 从请求头提取 Token */
+    /** 从请求头提取 Token (仅支持 Authorization Header) */
     private String extractToken(ServerHttpRequest request) {
 
         String authHeader =
@@ -183,15 +199,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
             }
             return authHeader;
         }
-        // 兼容 URL 参数传递 token
-        String tokenParam = request.getQueryParams().getFirst("token");
-        if (StringUtils.hasText(tokenParam)) {
-            try {
-                return URLDecoder.decode(tokenParam, StandardCharsets.UTF_8.name());
-            } catch (Exception e) {
-                return tokenParam;
-            }
-        }
+        // 安全修复：不再支持 URL 参数传递 token，防止 Token 泄露在日志/浏览器历史中
         return null;
     }
 

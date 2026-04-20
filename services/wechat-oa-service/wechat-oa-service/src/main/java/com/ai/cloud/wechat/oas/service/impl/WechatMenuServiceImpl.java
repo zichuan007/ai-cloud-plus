@@ -51,7 +51,7 @@ public class WechatMenuServiceImpl extends ServiceImpl<WechatMenuMapper, WechatM
         String menuJson = MenuJsonConverter.toWechatMenuJson(menus);
 
         // 调用微信 API 发布菜单
-        String accessToken = wechatApiClient.getAccessToken();
+        String accessToken = wechatApiClient.getDefaultAccessToken();
         if (accessToken == null) {
             log.error("获取 access_token 失败, accountId={}", accountId);
             return false;

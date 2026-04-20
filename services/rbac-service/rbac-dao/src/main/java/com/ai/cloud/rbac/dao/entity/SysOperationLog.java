@@ -1,12 +1,12 @@
 package com.ai.cloud.rbac.dao.entity;
 
-import java.time.LocalDateTime;
-
+import com.ai.cloud.common.core.entity.BaseEntity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 /**
  * 系统操作日志实体类
@@ -16,15 +16,13 @@ import lombok.Data;
  * @since 2026-04-17
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @TableName("sys_operation_log")
-public class SysOperationLog {
+public class SysOperationLog extends BaseEntity {
 
     /** 主键 ID */
     @TableId(type = IdType.AUTO)
     private Long id;
-
-    /** 链路追踪 ID */
-    private String traceId;
 
     /** 操作人 ID */
     private String userId;
@@ -65,47 +63,9 @@ public class SysOperationLog {
     /** 执行耗时 (ms) */
     private Long executeTime;
 
-    /** 状态 (1 成功 0 失败) */
+    /** 状态 (true 成功 false 失败) */
     private Boolean success;
 
     /** 异常信息 */
     private String exception;
-
-    // ================= 审计字段 (AGENTS.md 强制要求) =================
-
-    /** 创建人 ID */
-    private String createUserId;
-
-    /** 创建人工号 */
-    private String createUserNo;
-
-    /** 创建人姓名 */
-    private String createUserName;
-
-    /** 创建时间 */
-    private LocalDateTime createTime;
-
-    /** 更新人 ID */
-    private String updateUserId;
-
-    /** 更新人工号 */
-    private String updateUserNo;
-
-    /** 更新人姓名 */
-    private String updateUserName;
-
-    /** 更新时间 */
-    private LocalDateTime updateTime;
-
-    /** 逻辑删除 (0/1) */
-    private Integer deleteFlag;
-
-    /** 数据状态 (0/1) */
-    private Integer validStatus;
-
-    /** 备注 */
-    private String remark;
-
-    /** 乐观锁版本号 */
-    private Integer dataVersion;
 }

@@ -27,6 +27,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import com.ai.cloud.common.cache.RedisUtil;
+import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.common.core.entity.UserInfo;
 import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.core.response.EnhancedResult;
@@ -34,7 +35,9 @@ import com.ai.cloud.common.id.snowflake.IdGenerator;
 import com.ai.cloud.common.idempotent.annotation.Idempotent;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.rbac.api.dto.UserCreateDTO;
 import com.ai.cloud.rbac.api.dto.UserDto;
+import com.ai.cloud.rbac.api.dto.UserUpdateDTO;
 import com.ai.cloud.rbac.common.CacheConstants;
 import com.ai.cloud.rbac.converter.UserConverter;
 import com.ai.cloud.rbac.dao.entity.User;
@@ -109,7 +112,6 @@ public class UserController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/{id}")
-    @OperationLog(module = "用户管理", type = OperationLog.OperationType.QUERY, description = "查询用户详情")
     public EnhancedResult<UserDto> getUserById(@PathVariable Long id) {
         User user = userService.getById(id);
         if (user == null) {
@@ -161,7 +163,7 @@ public class UserController {
      * 批量新增用户 (幂等性保护 + 操作日志)
      * 支持单个新增：前端传入 [user] 即可
      *
-     * @param users 用户实体对象列表（需包含必要字段）
+     * @param userCreateDTOs 用户创建请求 DTO 列表
      * @return EnhancedResult<String> 操作结果信息
      * @author libin
      * @date 2026-04-17 00:00
@@ -173,12 +175,16 @@ public class UserController {
             type = OperationLog.OperationType.CREATE,
             description = "新增用户(支持批量)",
             recordParams = true)
-    public EnhancedResult<String> addUsers(@Valid @RequestBody List<User> users) {
-        for (User user : users) {
-            if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
-                user.setUserNo(generateUserNoWithSnowflake());
-            }
-        }
+    public EnhancedResult<String> addUsers(@Valid @RequestBody List<UserCreateDTO> userCreateDTOs) {
+        List<User> users = userCreateDTOs.stream()
+                .map(dto -> {
+                    User user = userConverter.toCreateEntity(dto);
+                    if (user.getUserNo() == null || user.getUserNo().isEmpty()) {
+                        user.setUserNo(generateUserNoWithSnowflake());
+                    }
+                    return user;
+                })
+                .collect(Collectors.toList());
 
         boolean result = userService.saveBatch(users);
         return result ? EnhancedResult.success("新增用户成功") : EnhancedResult.error("新增用户失败");
@@ -188,7 +194,7 @@ public class UserController {
      * 修改用户 (操作日志 + 权限校验)
      *
      * @param id 用户唯一标识ID
-     * @param user 用户更新数据对象
+     * @param dto 用户更新数据 DTO
      * @return EnhancedResult<String> 操作结果信息
      * @author libin
      * @date 2026-04-17 00:00
@@ -199,12 +205,17 @@ public class UserController {
             type = OperationLog.OperationType.UPDATE,
             description = "修改用户",
             recordParams = true)
-    public EnhancedResult<String> updateUser(@PathVariable Long id, @RequestBody User user) {
+    public EnhancedResult<String> updateUser(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
         // ✅ 权限校验：非管理员只能修改自己
         checkPermission(id);
 
-        user.setId(id);
-        boolean result = userService.updateById(user);
+        User existingUser = userService.getById(id);
+        if (existingUser == null) {
+            return EnhancedResult.notFound("用户不存在");
+        }
+
+        User updatedUser = userConverter.mergeUpdateDTO(dto, existingUser);
+        boolean result = userService.updateById(updatedUser);
         return result ? EnhancedResult.success("修改用户成功") : EnhancedResult.error("修改用户失败");
     }
 
@@ -310,8 +321,7 @@ public class UserController {
     @GetMapping("/available")
     public EnhancedResult<List<UserDto>> getAvailableUsers() {
         QueryWrapper<User> wrapper = new QueryWrapper<>();
-        wrapper.eq("status", 1) // 仅查询启用状态
-                .eq("delete_flag", 0); // 未删除
+        wrapper.eq("status", Constants.STATUS_ENABLED); // 仅查询启用状态
         List<User> users = userService.list(wrapper);
         List<UserDto> dtoList = userConverter.toDTOList(users);
         return EnhancedResult.success(dtoList);

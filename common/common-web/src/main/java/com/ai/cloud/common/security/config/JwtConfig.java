@@ -1,44 +1,64 @@
 package com.ai.cloud.common.security.config;
 
+import javax.annotation.PostConstruct;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 import lombok.Data;
 
-/** JWT配置类 */
+/**
+ * JWT 配置类
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-19
+ */
 @Data
 @Configuration
 @ConfigurationProperties(prefix = "jwt")
 public class JwtConfig {
 
-    /** JWT密钥 */
-    private String secret =
-            "022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b";
+    /** JWT 密钥（必须配置，长度≥32 字符） */
+    private String secret;
 
-    /** 过期时间（秒）, 默认2小时 */
-    private Long expire = 7200L; // 2小时
+    /** Access Token 过期时间（秒） */
+    private Long expire;
 
-    /** 过期时间（毫秒）, 默认2小时（兼容旧配置） */
-    private Long expiration = 7200000L; // 2小时
-
-    /** 刷新阈值（毫秒），当令牌剩余时间少于该值时可刷新，默认30分钟 */
-    private Long refreshThreshold = 1800000L; // 30分钟
-
-    /** 刷新令牌有效期（毫秒），默认7天 */
-    private Long refreshTokenExpiration = 604800000L; // 7天
+    /** Refresh Token 过期时间（秒） */
+    private Long refreshExpire;
 
     /**
-     * 获取过期时间（毫秒） 优先使用 expiration，如果未设置则使用 expire * 1000
+     * 获取 Access Token 过期时间（毫秒）
      *
      * @return 过期时间（毫秒）
      */
     public Long getExpirationInMillis() {
-        if (expiration != null && expiration > 10000) {
-            return expiration;
+        return expire * 1000;
+    }
+
+    /**
+     * 获取 Refresh Token 过期时间（毫秒）
+     *
+     * @return 过期时间（毫秒）
+     */
+    public Long getRefreshExpirationInMillis() {
+        return refreshExpire * 1000;
+    }
+
+    @PostConstruct
+    public void validate() {
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException(
+                    "JWT Secret 未配置或长度不足（需≥32字符），请在 application.yml 中配置 jwt.secret");
         }
-        if (expire != null) {
-            return expire * 1000;
+        if (expire == null || expire <= 0) {
+            throw new IllegalStateException(
+                    "JWT expire 未配置或无效，请在 application.yml 中配置 jwt.expire（单位：秒）");
         }
-        return 7200000L;
+        if (refreshExpire == null || refreshExpire <= 0) {
+            throw new IllegalStateException(
+                    "JWT refreshExpire 未配置或无效，请在 application.yml 中配置 jwt.refreshExpire（单位：秒）");
+        }
     }
 }

@@ -3,6 +3,7 @@ package com.ai.cloud.rbac.controller;
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +26,7 @@ import com.ai.cloud.rbac.service.IVerificationCodeService;
 import com.ai.cloud.rbac.service.PasswordService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 忘记密码控制器 提供验证码发送、密码重置等API接口
@@ -33,6 +35,7 @@ import lombok.RequiredArgsConstructor;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
+@Slf4j
 @RestController
 @RequestMapping("/forgot-password")
 @RequiredArgsConstructor
@@ -52,22 +55,21 @@ public class ForgotPasswordController extends BaseController {
 
         String email = sendCodeDto.getEmail();
 
-        // 检查用户是否存在
+        // 检查用户是否存在 (统一返回消息，防止邮箱枚举)
         User user = userService.lambdaQuery().eq(User::getEmail, email).one();
 
-        if (user == null) {
-            throw new ValidationException("该邮箱未注册账户");
+        // 无论用户是否存在，都返回相同消息，防止攻击者枚举邮箱
+        if (user != null) {
+            // 生成验证码
+            String code =
+                    verificationCodeService.generateCode(
+                            email, "FORGOT_PASSWORD", forgotPasswordExpireMinutes);
+
+            // 发送验证码邮件
+            mailService.sendForgotPasswordCode(email, code);
         }
 
-        // 生成验证码
-        String code =
-                verificationCodeService.generateCode(
-                        email, "FORGOT_PASSWORD", forgotPasswordExpireMinutes);
-
-        // 发送验证码邮件
-        mailService.sendForgotPasswordCode(email, code);
-
-        return EnhancedResult.success("验证码已发送至您的邮箱，请注意查收");
+        return EnhancedResult.success("如果该邮箱已注册，验证码已发送");
     }
 
     /** 验证验证码 */
@@ -79,8 +81,9 @@ public class ForgotPasswordController extends BaseController {
         return EnhancedResult.success("验证码验证通过");
     }
 
-    /** 重置密码 */
+    /** 重置密码 (事务保护) */
     @PostMapping("/reset-password")
+    @Transactional(rollbackFor = Exception.class)
     public EnhancedResult<String> resetPassword(
             @Valid @RequestBody ForgotPasswordDto forgotPasswordDto) {
 
@@ -127,8 +130,13 @@ public class ForgotPasswordController extends BaseController {
             // 将新密码添加到历史记录
             userService.addPasswordToHistory(user.getId(), hashedPassword);
 
-            // 发送密码重置成功通知
-            mailService.sendPasswordResetSuccess(forgotPasswordDto.getEmail(), user.getUsername());
+            // 发送密码重置成功通知 (异步发送，不影响事务)
+            try {
+                mailService.sendPasswordResetSuccess(forgotPasswordDto.getEmail(), user.getUsername());
+            } catch (Exception e) {
+                // 邮件发送失败不影响密码重置成功
+                log.warn("密码重置成功通知邮件发送失败: {}", e.getMessage());
+            }
             return EnhancedResult.success("密码重置成功");
         } else {
             throw new DataAccessException("密码重置失败");

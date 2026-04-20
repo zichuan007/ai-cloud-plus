@@ -50,10 +50,6 @@ public class NotificationConfigController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/channels")
-    @OperationLog(
-            module = "通知配置",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取通知渠道列表")
     public EnhancedResult<List<NotificationChannelVO>> getChannels() {
         List<NotificationChannelVO> channels =
                 notificationChannelConverter.toVOList(
@@ -140,10 +136,6 @@ public class NotificationConfigController {
      * @date 2026-04-17 00:00
      */
     @GetMapping("/configs")
-    @OperationLog(
-            module = "通知配置",
-            type = OperationLog.OperationType.QUERY,
-            description = "获取通知规则列表")
     public EnhancedResult<List<WfNotifyConfig>> getNotifyConfigs() {
         if (notifyConfigMapper.isEmpty()) {
             return EnhancedResult.success(List.of());
