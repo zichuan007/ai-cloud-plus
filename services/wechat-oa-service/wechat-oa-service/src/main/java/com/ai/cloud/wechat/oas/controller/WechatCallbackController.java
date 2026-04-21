@@ -16,22 +16,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+
 import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.dao.entity.AutoReplyRule;
 import com.ai.cloud.wechat.oas.dao.entity.FanUser;
 import com.ai.cloud.wechat.oas.service.IAutoReplyRuleService;
 import com.ai.cloud.wechat.oas.service.IFanUserService;
 import com.ai.cloud.wechat.oas.service.IWechatAccountService;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 微信公众号消息回调控制器
- * 处理微信服务器推送的消息和事件
+ * 微信公众号消息回调控制器 处理微信服务器推送的消息和事件
  *
  * @author libin
  * @version V1.0
@@ -70,7 +68,8 @@ public class WechatCallbackController {
             @RequestParam("nonce") String nonce,
             @RequestParam("echostr") String echostr) {
 
-        log.info("收到微信 URL 验证请求, signature={}, timestamp={}, nonce={}", signature, timestamp, nonce);
+        log.info(
+                "收到微信 URL 验证请求, signature={}, timestamp={}, nonce={}", signature, timestamp, nonce);
 
         if (checkSignature(signature, timestamp, nonce)) {
             log.info("微信 URL 验证成功");
@@ -104,7 +103,8 @@ public class WechatCallbackController {
 
         try {
             // 读取请求体
-            String requestBody = new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            String requestBody =
+                    new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             log.info("收到微信推送消息: {}", requestBody);
 
             // 解析 XML 消息
@@ -125,9 +125,7 @@ public class WechatCallbackController {
         }
     }
 
-    /**
-     * 处理微信消息
-     */
+    /** 处理微信消息 */
     private String handleMessage(String msgType, String event, Map<String, String> messageMap) {
         String fromUser = messageMap.get("FromUserName");
         String toUser = messageMap.get("ToUserName");
@@ -147,9 +145,7 @@ public class WechatCallbackController {
         return "success";
     }
 
-    /**
-     * 处理事件
-     */
+    /** 处理事件 */
     private String handleEvent(String event, Map<String, String> messageMap) {
         String fromUser = messageMap.get("FromUserName");
         String toUser = messageMap.get("ToUserName");
@@ -162,7 +158,8 @@ public class WechatCallbackController {
             case "click":
                 return handleClickEvent(messageMap);
             case "view":
-                log.info("用户点击菜单跳转: fromUser={}, eventKey={}", fromUser, messageMap.get("EventKey"));
+                log.info(
+                        "用户点击菜单跳转: fromUser={}, eventKey={}", fromUser, messageMap.get("EventKey"));
                 break;
             default:
                 log.info("未处理的事件类型: event={}", event);
@@ -171,9 +168,7 @@ public class WechatCallbackController {
         return "success";
     }
 
-    /**
-     * 处理关注事件
-     */
+    /** 处理关注事件 */
     private String handleSubscribeEvent(Map<String, String> messageMap) {
         String fromUser = messageMap.get("FromUserName");
         log.info("用户关注公众号: openId={}", fromUser);
@@ -185,9 +180,7 @@ public class WechatCallbackController {
         return getAutoReplyByRuleType(WechatOaConstants.ReplyRuleType.FOLLOW, messageMap);
     }
 
-    /**
-     * 处理取消关注事件
-     */
+    /** 处理取消关注事件 */
     private String handleUnsubscribeEvent(Map<String, String> messageMap) {
         String fromUser = messageMap.get("FromUserName");
         log.info("用户取消关注公众号: openId={}", fromUser);
@@ -198,9 +191,7 @@ public class WechatCallbackController {
         return "success";
     }
 
-    /**
-     * 处理菜单点击事件
-     */
+    /** 处理菜单点击事件 */
     private String handleClickEvent(Map<String, String> messageMap) {
         String eventKey = messageMap.get("EventKey");
         log.info("用户点击菜单: eventKey={}", eventKey);
@@ -209,9 +200,7 @@ public class WechatCallbackController {
         return getAutoReplyByRuleType(WechatOaConstants.ReplyRuleType.KEYWORD, messageMap);
     }
 
-    /**
-     * 处理文本消息
-     */
+    /** 处理文本消息 */
     private String handleTextMessage(Map<String, String> messageMap) {
         String content = messageMap.get("Content");
         log.info("收到文本消息: content={}", content);
@@ -220,9 +209,7 @@ public class WechatCallbackController {
         return getAutoReplyByRuleType(WechatOaConstants.ReplyRuleType.KEYWORD, messageMap);
     }
 
-    /**
-     * 根据规则类型获取自动回复
-     */
+    /** 根据规则类型获取自动回复 */
     private String getAutoReplyByRuleType(int ruleType, Map<String, String> messageMap) {
         String fromUser = messageMap.get("FromUserName");
         String toUser = messageMap.get("ToUserName");
@@ -247,9 +234,7 @@ public class WechatCallbackController {
         return "success";
     }
 
-    /**
-     * 更新粉丝关注状态
-     */
+    /** 更新粉丝关注状态 */
     private void updateFanSubscribeStatus(String openId, boolean subscribed) {
         try {
             LambdaQueryWrapper<FanUser> wrapper = new LambdaQueryWrapper<>();
@@ -271,9 +256,7 @@ public class WechatCallbackController {
         }
     }
 
-    /**
-     * 构建文本回复 XML
-     */
+    /** 构建文本回复 XML */
     private String buildTextReplyXml(String toUser, String fromUser, String content) {
         return String.format(
                 "<xml>"
@@ -286,15 +269,15 @@ public class WechatCallbackController {
                 toUser, fromUser, System.currentTimeMillis() / 1000, content);
     }
 
-    /**
-     * 解析 XML 消息
-     */
+    /** 解析 XML 消息 */
     private Map<String, String> parseXml(String xml) {
         // 简化的 XML 解析，实际项目中建议使用 WxJava SDK 或更完善的 XML 解析库
         Map<String, String> map = new java.util.HashMap<>();
         try {
             // 提取 XML 标签内容
-            String[] tags = {"MsgType", "Event", "FromUserName", "ToUserName", "Content", "EventKey"};
+            String[] tags = {
+                "MsgType", "Event", "FromUserName", "ToUserName", "Content", "EventKey"
+            };
             for (String tag : tags) {
                 String startTag = "<" + tag + ">";
                 String endTag = "</" + tag + ">";
@@ -311,9 +294,7 @@ public class WechatCallbackController {
         return map;
     }
 
-    /**
-     * 验证签名
-     */
+    /** 验证签名 */
     private boolean checkSignature(String signature, String timestamp, String nonce) {
         if (callbackToken == null || callbackToken.isEmpty()) {
             log.warn("未配置回调 Token，跳过签名验证");
@@ -339,9 +320,7 @@ public class WechatCallbackController {
         }
     }
 
-    /**
-     * 字节数组转十六进制字符串
-     */
+    /** 字节数组转十六进制字符串 */
     private String bytesToHex(byte[] bytes) {
         StringBuilder sb = new StringBuilder();
         for (byte b : bytes) {

@@ -117,7 +117,5 @@ public interface PersonalProcessQueryService {
      * @param processInstanceId 流程实例ID
      * @param context 更新上下文
      */
-    void updateProcessInstanceView(
-            String processInstanceId,
-            ProcessInstanceUpdateContext context);
+    void updateProcessInstanceView(String processInstanceId, ProcessInstanceUpdateContext context);
 }

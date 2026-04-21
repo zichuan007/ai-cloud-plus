@@ -73,8 +73,7 @@ public class FanUserController {
 
         IPage<FanUser> fanPage = fanUserService.page(pageObj, wrapper);
 
-        List<FanUserDto> dtoList =
-                fanUserConverter.toDTOList(fanPage.getRecords());
+        List<FanUserDto> dtoList = fanUserConverter.toDTOList(fanPage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList, fanPage.getTotal(), (int) fanPage.getSize(), (int) fanPage.getCurrent());
@@ -125,10 +124,7 @@ public class FanUserController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @OperationLog(
-            module = "粉丝管理",
-            type = OperationLog.OperationType.DELETE,
-            description = "删除粉丝")
+    @OperationLog(module = "粉丝管理", type = OperationLog.OperationType.DELETE, description = "删除粉丝")
     public EnhancedResult<String> deleteFan(@PathVariable Long id) {
         boolean result = fanUserService.removeById(id);
         return result ? EnhancedResult.success("删除粉丝成功") : EnhancedResult.error("删除粉丝失败");
@@ -143,10 +139,7 @@ public class FanUserController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
-    @OperationLog(
-            module = "粉丝管理",
-            type = OperationLog.OperationType.DELETE,
-            description = "批量删除粉丝")
+    @OperationLog(module = "粉丝管理", type = OperationLog.OperationType.DELETE, description = "批量删除粉丝")
     public EnhancedResult<String> batchDeleteFan(@RequestBody List<Long> ids) {
         boolean result = fanUserService.removeByIds(ids);
         return result ? EnhancedResult.success("批量删除粉丝成功") : EnhancedResult.error("批量删除粉丝失败");

@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ai.cloud.common.core.response.EnhancedResult;
-import com.ai.cloud.common.log.annotation.OperationLog;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,8 +31,7 @@ public class StartableProcessController {
     private final RepositoryService repositoryService;
 
     /**
-     * 获取可发起的流程列表
-     * 查询所有已激活的流程定义
+     * 获取可发起的流程列表 查询所有已激活的流程定义
      *
      * @return EnhancedResult<List<Map<String, Object>>> 可发起的流程列表，包含KEY、名称、版本、描述、分类和部署ID
      * @author libin

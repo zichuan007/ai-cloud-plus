@@ -52,8 +52,7 @@ public class NotificationConfigController {
     @GetMapping("/channels")
     public EnhancedResult<List<NotificationChannelVO>> getChannels() {
         List<NotificationChannelVO> channels =
-                notificationChannelConverter.toVOList(
-                        List.copyOf(channelMap.values()));
+                notificationChannelConverter.toVOList(List.copyOf(channelMap.values()));
 
         return EnhancedResult.success(channels);
     }

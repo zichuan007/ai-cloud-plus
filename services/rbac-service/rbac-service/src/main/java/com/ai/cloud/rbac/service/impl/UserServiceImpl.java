@@ -3,6 +3,7 @@ package com.ai.cloud.rbac.service.impl;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,8 @@ import com.ai.cloud.rbac.service.IPasswordHistoryService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.PasswordService;
 import com.ai.cloud.rbac.service.UserCacheService;
+import com.ai.cloud.rbac.service.thirdparty.DingtalkContactClient;
+import com.ai.cloud.rbac.service.thirdparty.FeishuContactClient;
 
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +47,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     private final JwtUtil jwtUtil;
     private final PasswordService passwordService;
     private final UserCacheService userCacheService;
+    private final FeishuContactClient feishuContactClient;
+    private final DingtalkContactClient dingtalkContactClient;
 
     @Value("${app.password-history.check-count:3}")
     private int passwordHistoryCheckCount;
@@ -201,6 +206,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             userMapper.insert(user);
             addPasswordToHistory(user.getId(), user.getPassword());
             userCacheService.addToBloomFilter(user.getUsername());
+
+            // 5. 异步绑定第三方 ID
+            if (user.getPhone() != null && !user.getPhone().isEmpty()) {
+                asyncBindThirdPartyIds(user.getId(), user.getPhone());
+            }
         } else {
             userMapper.updateById(user);
             // 更新后清除缓存
@@ -242,5 +252,38 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     public String encodePassword(String rawPassword) {
         return passwordService.encode(rawPassword);
+    }
+
+    /** 异步绑定第三方通讯录 ID。 不阻塞主流程，失败仅记录日志。 */
+    @Async
+    public void asyncBindThirdPartyIds(Long userId, String phone) {
+        log.info("开始异步绑定第三方 ID: userId={}, phone={}", userId, phone);
+        try {
+            // 1. 绑定飞书
+            String feishuOpenId = feishuContactClient.getOpenIdByMobile(phone);
+            if (feishuOpenId != null) {
+                User updateUser = new User();
+                updateUser.setFeishuOpenId(feishuOpenId);
+                userMapper.update(
+                        updateUser,
+                        new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
+                                .eq("id", userId));
+                log.info("飞书 ID 绑定成功: userId={}, openId={}", userId, feishuOpenId);
+            }
+
+            // 2. 绑定钉钉
+            String dingtalkUserId = dingtalkContactClient.getUserIdByMobile(phone);
+            if (dingtalkUserId != null) {
+                User updateUser = new User();
+                updateUser.setDingtalkUserid(dingtalkUserId);
+                userMapper.update(
+                        updateUser,
+                        new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
+                                .eq("id", userId));
+                log.info("钉钉 ID 绑定成功: userId={}, userid={}", userId, dingtalkUserId);
+            }
+        } catch (Exception e) {
+            log.error("异步绑定第三方 ID 失败: userId={}, phone={}", userId, phone, e);
+        }
     }
 }

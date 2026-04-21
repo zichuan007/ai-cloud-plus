@@ -14,6 +14,7 @@ import com.alibaba.fastjson2.JSONObject;
 
 import com.ai.cloud.workflow.dao.entity.WfNodeAssigneeConfig;
 import com.ai.cloud.workflow.dao.mapper.WfNodeAssigneeConfigMapper;
+import com.ai.cloud.workflow.exception.AssigneeResolveException;
 import com.ai.cloud.workflow.service.strategy.AssigneeStrategyFactory;
 import com.ai.cloud.workflow.service.strategy.ProcessContext;
 
@@ -62,11 +63,12 @@ public class CustomTaskAssignmentHandler implements TaskListener {
             // 但这里是 TaskListener，不是 ExecutionListener，所以需要适配
             List<Long> userIds = resolveAssignees(config, delegateTask);
 
-            // 4. 空值容灾处理
+            // 4. 校验审批人是否为空 (Fail-Fast 原则)
             if (userIds == null || userIds.isEmpty()) {
-                log.warn("节点 [{}] 未解析到审批人，执行空处理策略: {}", nodeId, config.getEmptyHandler());
-                handleEmptyAssignees(delegateTask, config.getEmptyHandler());
-                return;
+                String errorMsg =
+                        String.format("流程配置错误：节点 [%s] 未解析到审批人，已阻断流程。请检查节点配置或发起人数据。", nodeId);
+                log.error(errorMsg);
+                throw new AssigneeResolveException(nodeId, config.getAssigneeType(), errorMsg);
             }
 
             // 5. 设置流程变量，供 BPMN 多实例配置使用
@@ -82,15 +84,12 @@ public class CustomTaskAssignmentHandler implements TaskListener {
                     userIdStrs,
                     config.getSignType());
 
+        } catch (AssigneeResolveException e) {
+            // 审批人解析异常直接向上抛出，阻断流程
+            throw e;
         } catch (Exception e) {
             log.error("任务分配失败: 任务ID={}, 错误={}", delegateTask.getId(), e.getMessage(), e);
-            // 降级处理：分配给系统管理员 (userId=1)
-            try {
-                taskService.addCandidateUser(delegateTask.getId(), "1");
-                log.warn("已降级分配给系统管理员");
-            } catch (Exception ex) {
-                log.error("降级分配也失败", ex);
-            }
+            throw new RuntimeException("任务分配失败，流程已回滚", e);
         }
     }
 
@@ -128,43 +127,6 @@ public class CustomTaskAssignmentHandler implements TaskListener {
         } catch (Exception e) {
             log.error("审批人解析失败: 节点={}, 类型={}", config.getNodeId(), config.getAssigneeType(), e);
             return java.util.Collections.emptyList();
-        }
-    }
-
-    /** 空值容灾处理 */
-    private void handleEmptyAssignees(DelegateTask task, String handler) {
-        String taskId = task.getId();
-        switch (handler != null ? handler : "TO_ADMIN") {
-            case "TO_ADMIN":
-                taskService.addCandidateUser(taskId, "1");
-                log.info("空处理：转交系统管理员");
-                break;
-            case "SKIP":
-                taskService.complete(taskId);
-                log.info("空处理：自动跳过节点");
-                break;
-            case "REJECT":
-                String rejectStarterId = getStringVariable(task.getVariables(), "initiatorId");
-                if (rejectStarterId != null && !rejectStarterId.isEmpty()) {
-                    taskService.addCandidateUser(taskId, rejectStarterId);
-                    log.info("空处理：驳回至发起人，发起人ID={}", rejectStarterId);
-                } else {
-                    taskService.addCandidateUser(taskId, "1");
-                    log.warn("空处理：未找到发起人ID，默认转交管理员");
-                }
-                break;
-            case "TO_INITIATOR":
-                String starterId = getStringVariable(task.getVariables(), "initiatorId");
-                if (starterId != null) {
-                    taskService.addCandidateUser(taskId, starterId);
-                    log.info("空处理：转交发起人");
-                } else {
-                    taskService.addCandidateUser(taskId, "1");
-                }
-                break;
-            default:
-                taskService.addCandidateUser(taskId, "1");
-                log.warn("空处理：未知策略 {}，默认转交管理员", handler);
         }
     }
 

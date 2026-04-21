@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.WechatAccountDto;
 import com.ai.cloud.wechat.oas.dao.entity.WechatAccount;
 
 /**
- * 微信公众号账号转换器
- * 负责 WechatAccount 实体与 WechatAccountDto 之间的转换
+ * 微信公众号账号转换器 负责 WechatAccount 实体与 WechatAccountDto 之间的转换
  *
  * @author libin
  * @version V1.0

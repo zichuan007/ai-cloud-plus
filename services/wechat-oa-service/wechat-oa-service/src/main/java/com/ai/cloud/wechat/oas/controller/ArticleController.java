@@ -76,8 +76,7 @@ public class ArticleController {
 
         IPage<Article> articlePage = articleService.page(pageObj, wrapper);
 
-        List<ArticleDto> dtoList =
-                articleConverter.toDTOList(articlePage.getRecords());
+        List<ArticleDto> dtoList = articleConverter.toDTOList(articlePage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,
@@ -215,10 +214,7 @@ public class ArticleController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
-    @OperationLog(
-            module = "图文管理",
-            type = OperationLog.OperationType.DELETE,
-            description = "批量删除图文")
+    @OperationLog(module = "图文管理", type = OperationLog.OperationType.DELETE, description = "批量删除图文")
     public EnhancedResult<String> batchDeleteArticle(@RequestBody List<Long> ids) {
         boolean result = articleService.removeByIds(ids);
         return result ? EnhancedResult.success("批量删除图文成功") : EnhancedResult.error("批量删除图文失败");

@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.UserTagDto;
 import com.ai.cloud.wechat.oas.dao.entity.UserTag;
 
 /**
- * 用户标签转换器
- * 负责 UserTag 实体与 UserTagDto 之间的转换
+ * 用户标签转换器 负责 UserTag 实体与 UserTagDto 之间的转换
  *
  * @author libin
  * @version V1.0

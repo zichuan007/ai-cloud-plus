@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.FanUserDto;
 import com.ai.cloud.wechat.oas.dao.entity.FanUser;
 
 /**
- * 粉丝用户转换器
- * 负责 FanUser 实体与 FanUserDto 之间的转换
+ * 粉丝用户转换器 负责 FanUser 实体与 FanUserDto 之间的转换
  *
  * @author libin
  * @version V1.0

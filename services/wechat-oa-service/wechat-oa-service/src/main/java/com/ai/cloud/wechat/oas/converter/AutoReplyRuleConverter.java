@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.AutoReplyRuleDto;
 import com.ai.cloud.wechat.oas.dao.entity.AutoReplyRule;
 
 /**
- * 自动回复规则转换器
- * 负责 AutoReplyRule 实体与 AutoReplyRuleDto 之间的转换
+ * 自动回复规则转换器 负责 AutoReplyRule 实体与 AutoReplyRuleDto 之间的转换
  *
  * @author libin
  * @version V1.0

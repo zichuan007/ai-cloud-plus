@@ -47,6 +47,12 @@ public class User extends BaseEntity {
     @Sensitive(type = DesensitizedType.PHONE)
     private String phone;
 
+    /** 飞书 Open ID */
+    private String feishuOpenId;
+
+    /** 钉钉 User ID */
+    private String dingtalkUserid;
+
     /** 头像 */
     private String avatar;
 

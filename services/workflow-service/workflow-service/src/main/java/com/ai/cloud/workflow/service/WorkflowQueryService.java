@@ -74,8 +74,7 @@ public interface WorkflowQueryService {
      * @param userId 用户ID
      * @return 流程统计信息
      */
-    UserProcessStatsVO getProcessStatistics(
-            Long tenantId, Long userId);
+    UserProcessStatsVO getProcessStatistics(Long tenantId, Long userId);
 
     /**
      * 查询指定用户的待办任务数量
@@ -102,8 +101,7 @@ public interface WorkflowQueryService {
      * @param tenantId 租户ID
      * @return 流程定义信息
      */
-    ProcessDefinition getProcessDefinition(
-            String processDefinitionKey, Long tenantId);
+    ProcessDefinition getProcessDefinition(String processDefinitionKey, Long tenantId);
 
     /**
      * 获取流程变量

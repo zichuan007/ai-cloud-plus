@@ -11,6 +11,7 @@ import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
 import com.ai.cloud.workflow.api.dto.ProcessInstanceUpdateContext;
 import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
 import com.ai.cloud.workflow.dao.mapper.WfProcessApprovalRecordsMapper;
+import com.ai.cloud.workflow.enums.ApprovalActionEnum;
 import com.ai.cloud.workflow.service.ApprovalRecordService;
 import com.ai.cloud.workflow.service.PersonalProcessQueryService;
 import com.ai.cloud.workflow.service.WorkflowApprovalRecordService;
@@ -133,11 +134,11 @@ public class ApprovalRecordServiceImpl
     }
 
     private String determineProcessStatus(ApprovalActionContext context) {
-        // 根据审批动作确定流程状态
-        switch (context.getApprovalAction()) {
-            case "REJECT":
+        ApprovalActionEnum action = ApprovalActionEnum.getByCode(context.getApprovalAction());
+        switch (action) {
+            case REJECT:
                 return "REJECTED";
-            case "TERMINATE":
+            case TERMINATE:
                 return "TERMINATED";
             default:
                 return "RUNNING"; // 默认为运行中，实际状态由流程引擎决定

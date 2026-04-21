@@ -121,9 +121,7 @@ public class FanUserServiceImpl extends ServiceImpl<FanUserMapper, FanUser>
         }
     }
 
-    /**
-     * 保存或更新粉丝用户信息
-     */
+    /** 保存或更新粉丝用户信息 */
     private void saveOrUpdateFanUser(Long accountId, JSONObject userInfo) {
         String openId = userInfo.getString("openid");
         if (openId == null || openId.isEmpty()) {
@@ -150,7 +148,7 @@ public class FanUserServiceImpl extends ServiceImpl<FanUserMapper, FanUser>
         fan.setCity(userInfo.getString("city"));
         fan.setLanguage(userInfo.getString("language"));
         fan.setSubscribeStatus(userInfo.getInteger("subscribe"));
-        
+
         // 处理关注时间 (时间戳转 LocalDateTime)
         Long subscribeTime = userInfo.getLong("subscribe_time");
         if (subscribeTime != null) {

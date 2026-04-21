@@ -11,10 +11,11 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
-import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+
+import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,16 +38,12 @@ public class WechatApiClient {
 
     private final RestTemplate restTemplate = new RestTemplate();
 
-    /**
-     * 获取默认账号的 access_token
-     */
+    /** 获取默认账号的 access_token */
     public String getDefaultAccessToken() {
         return getAccessToken(appId, appSecret);
     }
 
-    /**
-     * 获取 access_token (支持多账号)
-     */
+    /** 获取 access_token (支持多账号) */
     public String getAccessToken(String appId, String appSecret) {
 
         String url =
@@ -73,9 +70,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 获取用户详情
-     */
+    /** 获取用户详情 */
     public JSONObject getUserInfo(String accessToken, String openId) {
 
         String url =
@@ -92,9 +87,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 批量获取用户详情
-     */
+    /** 批量获取用户详情 */
     public JSONObject batchGetUserInfo(String accessToken, JSONArray userList) {
 
         String url =
@@ -119,9 +112,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 发布菜单
-     */
+    /** 发布菜单 */
     public boolean publishMenu(String accessToken, String menuJson) {
 
         String url =
@@ -154,9 +145,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 上传素材
-     */
+    /** 上传素材 */
     public JSONObject uploadMaterial(String accessToken, String type, String filePath) {
 
         String url =
@@ -184,9 +173,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 获取粉丝列表
-     */
+    /** 获取粉丝列表 */
     public JSONObject getFans(String accessToken, String nextOpenId) {
 
         String url =
@@ -203,9 +190,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 获取标签列表
-     */
+    /** 获取标签列表 */
     public JSONObject getTags(String accessToken) {
 
         String url =
@@ -221,9 +206,7 @@ public class WechatApiClient {
         }
     }
 
-    /**
-     * 发布图文消息
-     */
+    /** 发布图文消息 */
     public boolean publishArticle(String accessToken, String articlesJson) {
 
         String url =
@@ -255,5 +238,4 @@ public class WechatApiClient {
             return false;
         }
     }
-
 }

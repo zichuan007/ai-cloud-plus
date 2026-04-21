@@ -13,15 +13,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.wechat.oas.api.dto.MaterialDto;
 import com.ai.cloud.wechat.oas.converter.MaterialConverter;
 import com.ai.cloud.wechat.oas.dao.entity.Material;
 import com.ai.cloud.wechat.oas.service.IMaterialService;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,11 +47,11 @@ public class MaterialController {
     /**
      * 分页查询素材列表
      *
-     * @param page      页码
-     * @param pageSize  每页条数
+     * @param page 页码
+     * @param pageSize 每页条数
      * @param accountId 公众号ID
-     * @param type      素材类型（可选）
-     * @param name      素材名称（可选）
+     * @param type 素材类型（可选）
+     * @param name 素材名称（可选）
      * @return EnhancedResult<List < MaterialDto>> 素材分页列表
      * @author libin
      * @date 2026-04-17 00:00
@@ -77,8 +78,7 @@ public class MaterialController {
 
         IPage<Material> materialPage = materialService.page(pageObj, wrapper);
 
-        List<MaterialDto> dtoList =
-                materialConverter.toDTOList(materialPage.getRecords());
+        List<MaterialDto> dtoList = materialConverter.toDTOList(materialPage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,
@@ -109,10 +109,10 @@ public class MaterialController {
      * 上传素材
      *
      * @param accountId 公众号ID
-     * @param type      素材类型
-     * @param name      素材名称
-     * @param category  素材分类（可选）
-     * @param file      上传的文件
+     * @param type 素材类型
+     * @param name 素材名称
+     * @param category 素材分类（可选）
+     * @param file 上传的文件
      * @return EnhancedResult<String> 上传结果消息
      * @author libin
      * @date 2026-04-17 00:00
@@ -212,14 +212,10 @@ public class MaterialController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
-    @OperationLog(
-            module = "素材管理",
-            type = OperationLog.OperationType.DELETE,
-            description = "批量删除素材")
+    @OperationLog(module = "素材管理", type = OperationLog.OperationType.DELETE, description = "批量删除素材")
     public EnhancedResult<String> batchDeleteMaterial(@RequestBody List<Long> ids) {
 
         boolean result = materialService.removeByIds(ids);
         return result ? EnhancedResult.success("批量删除素材成功") : EnhancedResult.error("批量删除素材失败");
     }
-
 }

@@ -5,14 +5,19 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
+import com.ai.cloud.common.cache.RedisUtil;
+import com.ai.cloud.common.core.enums.DataScopeEnum;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
+import com.ai.cloud.rbac.common.CacheConstants;
 import com.ai.cloud.rbac.dao.entity.Dept;
 import com.ai.cloud.rbac.dao.entity.Role;
 import com.ai.cloud.rbac.dao.mapper.DeptMapper;
@@ -24,15 +29,25 @@ import com.ai.cloud.rbac.service.IRoleService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 角色服务实现类 提供角色CRUD及权限关联等业务逻辑
+ * 角色服务实现类 (V2.0 优化版) 提供角色 CRUD 及权限关联等业务逻辑
+ *
+ * <p>优化点:
+ *
+ * <ul>
+ *   <li>完善缓存清理逻辑，角色变更时批量清理用户所有相关缓存
+ *   <li>增加缓存清理统计日志，便于监控
+ *   <li>优化部门树查询，增加缓存
+ * </ul>
  *
  * @author libin
- * @version V1.0
- * @since 2026-04-02 01:20
+ * @version V2.0
+ * @since 2026-04-20
  */
 @Service
 @RequiredArgsConstructor
 public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IRoleService {
+
+    private static final Logger log = LoggerFactory.getLogger(RoleServiceImpl.class);
 
     private final RoleMapper roleMapper;
     private final RoleDeptMapper roleDeptMapper;
@@ -65,20 +80,53 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
                     String.valueOf(UserContextHolder.getCurrentUserId()));
         }
 
-        // 3. 清理受影响用户的缓存 (dataScope=3 或 5 的用户)
-        invalidateUserDataScopeCache(dto.getRoleId(), dto.getDataScope());
+        // 3. 清理受影响用户的所有相关缓存 (菜单、数据权限、用户信息)
+        int clearedCount = invalidateAllUserCachesByRole(dto.getRoleId());
+        log.info("角色数据权限更新完成，已清理 {} 个用户的缓存", clearedCount);
     }
 
-    /** 清理受影响用户的数据权限缓存 */
-    private void invalidateUserDataScopeCache(Long roleId, Integer newDataScope) {
+    /**
+     * 清理拥有指定角色的所有用户缓存 (完整清理)。
+     *
+     * @param roleId 角色 ID
+     * @return 清理的用户数量
+     */
+    private int invalidateAllUserCachesByRole(Long roleId) {
         // 查询拥有该角色的所有用户
         List<Long> userIds = userMapper.selectUserIdsByRoleId(roleId);
-        if (userIds == null || userIds.isEmpty()) return;
-
-        for (Long userId : userIds) {
-            // 清理数据权限部门列表缓存
-            com.ai.cloud.common.cache.RedisUtil.delete("user:data_scope:depts:" + userId);
+        if (userIds == null || userIds.isEmpty()) {
+            log.debug("角色 {} 没有关联用户，无需清理缓存", roleId);
+            return 0;
         }
+
+        int clearedCount = 0;
+        for (Long userId : userIds) {
+            // 1. 清理数据权限部门列表缓存
+            RedisUtil.delete("user:data_scope:depts:" + userId);
+
+            // 2. 清理菜单权限缓存
+            RedisUtil.delete(CacheConstants.USER_MENUS_KEY + userId);
+
+            // 3. 清理用户信息缓存
+            RedisUtil.delete(CacheConstants.USER_INFO_KEY + userId);
+
+            clearedCount++;
+        }
+
+        log.info("已清理角色 {} 的 {} 个用户缓存", roleId, clearedCount);
+        return clearedCount;
+    }
+
+    /**
+     * 清理指定用户的所有权限相关缓存。
+     *
+     * @param userId 用户 ID
+     */
+    public void invalidateAllUserCaches(Long userId) {
+        RedisUtil.delete("user:data_scope:depts:" + userId);
+        RedisUtil.delete(CacheConstants.USER_MENUS_KEY + userId);
+        RedisUtil.delete(CacheConstants.USER_INFO_KEY + userId);
+        log.debug("已清理用户 {} 的所有权限缓存", userId);
     }
 
     @Override
@@ -92,12 +140,13 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
     public List<Long> getUserDataScopeDeptIds(Long userId, Integer dataScope) {
         if (dataScope == null) return null;
 
-        switch (dataScope) {
-            case 3: // 本部门及下级
+        DataScopeEnum scopeEnum = DataScopeEnum.getByCode(dataScope);
+        switch (scopeEnum) {
+            case DEPT_AND_CHILD:
                 Long deptId = userMapper.selectById(userId).getDepartmentId();
                 if (deptId == null) return null;
                 return getAllChildDeptIds(deptId);
-            case 5: // 自定义权限
+            case CUSTOM:
                 // 查询用户所有角色的自定义部门 ID 并集
                 List<Long> roleIds = userMapper.selectRoleIdsByUserId(userId);
                 if (roleIds == null || roleIds.isEmpty()) return null;

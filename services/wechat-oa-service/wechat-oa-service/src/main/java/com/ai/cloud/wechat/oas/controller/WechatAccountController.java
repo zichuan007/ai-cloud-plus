@@ -75,8 +75,7 @@ public class WechatAccountController {
 
         IPage<WechatAccount> accountPage = accountService.page(pageObj, wrapper);
 
-        List<WechatAccountDto> dtoList =
-                wechatAccountConverter.toDTOList(accountPage.getRecords());
+        List<WechatAccountDto> dtoList = wechatAccountConverter.toDTOList(accountPage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,

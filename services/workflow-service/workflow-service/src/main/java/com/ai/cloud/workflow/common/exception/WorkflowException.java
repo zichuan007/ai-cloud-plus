@@ -2,7 +2,8 @@ package com.ai.cloud.workflow.common.exception;
 
 /**
  * 工作流业务异常类
- * <p>用于封装工作流引擎操作过程中的业务级错误，如流程定义不存在、任务无权操作等。</p>
+ *
+ * <p>用于封装工作流引擎操作过程中的业务级错误，如流程定义不存在、任务无权操作等。
  *
  * @author libin
  * @version V1.0

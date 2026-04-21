@@ -143,8 +143,7 @@ public class ProcessInstanceController extends BaseController {
     }
 
     /**
-     * 获取流程实例高亮运行图
-     * 路径：GET /api/workflow/instances/{id}/diagram
+     * 获取流程实例高亮运行图 路径：GET /api/workflow/instances/{id}/diagram
      *
      * @param id 流程实例ID
      * @return ResponseEntity<byte[]> 高亮流程图PNG图片字节流
@@ -164,8 +163,8 @@ public class ProcessInstanceController extends BaseController {
                         .body("无法生成流程图：XML 中可能缺少图形坐标信息 (BPMNDiagram)".getBytes());
             }
 
-            // 读取字节
-            byte[] diagramBytes = readAllBytes(diagramStream);
+            // 读取字节 (Java 9+)
+            byte[] diagramBytes = diagramStream.readAllBytes();
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE)
@@ -182,17 +181,6 @@ public class ProcessInstanceController extends BaseController {
                 }
             }
         }
-    }
-
-    // 辅助方法：兼容 Java 8 读取流
-    private byte[] readAllBytes(InputStream inputStream) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        int nRead;
-        byte[] data = new byte[4096];
-        while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
-            buffer.write(data, 0, nRead);
-        }
-        return buffer.toByteArray();
     }
 
     /**
@@ -292,8 +280,7 @@ public class ProcessInstanceController extends BaseController {
     }
 
     /**
-     * 获取流程流转时间轴 (统一列表，时间倒序)
-     * GET /api/workflow/instances/{id}/timeline
+     * 获取流程流转时间轴 (统一列表，时间倒序) GET /api/workflow/instances/{id}/timeline
      *
      * @param id 流程实例ID
      * @return EnhancedResult<List<FlowNodeRecordVO>> 流程节点流转记录列表

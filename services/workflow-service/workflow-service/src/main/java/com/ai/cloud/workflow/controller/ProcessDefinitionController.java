@@ -59,8 +59,7 @@ public class ProcessDefinitionController {
     private static final Duration CACHE_DURATION = Duration.ofMinutes(30);
 
     /**
-     * 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流)
-     * 从BPMN文件中自动解析流程信息，无需用户填写表单
+     * 导入BPMN文件 (幂等性保护 + 操作日志 + Sentinel 限流) 从BPMN文件中自动解析流程信息，无需用户填写表单
      *
      * @param file BPMN文件
      * @return EnhancedResult<String> 导入成功后的流程定义ID
@@ -168,8 +167,8 @@ public class ProcessDefinitionController {
                 return ResponseEntity.notFound().build();
             }
 
-            // 3. 读取字节 (兼容 Java 8 写法)
-            byte[] diagramBytes = readAllBytes(diagramStream);
+            // 3. 读取字节 (Java 9+)
+            byte[] diagramBytes = diagramStream.readAllBytes();
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.IMAGE_PNG_VALUE)
@@ -187,17 +186,6 @@ public class ProcessDefinitionController {
                 }
             }
         }
-    }
-
-    // 辅助方法：兼容 Java 8 读取流
-    private byte[] readAllBytes(InputStream inputStream) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        int nRead;
-        byte[] data = new byte[4096];
-        while ((nRead = inputStream.read(data, 0, data.length)) != -1) {
-            buffer.write(data, 0, nRead);
-        }
-        return buffer.toByteArray();
     }
 
     /**

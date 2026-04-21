@@ -147,3 +147,9 @@ gateway:
   security:
     sign-secret: gateway-sign-secret-change-me
     signature-max-age-ms: 5000
+
+# 内部服务互调鉴权配置
+internal:
+  auth:
+    secret: internal-service-secret-2026
+    max-age-ms: 5000

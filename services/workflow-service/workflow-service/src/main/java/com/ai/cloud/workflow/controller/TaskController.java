@@ -8,8 +8,8 @@ import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
-import org.flowable.task.api.Task;
 import org.flowable.engine.TaskService;
+import org.flowable.task.api.Task;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -371,8 +371,7 @@ public class TaskController extends BaseController {
             @RequestBody(required = false) Map<String, Object> variables) {
 
         Long userId = UserContextHolder.getCurrentUserId();
-        Task task =
-                taskService.createTaskQuery().taskId(taskId).singleResult();
+        Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
 
         if (task == null) {
             return EnhancedResult.error("任务不存在");

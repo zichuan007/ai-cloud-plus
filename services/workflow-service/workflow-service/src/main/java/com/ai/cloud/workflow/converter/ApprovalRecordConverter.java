@@ -49,8 +49,6 @@ public class ApprovalRecordConverter {
             return Collections.emptyList();
         }
 
-        return voList.stream()
-                .map(this::toEntity)
-                .collect(Collectors.toList());
+        return voList.stream().map(this::toEntity).collect(Collectors.toList());
     }
 }

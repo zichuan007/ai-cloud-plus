@@ -61,8 +61,7 @@ public class UserTagController {
         wrapper.orderByDesc("create_time");
 
         List<UserTag> tags = userTagService.list(wrapper);
-        List<UserTagDto> dtoList =
-                userTagConverter.toDTOList(tags);
+        List<UserTagDto> dtoList = userTagConverter.toDTOList(tags);
 
         return EnhancedResult.success(dtoList);
     }
@@ -157,10 +156,7 @@ public class UserTagController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
-    @OperationLog(
-            module = "标签管理",
-            type = OperationLog.OperationType.DELETE,
-            description = "批量删除标签")
+    @OperationLog(module = "标签管理", type = OperationLog.OperationType.DELETE, description = "批量删除标签")
     public EnhancedResult<String> batchDeleteTag(@RequestBody List<Long> ids) {
         boolean result = userTagService.removeByIds(ids);
         return result ? EnhancedResult.success("批量删除标签成功") : EnhancedResult.error("批量删除标签失败");

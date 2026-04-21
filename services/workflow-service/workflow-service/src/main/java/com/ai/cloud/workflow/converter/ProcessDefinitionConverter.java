@@ -51,8 +51,6 @@ public class ProcessDefinitionConverter {
             return Collections.emptyList();
         }
 
-        return definitions.stream()
-                .map(this::toVO)
-                .collect(Collectors.toList());
+        return definitions.stream().map(this::toVO).collect(Collectors.toList());
     }
 }

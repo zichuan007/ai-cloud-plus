@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.ArticleDto;
 import com.ai.cloud.wechat.oas.dao.entity.Article;
 
 /**
- * 图文文章转换器
- * 负责 Article 实体与 ArticleDto 之间的转换
+ * 图文文章转换器 负责 Article 实体与 ArticleDto 之间的转换
  *
  * @author libin
  * @version V1.0

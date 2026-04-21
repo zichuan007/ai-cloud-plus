@@ -72,8 +72,7 @@ public class AutoReplyRuleController {
 
         IPage<AutoReplyRule> rulePage = ruleService.page(pageObj, wrapper);
 
-        List<AutoReplyRuleDto> dtoList =
-                autoReplyRuleConverter.toDTOList(rulePage.getRecords());
+        List<AutoReplyRuleDto> dtoList = autoReplyRuleConverter.toDTOList(rulePage.getRecords());
 
         return EnhancedResult.successPage(
                 dtoList,

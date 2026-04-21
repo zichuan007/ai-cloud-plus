@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.ai.cloud.common.core.enums.ChannelEnum;
 import com.ai.cloud.workflow.api.vo.NotificationChannelVO;
 import com.ai.cloud.workflow.service.notification.NotificationChannel;
 
@@ -48,9 +49,7 @@ public class NotificationChannelConverter {
             return Collections.emptyList();
         }
 
-        return channels.stream()
-                .map(this::toVO)
-                .collect(Collectors.toList());
+        return channels.stream().map(this::toVO).collect(Collectors.toList());
     }
 
     /**
@@ -60,15 +59,6 @@ public class NotificationChannelConverter {
      * @return 渠道名称
      */
     private String getChannelName(String code) {
-        if ("feishu".equals(code)) {
-            return "飞书";
-        }
-        if ("dingtalk".equals(code)) {
-            return "钉钉";
-        }
-        if ("wechat_work".equals(code)) {
-            return "企业微信";
-        }
-        return code;
+        return ChannelEnum.getDescriptionByCode(code);
     }
 }

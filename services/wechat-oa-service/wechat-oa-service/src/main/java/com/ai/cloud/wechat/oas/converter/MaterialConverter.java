@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.MaterialDto;
 import com.ai.cloud.wechat.oas.dao.entity.Material;
 
 /**
- * 素材转换器
- * 负责 Material 实体与 MaterialDto 之间的转换
+ * 素材转换器 负责 Material 实体与 MaterialDto 之间的转换
  *
  * @author libin
  * @version V1.0

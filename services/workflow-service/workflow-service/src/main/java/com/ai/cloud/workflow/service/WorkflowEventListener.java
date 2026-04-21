@@ -1,6 +1,9 @@
 package com.ai.cloud.workflow.service;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.flowable.common.engine.api.delegate.event.FlowableEntityEvent;
 import org.flowable.common.engine.api.delegate.event.FlowableEvent;
@@ -9,6 +12,7 @@ import org.flowable.engine.RuntimeService;
 import org.flowable.task.api.history.HistoricTaskInstance;
 import org.springframework.stereotype.Component;
 
+import com.ai.cloud.common.core.enums.ChannelEnum;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.workflow.api.client.IRbacUserClient;
 import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
@@ -133,6 +137,12 @@ public class WorkflowEventListener implements FlowableEventListener {
                             "【%s】%n流程：%s%n节点：%s%n发起人：%s%n请及时处理",
                             title, task.getProcessInstanceId(), task.getName(), initiatorName);
 
+            // 提取所有渠道代码
+            List<String> allChannels =
+                    Arrays.stream(ChannelEnum.values())
+                            .map(ChannelEnum::getCode)
+                            .collect(Collectors.toList());
+
             notificationDispatchService.dispatchNotification(
                     task.getProcessInstanceId(),
                     task.getId(),
@@ -141,7 +151,7 @@ public class WorkflowEventListener implements FlowableEventListener {
                     getUserNameById(receiverId),
                     title,
                     content,
-                    java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
+                    allChannels,
                     java.util.Collections.emptyMap());
         } catch (Exception e) {
             log.error("发送任务通知失败: taskId={}, receiverId={}", task.getId(), receiverId, e);
@@ -164,6 +174,11 @@ public class WorkflowEventListener implements FlowableEventListener {
                             "【%s】%n流程：%s%n节点：%s%n审批人：%s",
                             title, task.getProcessInstanceId(), task.getName(), approverName);
 
+            List<String> allChannels =
+                    Arrays.stream(ChannelEnum.values())
+                            .map(ChannelEnum::getCode)
+                            .collect(Collectors.toList());
+
             notificationDispatchService.dispatchNotification(
                     task.getProcessInstanceId(),
                     task.getId(),
@@ -172,7 +187,7 @@ public class WorkflowEventListener implements FlowableEventListener {
                     initiatorName,
                     title,
                     content,
-                    java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
+                    allChannels,
                     java.util.Collections.emptyMap());
         } catch (Exception e) {
             log.error(
@@ -194,6 +209,11 @@ public class WorkflowEventListener implements FlowableEventListener {
 
             String content = String.format("【流程已完结】%n流程实例：%s%n结果：已通过%n感谢您的使用", processInstanceId);
 
+            List<String> allChannels =
+                    Arrays.stream(ChannelEnum.values())
+                            .map(ChannelEnum::getCode)
+                            .collect(Collectors.toList());
+
             notificationDispatchService.dispatchNotification(
                     processInstanceId,
                     null,
@@ -202,7 +222,7 @@ public class WorkflowEventListener implements FlowableEventListener {
                     initiatorName,
                     "流程已完结",
                     content,
-                    java.util.Arrays.asList("feishu", "dingtalk", "wechat_work"),
+                    allChannels,
                     java.util.Collections.emptyMap());
         } catch (Exception e) {
             log.error("发送流程完结通知失败: processInstanceId={}", processInstanceId, e);

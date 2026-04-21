@@ -103,6 +103,7 @@ jwt:
 
 # 自定义配置
 app:
+  frontend-url: http://localhost:5173 # 前端地址，用于拼接通知跳转链接
   workflow:
     approval-group:
       max-assignees: 5
@@ -115,3 +116,9 @@ gateway:
   security:
     sign-secret: gateway-sign-secret-change-me
     signature-max-age-ms: 5000
+
+# 内部服务互调鉴权配置
+internal:
+  auth:
+    secret: internal-service-secret-2026
+    max-age-ms: 5000

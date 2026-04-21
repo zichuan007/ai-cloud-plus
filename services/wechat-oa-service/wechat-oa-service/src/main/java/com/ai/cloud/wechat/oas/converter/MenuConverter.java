@@ -11,8 +11,7 @@ import com.ai.cloud.wechat.oas.api.dto.MenuDto;
 import com.ai.cloud.wechat.oas.dao.entity.WechatMenu;
 
 /**
- * 微信菜单转换器
- * 负责 WechatMenu 实体与 MenuDto 之间的转换
+ * 微信菜单转换器 负责 WechatMenu 实体与 MenuDto 之间的转换
  *
  * @author libin
  * @version V1.0
