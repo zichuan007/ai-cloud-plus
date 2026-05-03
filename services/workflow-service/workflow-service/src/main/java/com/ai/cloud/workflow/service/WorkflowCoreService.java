@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.service;
 
+import java.util.List;
 import java.util.Map;
 
 import com.ai.cloud.workflow.api.vo.AddSignerRequest;
@@ -7,7 +8,7 @@ import com.ai.cloud.workflow.api.vo.ApproveTaskRequest;
 import com.ai.cloud.workflow.api.vo.DelegateTaskRequest;
 import com.ai.cloud.workflow.api.vo.JumpProcessRequest;
 import com.ai.cloud.workflow.api.vo.RecallProcessRequest;
-import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
+import com.ai.cloud.workflow.dao.entity.WfProcessInstance;
 
 /**
  * 工作流核心服务接口 提供高级流程操作（撤回/委派/加签/跳转/挂起）
@@ -74,7 +75,7 @@ public interface WorkflowCoreService {
      * @param processInstanceId 流程实例ID
      * @return 流程实例详情
      */
-    WfProcessInstancesView getProcessInstanceDetail(String processInstanceId);
+    WfProcessInstance getProcessInstanceDetail(String processInstanceId);
 
     /**
      * 获取流程变量
@@ -99,4 +100,37 @@ public interface WorkflowCoreService {
      * @param targetUserId 目标用户ID
      */
     void transferTask(String taskId, Long targetUserId);
+
+    /**
+     * 拿回任务 (Retrieve) 审批人发现误批，在下一节点未处理前将任务拿回
+     *
+     * @param taskId 当前任务ID (下一节点的任务)
+     * @param userId 操作人ID (上一节点的审批人)
+     */
+    void retrieveTask(String taskId, Long userId);
+
+    /**
+     * 催办任务 发送消息催促审批人处理
+     *
+     * @param taskId 任务ID
+     * @param urgerId 催办人ID
+     */
+    void urgeTask(String taskId, Long urgerId);
+
+    /**
+     * 添加抄送 将流程同步给知情人员
+     *
+     * @param processInstanceId 流程实例ID
+     * @param userIds 抄送人ID列表
+     */
+    void addCc(String processInstanceId, List<Long> userIds);
+
+    /**
+     * 批量审批 一次性通过多个任务
+     *
+     * @param taskIds 任务ID列表
+     * @param comment 审批意见
+     * @param userId 审批人ID
+     */
+    void batchApprove(List<String> taskIds, String comment, Long userId);
 }

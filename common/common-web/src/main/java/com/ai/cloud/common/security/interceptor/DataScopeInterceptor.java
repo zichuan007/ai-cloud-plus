@@ -53,6 +53,11 @@ public class DataScopeInterceptor implements InnerInterceptor {
             return;
         }
 
+        // 🔴 新增：如果没有用户上下文（如启动初始化、定时任务），跳过数据权限过滤
+        if (UserContextHolder.getCurrentUserId() == null) {
+            return;
+        }
+
         // 2. 获取当前用户数据权限范围
         Integer dataScope = UserContextHolder.getDataScope();
         if (dataScope == null || dataScope == 1) {

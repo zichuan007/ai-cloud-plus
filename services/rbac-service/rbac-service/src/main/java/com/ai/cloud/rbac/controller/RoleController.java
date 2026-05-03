@@ -50,7 +50,7 @@ import lombok.RequiredArgsConstructor;
  * @since 2026-04-02 01:20
  */
 @RestController
-@RequestMapping("/roles")
+@RequestMapping("/rbac/roles")
 @RequiredArgsConstructor
 public class RoleController extends BaseController {
 

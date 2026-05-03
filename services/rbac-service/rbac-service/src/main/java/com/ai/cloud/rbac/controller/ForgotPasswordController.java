@@ -37,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @RestController
-@RequestMapping("/forgot-password")
+@RequestMapping("/rbac/forgot-password")
 @RequiredArgsConstructor
 public class ForgotPasswordController extends BaseController {
 

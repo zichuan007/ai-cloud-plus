@@ -3,7 +3,7 @@ package com.ai.cloud.workflow.service;
 import java.util.List;
 
 import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
-import com.ai.cloud.workflow.dao.entity.WfProcessApprovalRecords;
+import com.ai.cloud.workflow.dao.entity.WfApprovalRecord;
 
 /**
  * 工作流审批记录服务接口 提供审批记录查询及流程状态更新等业务逻辑
@@ -34,7 +34,7 @@ public interface WorkflowApprovalRecordService {
      * @param processInstanceId 流程实例ID
      * @return 审批记录列表
      */
-    List<WfProcessApprovalRecords> getApprovalRecordsByProcessInstanceId(String processInstanceId);
+    List<WfApprovalRecord> getApprovalRecordsByProcessInstanceId(String processInstanceId);
 
     /**
      * 根据审批人和流程实例ID获取审批记录
@@ -43,8 +43,7 @@ public interface WorkflowApprovalRecordService {
      * @param processInstanceId 流程实例ID
      * @return 审批记录列表
      */
-    List<WfProcessApprovalRecords> getApprovalRecordsByApprover(
-            Long approverId, String processInstanceId);
+    List<WfApprovalRecord> getApprovalRecordsByApprover(Long approverId, String processInstanceId);
 
     /**
      * 获取审批人的待审批记录
@@ -52,7 +51,7 @@ public interface WorkflowApprovalRecordService {
      * @param approverId 审批人ID
      * @return 待审批记录列表
      */
-    List<WfProcessApprovalRecords> getPendingApprovalRecordsByApprover(Long approverId);
+    List<WfApprovalRecord> getPendingApprovalRecordsByApprover(Long approverId);
 
     /**
      * 获取审批人的已审批记录
@@ -60,5 +59,5 @@ public interface WorkflowApprovalRecordService {
      * @param approverId 审批人ID
      * @return 已审批记录列表
      */
-    List<WfProcessApprovalRecords> getApprovedRecordsByApprover(Long approverId);
+    List<WfApprovalRecord> getApprovedRecordsByApprover(Long approverId);
 }

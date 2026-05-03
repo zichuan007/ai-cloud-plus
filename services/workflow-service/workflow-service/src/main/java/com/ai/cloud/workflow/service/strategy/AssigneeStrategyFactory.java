@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.alibaba.fastjson2.JSONObject;
 
-import com.ai.cloud.workflow.dao.entity.WfNodeAssigneeConfig;
+import com.ai.cloud.workflow.dao.entity.WfNodeConfig;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,13 +49,13 @@ public class AssigneeStrategyFactory {
      * @param execution 流程执行上下文
      * @return 审批人用户 ID 列表（去重）
      */
-    public List<Long> resolve(WfNodeAssigneeConfig config, DelegateExecution execution) {
+    public List<Long> resolve(WfNodeConfig config, DelegateExecution execution) {
         if (config == null) {
             log.warn("审批配置为空，返回空列表");
             return Collections.emptyList();
         }
 
-        String type = config.getAssigneeType();
+        String type = config.getAssignType();
         AssigneeResolver resolver = registry.get(type);
         if (resolver == null) {
             log.error("不支持的审批人类型: {}, 已注册类型: {}", type, registry.keySet());
@@ -64,7 +64,7 @@ public class AssigneeStrategyFactory {
 
         try {
             // 解析 JSON 配置
-            JSONObject jsonConfig = JSONObject.parseObject(config.getAssigneeConfig());
+            JSONObject jsonConfig = JSONObject.parseObject(config.getAssignValue());
 
             // 构建上下文 (从 execution 中获取变量)
             ProcessContext context = new ProcessContext();

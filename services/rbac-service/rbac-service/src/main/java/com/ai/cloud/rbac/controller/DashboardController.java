@@ -33,7 +33,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @RestController
-@RequestMapping("/dashboard")
+@RequestMapping("/rbac/dashboard")
 @RequiredArgsConstructor
 public class DashboardController {
 

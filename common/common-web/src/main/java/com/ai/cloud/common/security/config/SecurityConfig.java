@@ -69,18 +69,26 @@ public class SecurityConfig {
                 .authorizeHttpRequests(
                         authz ->
                                 authz.requestMatchers(
-                                                new AntPathRequestMatcher("/auth/login", "POST"))
+                                                new AntPathRequestMatcher(
+                                                        "/rbac/auth/login", "POST"))
                                         .permitAll()
                                         .requestMatchers(
-                                                new AntPathRequestMatcher("/auth/register", "POST"))
+                                                new AntPathRequestMatcher(
+                                                        "/rbac/auth/register", "POST"))
+                                        .permitAll()
+                                        .requestMatchers(
+                                                new AntPathRequestMatcher(
+                                                        "/rbac/forgot-password/**"))
                                         .permitAll()
                                         .requestMatchers(new AntPathRequestMatcher("/actuator/**"))
                                         .permitAll()
                                         .requestMatchers(
-                                                new AntPathRequestMatcher("/auth/refresh", "POST"))
+                                                new AntPathRequestMatcher(
+                                                        "/rbac/auth/refresh", "POST"))
                                         .authenticated()
                                         .requestMatchers(
-                                                new AntPathRequestMatcher("/auth/logout", "POST"))
+                                                new AntPathRequestMatcher(
+                                                        "/rbac/auth/logout", "POST"))
                                         .authenticated()
                                         .anyRequest()
                                         .authenticated())

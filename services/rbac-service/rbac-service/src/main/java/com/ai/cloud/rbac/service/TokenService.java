@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.Set;
 
+import javax.annotation.PostConstruct;
+
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
@@ -106,27 +108,21 @@ public class TokenService {
                     + "\n"
                     + "return #devices";
 
-    private final DefaultRedisScript<String> tokenRotationScript;
-    private final DefaultRedisScript<Long> revokeSessionsScript;
+    private DefaultRedisScript<String> tokenRotationScript;
+    private DefaultRedisScript<Long> revokeSessionsScript;
 
     /** 初始化 Lua 脚本 */
-    public TokenService(
-            JwtUtil jwtUtil, StringRedisTemplate stringRedisTemplate, ObjectMapper objectMapper) {
-        this.jwtUtil = jwtUtil;
-        this.stringRedisTemplate = stringRedisTemplate;
-        this.objectMapper = objectMapper;
+    @PostConstruct
+    public void initScripts() {
+        tokenRotationScript = new DefaultRedisScript<>();
+        tokenRotationScript.setScriptText(TOKEN_ROTATION_LUA_SCRIPT);
+        tokenRotationScript.setResultType(String.class);
 
-        // 初始化 Token 轮转脚本
-        DefaultRedisScript<String> rotationScript = new DefaultRedisScript<>();
-        rotationScript.setScriptText(TOKEN_ROTATION_LUA_SCRIPT);
-        rotationScript.setResultType(String.class);
-        this.tokenRotationScript = rotationScript;
-
-        // 初始化吊销脚本
-        DefaultRedisScript<Long> revokeScript = new DefaultRedisScript<>();
-        revokeScript.setScriptText(REVOKE_SESSIONS_LUA_SCRIPT);
-        revokeScript.setResultType(Long.class);
-        this.revokeSessionsScript = revokeScript;
+        revokeSessionsScript = new DefaultRedisScript<>();
+        revokeSessionsScript.setScriptText(REVOKE_SESSIONS_LUA_SCRIPT);
+        revokeSessionsScript.setResultType(Long.class);
+        
+        log.info("TokenService Lua 脚本初始化完成");
     }
 
     /**

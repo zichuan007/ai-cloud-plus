@@ -34,7 +34,7 @@ import lombok.RequiredArgsConstructor;
  * @since 2026-04-02 01:20
  */
 @RestController
-@RequestMapping("/depts")
+@RequestMapping("/rbac/depts")
 @RequiredArgsConstructor
 public class DeptController extends BaseController {
 

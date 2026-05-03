@@ -30,14 +30,14 @@ public class SentinelConfig {
 
         // 1. 登录接口限流：QPS 不超过 50
         FlowRule loginRule = new FlowRule();
-        loginRule.setResource("POST:/auth/login");
+        loginRule.setResource("POST:/rbac/auth/login");
         loginRule.setGrade(RuleConstant.FLOW_GRADE_QPS);
         loginRule.setCount(50);
         rules.add(loginRule);
 
         // 2. 注册接口限流：QPS 不超过 20
         FlowRule registerRule = new FlowRule();
-        registerRule.setResource("POST:/auth/register");
+        registerRule.setResource("POST:/rbac/auth/register");
         registerRule.setGrade(RuleConstant.FLOW_GRADE_QPS);
         registerRule.setCount(20);
         rules.add(registerRule);

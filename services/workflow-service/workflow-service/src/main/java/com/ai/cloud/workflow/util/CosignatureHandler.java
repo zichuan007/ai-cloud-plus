@@ -3,9 +3,9 @@ package com.ai.cloud.workflow.util;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.flowable.engine.RuntimeService;
-import org.flowable.engine.TaskService;
 import org.flowable.task.api.Task;
+
+import com.ai.cloud.workflow.gateway.ProcessEngineGateway;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,14 +14,14 @@ import lombok.extern.slf4j.Slf4j;
  * 会签任务处理器 封装会签任务的核心逻辑，避免在多个 Service 中重复实现
  *
  * @author libin
- * @version V1.0
+ * @version V2.0 (Gateway 重构版)
  * @since 2026-04-12
  */
 @Slf4j
 @RequiredArgsConstructor
 public class CosignatureHandler {
-    private final RuntimeService runtimeService;
-    private final TaskService taskService;
+
+    private final ProcessEngineGateway gateway;
 
     /**
      * 处理会签任务 记录当前审批人的会签状态，并在达到会签要求时完成任务
@@ -39,26 +39,34 @@ public class CosignatureHandler {
 
         // 获取并更新会签审批人列表
         String cosignatureApprovals =
-                (String) runtimeService.getVariable(executionId, "cosignature_approvals");
+                (String)
+                        gateway.getProcessVariable(
+                                task.getProcessInstanceId(), "cosignature_approvals");
         if (cosignatureApprovals == null) {
             cosignatureApprovals = "";
         }
         cosignatureApprovals += approverId + ",";
-        runtimeService.setVariable(executionId, "cosignature_approvals", cosignatureApprovals);
+        gateway.setProcessVariable(
+                task.getProcessInstanceId(), "cosignature_approvals", cosignatureApprovals);
 
         // 获取并更新会签计数
         Integer cosignatureCount =
-                (Integer) runtimeService.getVariable(executionId, "cosignature_count");
+                (Integer)
+                        gateway.getProcessVariable(
+                                task.getProcessInstanceId(), "cosignature_count");
         if (cosignatureCount == null) {
             cosignatureCount = 1;
         } else {
             cosignatureCount++;
         }
-        runtimeService.setVariable(executionId, "cosignature_count", cosignatureCount);
+        gateway.setProcessVariable(
+                task.getProcessInstanceId(), "cosignature_count", cosignatureCount);
 
         // 获取所需会签数
         Integer requiredSignatures =
-                (Integer) runtimeService.getVariable(executionId, "required_signatures");
+                (Integer)
+                        gateway.getProcessVariable(
+                                task.getProcessInstanceId(), "required_signatures");
         if (requiredSignatures == null) {
             requiredSignatures = 1;
         }
@@ -73,7 +81,7 @@ public class CosignatureHandler {
             variables.put("approvalComment", comment);
             variables.put("approvalAction", "APPROVE");
 
-            taskService.complete(task.getId(), variables);
+            gateway.completeTask(task.getId(), variables);
             log.info("会签任务完成: 任务ID={}, 总共{}个审批人", task.getId(), cosignatureCount);
         } else {
             log.info(

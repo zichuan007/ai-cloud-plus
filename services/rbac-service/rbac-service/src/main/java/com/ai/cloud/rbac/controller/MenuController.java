@@ -37,7 +37,7 @@ import lombok.RequiredArgsConstructor;
  * @since 2026-04-02 01:20
  */
 @RestController
-@RequestMapping("/menus")
+@RequestMapping("/rbac/menus")
 @RequiredArgsConstructor
 public class MenuController extends BaseController {
 

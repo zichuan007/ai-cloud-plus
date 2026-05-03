@@ -52,7 +52,7 @@ import lombok.RequiredArgsConstructor;
  * @since 2026-04-02 01:20
  */
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/rbac/users")
 @RequiredArgsConstructor
 public class UserController {
 

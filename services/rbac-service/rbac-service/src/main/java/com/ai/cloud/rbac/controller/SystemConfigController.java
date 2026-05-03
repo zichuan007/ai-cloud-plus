@@ -27,7 +27,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @RestController
-@RequestMapping("/system/configs")
+@RequestMapping("/rbac/system/configs")
 public class SystemConfigController {
 
     /** 内存存储系统配置 */

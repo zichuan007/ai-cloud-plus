@@ -11,7 +11,7 @@ import com.ai.cloud.workflow.api.vo.InitiateProcessRequest;
 import com.ai.cloud.workflow.api.vo.RejectTaskRequest;
 import com.ai.cloud.workflow.api.vo.RollbackProcessRequest;
 import com.ai.cloud.workflow.api.vo.TerminateProcessRequest;
-import com.ai.cloud.workflow.dao.entity.WfProcessInstancesView;
+import com.ai.cloud.workflow.dao.entity.WfProcessInstance;
 
 /**
  * 工作流流程服务接口 提供统一的流程启动、审批、回退、终止等操作 通过 processDefinitionKey 区分不同流程类型，支持动态扩展
@@ -74,7 +74,7 @@ public interface WorkflowProcessService {
      * @param tenantId 租户ID
      * @return 流程实例列表
      */
-    List<WfProcessInstancesView> getProcessInstances(
+    List<WfProcessInstance> getProcessInstances(
             String processDefinitionKey,
             String status,
             Long initiatorId,

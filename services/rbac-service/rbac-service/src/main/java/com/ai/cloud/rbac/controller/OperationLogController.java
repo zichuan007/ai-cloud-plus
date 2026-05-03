@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
  * @since 2026-04-18
  */
 @RestController
-@RequestMapping("/system/operation-logs")
+@RequestMapping("/rbac/system/operation-logs")
 @RequiredArgsConstructor
 public class OperationLogController {
 

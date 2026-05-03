@@ -3,6 +3,8 @@ package com.ai.cloud.workflow.service.notification;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
+import org.springframework.stereotype.Component;
+
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -13,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
  * @since 2026-04-20
  */
 @Slf4j
+@Component
 public class TokenCacheManager {
 
     /** Token 缓存存储 */
