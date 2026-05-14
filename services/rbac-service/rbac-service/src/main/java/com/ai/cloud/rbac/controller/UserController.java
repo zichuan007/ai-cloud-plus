@@ -345,6 +345,42 @@ public class UserController {
         return EnhancedResult.success(dtoList);
     }
 
+    /**
+     * 根据角色ID列表查询用户 (供工作流审批人解析使用)
+     *
+     * @param roleIds 角色ID列表
+     * @return EnhancedResult<List<UserDto>> 用户列表
+     * @author libin
+     * @date 2026-05-14
+     */
+    @PostMapping("/by-roles")
+    public EnhancedResult<List<UserDto>> getUsersByRoleIds(@RequestBody List<Long> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return EnhancedResult.success(Collections.emptyList());
+        }
+        List<User> users = userService.findUsersByRoleIds(roleIds);
+        return EnhancedResult.success(userConverter.toDTOList(users));
+    }
+
+    /**
+     * 获取指定用户的部门主管 (供工作流审批人解析使用)
+     *
+     * @param userId 用户ID
+     * @param level 主管层级（1=直接主管，2=上上级）
+     * @return EnhancedResult<UserDto> 部门主管信息
+     * @author libin
+     * @date 2026-05-14
+     */
+    @GetMapping("/{userId}/dept-leader")
+    public EnhancedResult<UserDto> getDeptLeader(
+            @PathVariable Long userId, @RequestParam(defaultValue = "1") int level) {
+        User leader = userService.findDeptLeader(userId, level);
+        if (leader == null) {
+            return EnhancedResult.notFound("未找到部门主管");
+        }
+        return EnhancedResult.success(userConverter.toDTO(leader));
+    }
+
     /** 权限校验辅助方法 非管理员只能操作自己的数据 */
     private void checkPermission(Long targetUserId) {
         UserInfo userInfo = UserContextHolder.getUserInfo();

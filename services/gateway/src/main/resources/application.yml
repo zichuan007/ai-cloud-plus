@@ -5,9 +5,9 @@ spring:
   application:
     name: api-gateway
   redis:
-    host: r-uf6n2z99jmv1gleure.redis.rds.aliyuncs.com
-    password: fwo:fwo3edcVFR$
-    port: 6379
+    host: ${REDIS_HOST:localhost}
+    password: ${REDIS_PASSWORD:}
+    port: ${REDIS_PORT:6379}
     connect-timeout: 1000
   cloud:
     nacos:
@@ -76,9 +76,9 @@ management:
       enabled: true
 
 jwt:
-  secret: 022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b
-  expire: 7200
-  refresh-expire: 604800
+  secret: ${JWT_SECRET:change-me-in-production}
+  expire: ${JWT_EXPIRE:7200}
+  refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
 # 网关安全配置
 gateway:

@@ -110,4 +110,25 @@ public interface IUserService extends IService<User> {
      * @date 2026-04-17 00:00
      */
     String encodePassword(String rawPassword);
+
+    /**
+     * 根据角色ID列表查询用户
+     *
+     * @param roleIds 角色ID列表
+     * @return 用户列表
+     * @author libin
+     * @date 2026-05-14 00:00
+     */
+    List<User> findUsersByRoleIds(List<Long> roleIds);
+
+    /**
+     * 查询指定用户的部门主管
+     *
+     * @param userId 用户ID
+     * @param level 主管层级（1=直接主管，2=上上级）
+     * @return 部门主管用户
+     * @author libin
+     * @date 2026-05-14 00:00
+     */
+    User findDeptLeader(Long userId, int level);
 }

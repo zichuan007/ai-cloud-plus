@@ -56,4 +56,36 @@
         WHERE ur.role_id = #{roleId}
     </select>
 
+    <!-- 根据多个角色ID批量查询用户列表 -->
+    <select id="selectUsersByRoleIds" resultType="com.ai.cloud.rbac.dao.entity.User">
+        SELECT DISTINCT u.id, u.user_no, u.username, u.nickname, u.email, u.phone,
+               u.avatar, u.gender, u.status, u.department_id,
+               u.create_time, u.update_time, u.delete_flag
+        FROM sys_user u
+        INNER JOIN sys_user_role ur ON u.id = ur.user_id
+        WHERE ur.role_id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+          AND u.delete_flag = 0
+          AND u.valid_status = 1
+          AND u.status = 1
+    </select>
+
+    <!-- 查询指定用户的部门主管 -->
+    <select id="selectDeptLeaderByUserId" resultType="com.ai.cloud.rbac.dao.entity.User">
+        SELECT leader_user.id, leader_user.user_no, leader_user.username, leader_user.nickname,
+               leader_user.email, leader_user.phone, leader_user.avatar, leader_user.gender,
+               leader_user.status, leader_user.department_id,
+               leader_user.create_time, leader_user.update_time, leader_user.delete_flag
+        FROM sys_user u
+        INNER JOIN sys_department d ON u.department_id = d.id
+        INNER JOIN sys_user leader_user ON d.leader = leader_user.username
+        WHERE u.id = #{userId}
+          AND leader_user.delete_flag = 0
+          AND leader_user.valid_status = 1
+          AND leader_user.status = 1
+        LIMIT 1
+    </select>
+
 </mapper>

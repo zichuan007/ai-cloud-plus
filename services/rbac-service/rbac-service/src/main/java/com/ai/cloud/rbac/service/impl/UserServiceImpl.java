@@ -254,6 +254,26 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return passwordService.encode(rawPassword);
     }
 
+    @Override
+    public List<User> findUsersByRoleIds(List<Long> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return userMapper.selectUsersByRoleIds(roleIds);
+    }
+
+    @Override
+    public User findDeptLeader(Long userId, int level) {
+        if (userId == null || level < 1) {
+            return null;
+        }
+        User leader = userMapper.selectDeptLeaderByUserId(userId);
+        if (leader == null || level == 1) {
+            return leader;
+        }
+        return findDeptLeader(leader.getId(), level - 1);
+    }
+
     /** 异步绑定第三方通讯录 ID。 不阻塞主流程，失败仅记录日志。 */
     @Async
     public void asyncBindThirdPartyIds(Long userId, String phone) {

@@ -23,9 +23,9 @@ spring:
       - optional:nacos:${spring.application.name}.yml
       - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
   datasource:
-    url: jdbc:mysql://localhost:3306/flowable?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: root
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:flowable}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       minimum-idle: 5
@@ -34,15 +34,54 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
   redis:
-    host: r-uf6n2z99jmv1gleure.redis.rds.aliyuncs.com
-    password: fwo:fwo3edcVFR$
-    port: 6379
+    host: ${REDIS_HOST:localhost}
+    password: ${REDIS_PASSWORD:}
+    port: ${REDIS_PORT:6379}
     connect-timeout: 1000
   kafka:
+    # 设置接入点 (本地)
     bootstrap-servers: localhost:9092
+    config:
+      # hostname校验改成空
+      ssl:
+        endpoint:
+          identification:
+            algorithm: ""
     producer:
+      # 请求的最长等待时间
+      max-block-ms: 30000
+      # 设置客户端内部重试次数
+      retries: 5
+      # 设置客户端内部重试间隔
+      reconnect-backoff-ms: 3000
+      enable-idempotence: false
+      # 序列化
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      # 当前消费实例所属的消费组
+      group-id: workflow-service-group
+      # 如果为true，则为自动提交
+      enable-auto-commit: true
+      # 消费者偏移自动提交给Kafka的频率
+      auto-commit-interval: 5000
+      # 每次poll的最大数量
+      max-poll-records: 30
+      # 设置单次拉取的量
+      max-partition-fetch-bytes: 32000
+      fetch-max-bytes: 32000
+      # 两次poll之间的最大允许间隔
+      session-timeout: 300000
+      # 反序列化
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: '*'
+    listener:
+      # 指定listener 容器中的线程数
+      concurrency: 2
+      # 是否开启批量消费
+      batch-listener: false
 
 # MyBatis-Plus配置
 mybatis-plus:
@@ -97,9 +136,9 @@ logging:
 
 # JWT配置 (必须与 rbac-service 保持一致)
 jwt:
-  secret: 022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b
-  expire: 7200
-  refresh-expire: 604800
+  secret: ${JWT_SECRET:change-me-in-production}
+  expire: ${JWT_EXPIRE:7200}
+  refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
 # 自定义配置
 app:
@@ -114,11 +153,11 @@ app:
 # 网关安全配置（必须与网关保持一致）
 gateway:
   security:
-    sign-secret: gateway-sign-secret-change-me
+    sign-secret: ${GATEWAY_SIGN_SECRET:gateway-sign-secret-change-me}
     signature-max-age-ms: 5000
 
 # 内部服务互调鉴权配置
 internal:
   auth:
-    secret: internal-service-secret-2026
+    secret: ${INTERNAL_AUTH_SECRET:internal-service-secret-2026}
     max-age-ms: 5000

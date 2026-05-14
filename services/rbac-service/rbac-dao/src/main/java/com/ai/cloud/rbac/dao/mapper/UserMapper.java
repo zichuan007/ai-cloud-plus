@@ -60,4 +60,20 @@ public interface UserMapper extends BaseMapper<User> {
      * @return 用户ID列表
      */
     List<Long> selectUserIdsByRoleId(@Param("roleId") Long roleId);
+
+    /**
+     * 根据多个角色ID批量查询用户列表
+     *
+     * @param roleIds 角色ID列表
+     * @return 用户列表
+     */
+    List<User> selectUsersByRoleIds(@Param("roleIds") List<Long> roleIds);
+
+    /**
+     * 查询指定用户的部门主管
+     *
+     * @param userId 用户ID
+     * @return 部门主管用户
+     */
+    User selectDeptLeaderByUserId(@Param("userId") Long userId);
 }

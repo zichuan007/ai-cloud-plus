@@ -23,9 +23,9 @@ spring:
       - optional:nacos:${spring.application.name}.yml
       - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
   datasource:
-    url: jdbc:mysql://localhost:3306/wechat_oa?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: root
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:wechat_oa}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       minimum-idle: 5
@@ -34,9 +34,9 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
   redis:
-    host: r-uf6n2z99jmv1gleure.redis.rds.aliyuncs.com
-    password: fwo:fwo3edcVFR$
-    port: 6379
+    host: ${REDIS_HOST:localhost}
+    password: ${REDIS_PASSWORD:}
+    port: ${REDIS_PORT:6379}
     connect-timeout: 1000
   kafka:
     bootstrap-servers: localhost:9092
@@ -57,9 +57,9 @@ mybatis-plus:
 
 # JWT配置
 jwt:
-  secret: 022bdc63c3c5a45879ee6581508b9d03adfec4a4658c0ab3d722e50c91a351c42c231cf43bb8f86998202bd301ec52239a74fc0c9a9aeccce604743367c9646b
-  expire: 7200
-  refresh-expire: 604800
+  secret: ${JWT_SECRET:change-me-in-production}
+  expire: ${JWT_EXPIRE:7200}
+  refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
 # 日志配置
 logging:
@@ -77,11 +77,11 @@ wechat:
 # 网关安全配置（必须与网关保持一致）
 gateway:
   security:
-    sign-secret: gateway-sign-secret-change-me
+    sign-secret: ${GATEWAY_SIGN_SECRET:gateway-sign-secret-change-me}
     signature-max-age-ms: 5000
 
 # 内部服务互调鉴权配置
 internal:
   auth:
-    secret: internal-service-secret-2026
+    secret: ${INTERNAL_AUTH_SECRET:internal-service-secret-2026}
     max-age-ms: 5000
