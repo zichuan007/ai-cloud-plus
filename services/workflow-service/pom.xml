@@ -19,6 +19,6 @@
     <modules>
         <module>workflow-api</module>
         <module>workflow-dao</module>
-        <module>workflow-service</module>
+        <module>workflow-boot</module>
     </modules>
 </project>

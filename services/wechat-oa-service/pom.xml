@@ -19,6 +19,6 @@
     <modules>
         <module>wechat-oa-api</module>
         <module>wechat-oa-dao</module>
-        <module>wechat-oa-service</module>
+        <module>wechat-oa-boot</module>
     </modules>
 </project>

@@ -19,6 +19,8 @@
     <modules>
         <module>common-core</module>
         <module>common-data</module>
+        <module>common-security</module>
+        <module>common-file</module>
         <module>common-web</module>
     </modules>
 </project>

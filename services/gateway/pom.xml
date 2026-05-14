@@ -118,10 +118,18 @@
             <artifactId>spring-cloud-alibaba-sentinel-gateway</artifactId>
         </dependency>
 
-        <!-- 排除已废弃/合并的模块 -->
-        <!-- common-limit 已废弃 (改用 Sentinel) -->
-        <!-- common-security 已合并到 common-web (Gateway 不应依赖 Servlet 体系) -->
-        <!-- common-api 已废弃 (响应码已移至 common-core 的 Constants) -->
+        <!-- 分布式链路追踪 (Sleuth + Zipkin) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-sleuth</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-sleuth-zipkin</artifactId>
+        </dependency>
+
+        <!-- Gateway 基于 WebFlux，不可依赖 common-security / common-web（Servlet 体系） -->
+        <!-- JWT 验证和签名逻辑由 Gateway 自行实现 -->
 
         <dependency>
             <groupId>org.projectlombok</groupId>

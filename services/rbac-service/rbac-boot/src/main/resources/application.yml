@@ -1,0 +1,171 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: rbac-service
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+  sleuth:
+    sampler:
+      probability: ${SLEUTH_SAMPLE_RATE:1.0}
+  zipkin:
+    base-url: ${ZIPKIN_BASE_URL:http://localhost:9411}
+    sender:
+      type: web
+  config:
+    import:
+      - optional:nacos:${spring.application.name}.yml
+      - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
+  cloud:
+    nacos:
+      config:
+        enabled: true
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
+        file-extension: yml
+        refresh-enabled: true
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+        namespace: ${NACOS_NAMESPACE:22a3c92b-7be6-456f-a715-9613b4de4691}
+        enabled: true
+    sentinel:
+      transport:
+        dashboard: localhost:8085
+      eager: true
+    alibaba:
+      seata:
+        enabled: false
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:rbac_system}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  redis:
+    host: ${REDIS_HOST:localhost}
+    password: ${REDIS_PASSWORD:}
+    port: ${REDIS_PORT:6379}
+    connect-timeout: 1000
+  mail:
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            enable: true
+    default-encoding: UTF-8
+  flyway:
+    enabled: false
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: rbac-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+seata:
+  enabled: false
+  tx-service-group: my_test_tx_group
+  service:
+    vgroup-mapping:
+      my_test_tx_group: default
+      default_tx_group: default
+  registry:
+    type: nacos
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+  config:
+    type: nacos
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: ${MYBATIS_LOG_IMPL:org.apache.ibatis.logging.slf4j.Slf4jImpl}
+  global-config:
+    db-config:
+      logic-delete-field: deleteFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+mybatis:
+  slow-query:
+    enabled: true
+    threshold: 1000
+
+# JWT 配置
+jwt:
+  secret: ${JWT_SECRET:change-me-in-production}
+  expire: ${JWT_EXPIRE:7200}
+  refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
+
+logging:
+  level:
+    com.ai.cloud.rbac: debug
+    org.springframework.security: debug
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-}] %-5level %logger{36} - %msg%n"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus,health,info
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# Spring Security 白名单
+security:
+  permit-all-patterns: /rbac/auth/login,/rbac/auth/register,/rbac/auth/captcha,/rbac/forgot-password/**,/actuator/**
+
+app:
+  password-history:
+    max-count: 5
+    check-count: 3
+  forgot-password:
+    expire-minutes: 5
+  async:
+    core-pool-size: 4
+    max-pool-size: 8
+    queue-capacity: 100
+
+# 网关安全配置（必须与网关保持一致）
+gateway:
+  security:
+    sign-secret: ${GATEWAY_SIGN_SECRET:gateway-sign-secret-change-me}
+    signature-max-age-ms: 5000
+
+# 内部服务互调鉴权配置
+internal:
+  auth:
+    secret: ${INTERNAL_AUTH_SECRET:internal-service-secret-2026}
+    max-age-ms: 5000
+
+# 第三方平台配置（可通过 Nacos 覆盖）
+thirdparty:
+  dingtalk:
+    app-key: ${DINGTALK_APP_KEY:}
+    app-secret: ${DINGTALK_APP_SECRET:}
+  feishu:
+    app-id: ${FEISHU_APP_ID:}
+    app-secret: ${FEISHU_APP_SECRET:}

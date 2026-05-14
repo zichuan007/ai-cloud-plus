@@ -19,6 +19,6 @@
     <modules>
         <module>rbac-api</module>
         <module>rbac-dao</module>
-        <module>rbac-service</module>
+        <module>rbac-boot</module>
     </modules>
 </project>
