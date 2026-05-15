@@ -6,7 +6,7 @@ spring:
     name: api-gateway
   redis:
     host: ${REDIS_HOST:localhost}
-    password: ${REDIS_PASSWORD:}
+    password: ${REDIS_PASSWORD:123456}
     port: ${REDIS_PORT:6379}
     connect-timeout: 1000
   cloud:
@@ -97,7 +97,7 @@ management:
       enabled: true
 
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:R9880KyW9dFTn6Iy1OnpaaViiHM6bAeGJidluffEc0gmhpDma6BmRsAe9bMVGLQtH4rHq7auuSnAZyfz}
   expire: ${JWT_EXPIRE:7200}
   refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
@@ -128,7 +128,7 @@ gateway:
       signature: X-Gateway-Signature
       timestamp: X-Gateway-Timestamp
     # 签名配置
-    sign-secret: ${GATEWAY_SIGN_SECRET}
+    sign-secret: ${GATEWAY_SIGN_SECRET:FX7OBycoG5MIlSZTOtcIDiD8nZQVXQtKFwoX5eBPvHQhP5uUfTmG4fpFPN0r9SQV}
     signature-max-age-ms: 5000
   # CORS 配置 (生产环境必须通过环境变量配置具体域名)
   cors:

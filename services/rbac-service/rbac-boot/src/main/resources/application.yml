@@ -42,8 +42,8 @@ spring:
         enabled: false
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:rbac_system}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       pool-name: rbac-hikari-pool
@@ -55,7 +55,7 @@ spring:
       leak-detection-threshold: 60000
   redis:
     host: ${REDIS_HOST:localhost}
-    password: ${REDIS_PASSWORD:}
+    password: ${REDIS_PASSWORD:123456}
     port: ${REDIS_PORT:6379}
     connect-timeout: 1000
   mail:
@@ -129,7 +129,7 @@ mybatis:
 
 # JWT 配置
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:R9880KyW9dFTn6Iy1OnpaaViiHM6bAeGJidluffEc0gmhpDma6BmRsAe9bMVGLQtH4rHq7auuSnAZyfz}
   expire: ${JWT_EXPIRE:7200}
   refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
@@ -167,13 +167,13 @@ app:
 # 网关安全配置（必须与网关保持一致）
 gateway:
   security:
-    sign-secret: ${GATEWAY_SIGN_SECRET}
+    sign-secret: ${GATEWAY_SIGN_SECRET:FX7OBycoG5MIlSZTOtcIDiD8nZQVXQtKFwoX5eBPvHQhP5uUfTmG4fpFPN0r9SQV}
     signature-max-age-ms: 5000
 
 # 内部服务互调鉴权配置
 internal:
   auth:
-    secret: ${INTERNAL_AUTH_SECRET}
+    secret: ${INTERNAL_AUTH_SECRET:MEVYkQvR9q7op5gTND6J3pD2Zxffb3Chj6IhhjzbbwYybuc2bWa5H3ir2mRjPtqd}
     max-age-ms: 5000
 
 # 第三方平台配置（可通过 Nacos 覆盖）
