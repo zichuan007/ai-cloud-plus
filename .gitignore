@@ -89,3 +89,6 @@ test-output/
 # ====================== Local Config ======================
 config/local.properties
 config/application-local.properties
+
+# ====================== Claude Code ======================
+.claude/
