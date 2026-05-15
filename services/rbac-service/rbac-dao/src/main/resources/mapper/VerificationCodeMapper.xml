@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.cloud.rbac.dao.mapper.VerificationCodeMapper">
+
+    <select id="selectUnusedByEmailAndType" resultType="com.ai.cloud.rbac.dao.entity.VerificationCode">
+        SELECT id, email, code, type, used, expire_time, create_time
+        FROM sys_verification_code
+        WHERE email = #{email} AND type = #{type} AND used = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectUnusedByEmailTypeAndCode" resultType="com.ai.cloud.rbac.dao.entity.VerificationCode">
+        SELECT id, email, code, type, used, expire_time, create_time
+        FROM sys_verification_code
+        WHERE email = #{email} AND type = #{type} AND code = #{code} AND used = 0
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+
+    <delete id="deleteExpiredCodes">
+        DELETE FROM sys_verification_code WHERE expire_time &lt; #{expireTime}
+    </delete>
+
+    <update id="atomicMarkAsUsed">
+        UPDATE sys_verification_code SET used = 1 WHERE id = #{codeId} AND used = 0
+    </update>
+
+</mapper>

@@ -16,6 +16,7 @@ import org.slf4j.MDC;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import com.ai.cloud.common.core.entity.UserInfo;
 import com.ai.cloud.common.data.kafka.KafkaConstants;
 import com.ai.cloud.common.data.kafka.model.CloudEventMessage;
 import com.ai.cloud.common.data.kafka.producer.CloudEventKafkaProducer;
@@ -56,18 +57,14 @@ public class OperationLogAspect {
         record.setMethod(method.getDeclaringClass().getName() + "." + method.getName());
 
         // 自动填充用户信息
-        try {
-            Object userInfo = UserContextHolder.getUserInfo();
-            if (userInfo != null) {
-                // 假设 UserInfo 有 getId() 和 getUsername() 方法
-                record.setUserId(
-                        String.valueOf(userInfo.getClass().getMethod("getId").invoke(userInfo)));
-                record.setUsername(
-                        String.valueOf(
-                                userInfo.getClass().getMethod("getUsername").invoke(userInfo)));
+        UserInfo userInfo = (UserInfo) UserContextHolder.getUserInfo();
+        if (userInfo != null) {
+            if (userInfo.getId() != null) {
+                record.setUserId(String.valueOf(userInfo.getId()));
             }
-        } catch (Exception e) {
-            // 忽略上下文获取失败的情况
+            if (userInfo.getUsername() != null) {
+                record.setUsername(userInfo.getUsername());
+            }
         }
 
         // 自动填充 TraceId
@@ -120,7 +117,7 @@ public class OperationLogAspect {
     }
 
     private String getClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-ForwardedFor");
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
         if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
             return xForwardedFor.split(",")[0].trim();
         }

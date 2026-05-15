@@ -40,6 +40,7 @@ public class GatewaySecurityProperties {
         private String deptId = "X-Dept-Id";
         private String isAdmin = "X-Is-Admin";
         private String dataScope = "X-Data-Scope";
+        private String roles = "X-Roles";
         private String traceId = "X-Trace-Id";
         private String authorization = "Authorization";
         private String signature = "X-Gateway-Signature";

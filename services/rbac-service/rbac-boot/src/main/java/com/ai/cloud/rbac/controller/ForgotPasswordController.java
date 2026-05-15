@@ -3,23 +3,19 @@ package com.ai.cloud.rbac.controller;
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.exception.DataAccessException;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.security.exception.ValidationException;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
+import com.ai.cloud.common.web.controller.BaseController;
 import com.ai.cloud.rbac.api.dto.ForgotPasswordDto;
 import com.ai.cloud.rbac.api.dto.SendCodeDto;
-import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.dao.entity.User;
-import com.ai.cloud.rbac.dao.entity.VerificationCode;
 import com.ai.cloud.rbac.service.IMailService;
 import com.ai.cloud.rbac.service.IUserService;
 import com.ai.cloud.rbac.service.IVerificationCodeService;
@@ -81,9 +77,8 @@ public class ForgotPasswordController extends BaseController {
         return EnhancedResult.success("验证码验证通过");
     }
 
-    /** 重置密码 (事务保护) */
+    /** 重置密码 */
     @PostMapping("/reset-password")
-    @Transactional(rollbackFor = Exception.class)
     public EnhancedResult<String> resetPassword(
             @Valid @RequestBody ForgotPasswordDto forgotPasswordDto) {
 
@@ -97,54 +92,21 @@ public class ForgotPasswordController extends BaseController {
             throw new ValidationException("密码必须包含大小写字母、数字和特殊字符，且长度不少于8位");
         }
 
-        // 验证验证码
-        VerificationCode verificationCode =
-                verificationCodeService.validateCode(
-                        forgotPasswordDto.getEmail(),
-                        "FORGOT_PASSWORD",
-                        forgotPasswordDto.getCode());
+        userService.resetPasswordWithVerification(forgotPasswordDto);
 
-        // 查找用户
-        User user =
-                userService.lambdaQuery().eq(User::getEmail, forgotPasswordDto.getEmail()).one();
-
-        if (user == null) {
-            throw new ValidationException("用户不存在");
+        // 发送密码重置成功通知 (异步)
+        try {
+            mailService.sendPasswordResetSuccess(
+                    forgotPasswordDto.getEmail(),
+                    userService
+                            .lambdaQuery()
+                            .eq(User::getEmail, forgotPasswordDto.getEmail())
+                            .one()
+                            .getUsername());
+        } catch (Exception e) {
+            log.warn("密码重置成功通知邮件发送失败: {}", e.getMessage());
         }
 
-        // 检查新密码是否与历史密码相同
-        if (userService.isPasswordInHistory(
-                user.getId(),
-                forgotPasswordDto.getNewPassword(),
-                SecurityConstants.PASSWORD_HISTORY_COUNT)) {
-            throw new ValidationException(
-                    "新密码不能与最近使用的" + SecurityConstants.PASSWORD_HISTORY_COUNT + "个密码相同");
-        }
-
-        // 标记验证码为已使用
-        verificationCodeService.markAsUsed(verificationCode.getId());
-
-        // 更新用户密码
-        String hashedPassword = passwordService.encode(forgotPasswordDto.getNewPassword());
-        user.setPassword(hashedPassword);
-
-        boolean result = userService.updateById(user);
-
-        if (result) {
-            // 将新密码添加到历史记录
-            userService.addPasswordToHistory(user.getId(), hashedPassword);
-
-            // 发送密码重置成功通知 (异步发送，不影响事务)
-            try {
-                mailService.sendPasswordResetSuccess(
-                        forgotPasswordDto.getEmail(), user.getUsername());
-            } catch (Exception e) {
-                // 邮件发送失败不影响密码重置成功
-                log.warn("密码重置成功通知邮件发送失败: {}", e.getMessage());
-            }
-            return EnhancedResult.success("密码重置成功");
-        } else {
-            throw new DataAccessException("密码重置失败");
-        }
+        return EnhancedResult.success("密码重置成功");
     }
 }

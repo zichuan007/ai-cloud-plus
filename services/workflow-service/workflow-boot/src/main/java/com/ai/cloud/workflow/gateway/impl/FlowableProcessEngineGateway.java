@@ -1,26 +1,33 @@
 package com.ai.cloud.workflow.gateway.impl;
 
+import java.io.InputStream;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.flowable.bpmn.model.BpmnModel;
 import org.flowable.engine.HistoryService;
+import org.flowable.engine.ProcessEngine;
+import org.flowable.engine.ProcessEngineConfiguration;
 import org.flowable.engine.RepositoryService;
 import org.flowable.engine.RuntimeService;
 import org.flowable.engine.TaskService;
+import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.repository.ProcessDefinition;
 import org.flowable.engine.runtime.ChangeActivityStateBuilder;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.identitylink.api.IdentityLink;
+import org.flowable.image.ProcessDiagramGenerator;
 import org.flowable.task.api.Task;
 import org.flowable.task.api.history.HistoricTaskInstance;
 import org.springframework.stereotype.Component;
 
 import com.ai.cloud.workflow.gateway.ProcessEngineGateway;
 import com.ai.cloud.workflow.gateway.dto.HistoricTaskDetail;
+import com.ai.cloud.workflow.gateway.dto.ProcessDefinitionDetail;
 import com.ai.cloud.workflow.gateway.dto.ProcessInstanceDetail;
 import com.ai.cloud.workflow.gateway.dto.TaskDetail;
 
@@ -43,6 +50,7 @@ public class FlowableProcessEngineGateway implements ProcessEngineGateway {
     private final RuntimeService runtimeService;
     private final RepositoryService repositoryService;
     private final HistoryService historyService;
+    private final ProcessEngine processEngine;
 
     // ==================== 流程实例操作 ====================
 
@@ -272,6 +280,77 @@ public class FlowableProcessEngineGateway implements ProcessEngineGateway {
                 .list();
     }
 
+    @Override
+    public List<ProcessDefinitionDetail> getAllLatestProcessDefinitions() {
+        List<ProcessDefinition> definitions =
+                repositoryService
+                        .createProcessDefinitionQuery()
+                        .latestVersion()
+                        .orderByProcessDefinitionName()
+                        .asc()
+                        .list();
+
+        return definitions.stream()
+                .map(this::convertToProcessDefinitionDetail)
+                .collect(Collectors.toList());
+    }
+
+    // ==================== 流程图 ====================
+
+    @Override
+    public InputStream generateProcessInstanceDiagram(String processInstanceId) {
+        String processDefinitionId;
+
+        ProcessInstance instance = getRunningProcessInstance(processInstanceId);
+        if (instance != null) {
+            processDefinitionId = instance.getProcessDefinitionId();
+        } else {
+            org.flowable.engine.history.HistoricProcessInstance history =
+                    getHistoricProcessInstance(processInstanceId);
+            if (history == null) {
+                throw new RuntimeException("流程实例不存在：" + processInstanceId);
+            }
+            processDefinitionId = history.getProcessDefinitionId();
+        }
+
+        BpmnModel bpmnModel = repositoryService.getBpmnModel(processDefinitionId);
+        if (bpmnModel == null || bpmnModel.getLocationMap().isEmpty()) {
+            log.warn("该流程定义没有图形信息 (XML 中缺少 BPMNDiagram 坐标信息)");
+            return null;
+        }
+
+        List<String> currentActivityIds = new ArrayList<>();
+        if (instance != null) {
+            currentActivityIds = runtimeService.getActiveActivityIds(processInstanceId);
+        }
+
+        List<String> executedActivityIds =
+                historyService
+                        .createHistoricActivityInstanceQuery()
+                        .processInstanceId(processInstanceId)
+                        .finished()
+                        .list()
+                        .stream()
+                        .map(HistoricActivityInstance::getActivityId)
+                        .distinct()
+                        .collect(Collectors.toList());
+
+        ProcessEngineConfiguration config = processEngine.getProcessEngineConfiguration();
+        ProcessDiagramGenerator diagramGenerator = config.getProcessDiagramGenerator();
+
+        return diagramGenerator.generateDiagram(
+                bpmnModel,
+                "png",
+                currentActivityIds,
+                executedActivityIds,
+                "宋体",
+                "宋体",
+                "宋体",
+                null,
+                1.0,
+                true);
+    }
+
     // ==================== 执行流查询 ====================
 
     @Override
@@ -369,6 +448,18 @@ public class FlowableProcessEngineGateway implements ProcessEngineGateway {
                 .priority(entity.getPriority())
                 .parentTaskId(entity.getParentTaskId())
                 .tenantId(entity.getTenantId())
+                .build();
+    }
+
+    private ProcessDefinitionDetail convertToProcessDefinitionDetail(ProcessDefinition entity) {
+        return ProcessDefinitionDetail.builder()
+                .id(entity.getId())
+                .key(entity.getKey())
+                .name(entity.getName())
+                .version(entity.getVersion())
+                .category(entity.getCategory())
+                .suspended(entity.isSuspended())
+                .deploymentId(entity.getDeploymentId())
                 .build();
     }
 

@@ -19,7 +19,11 @@ import com.ai.cloud.workflow.api.dto.RbacUserDto;
  * @version V2.0.0
  * @since 2026-04-14
  */
-@FeignClient(name = "rbac-service", path = "/rbac/users", contextId = "rbacUserClient")
+@FeignClient(
+        name = "rbac-service",
+        path = "/rbac/users",
+        contextId = "rbacUserClient",
+        fallbackFactory = RbacUserClientFallbackFactory.class)
 public interface IRbacUserClient {
 
     /** 根据 ID 查询用户 */

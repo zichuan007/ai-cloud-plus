@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import com.ai.cloud.rbac.api.dto.ForgotPasswordDto;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
 import com.ai.cloud.rbac.dao.entity.User;
 
@@ -110,6 +111,25 @@ public interface IUserService extends IService<User> {
      * @date 2026-04-17 00:00
      */
     String encodePassword(String rawPassword);
+
+    /**
+     * 忘记密码重置（含验证码校验，事务保护）
+     *
+     * @param dto 忘记密码请求
+     * @author libin
+     * @date 2026-05-14 00:00
+     */
+    void resetPasswordWithVerification(ForgotPasswordDto dto);
+
+    /**
+     * 分配用户角色（事务保护，同步冗余字段 + 关联表）
+     *
+     * @param userId 用户ID
+     * @param roleIds 角色ID列表
+     * @author libin
+     * @date 2026-05-14 00:00
+     */
+    void assignRoles(Long userId, List<Long> roleIds);
 
     /**
      * 根据角色ID列表查询用户

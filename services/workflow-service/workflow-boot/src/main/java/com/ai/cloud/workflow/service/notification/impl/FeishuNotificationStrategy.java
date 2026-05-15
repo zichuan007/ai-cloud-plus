@@ -75,7 +75,7 @@ public class FeishuNotificationStrategy implements NotificationChannel {
             }
 
             // 3. 发送消息（带重试，传入 config 以支持链接）
-            return sendMessageWithRetry(receiverId, title, content, token, config);
+            return sendMessageWithRetry(receiverId, title, content, token, appId, config);
         } catch (Exception e) {
             log.error("飞书通知发送异常: receiverId={}", receiverId, e);
             return NotificationResult.failure("飞书通知发送异常: " + e.getMessage());
@@ -169,6 +169,7 @@ public class FeishuNotificationStrategy implements NotificationChannel {
             String title,
             String content,
             String token,
+            String appId,
             Map<String, Object> config) {
         Exception lastException = null;
 
@@ -202,7 +203,7 @@ public class FeishuNotificationStrategy implements NotificationChannel {
                 // Token 过期，刷新后重试
                 if (code == 99991663 || code == 99991664) {
                     log.warn("飞书 Token 已过期，清除缓存并重试: attempt={}", attempt);
-                    tokenCacheManager.removeToken(TOKEN_CACHE_PREFIX + receiverId);
+                    tokenCacheManager.removeToken(TOKEN_CACHE_PREFIX + appId);
                     continue;
                 }
 

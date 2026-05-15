@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
-import com.ai.cloud.common.core.entity.BaseEntity;
+import com.ai.cloud.common.core.entity.BaseLinkEntity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +19,7 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("sys_role_menu")
-public class RoleMenu extends BaseEntity {
+public class RoleMenu extends BaseLinkEntity {
 
     /** 主键ID */
     @TableId(type = IdType.AUTO)

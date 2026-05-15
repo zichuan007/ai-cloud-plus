@@ -2,8 +2,9 @@ package com.ai.cloud.workflow.listener;
 
 import java.time.LocalDateTime;
 
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.ai.cloud.workflow.api.dto.ApprovalActionContext;
 import com.ai.cloud.workflow.common.enums.ApprovalActionEnum;
@@ -34,7 +35,7 @@ public class ApprovalActionListener {
 
     private final ApprovalRecordService approvalRecordService;
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onProcessStarted(ProcessStartedEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -49,7 +50,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskApproved(TaskApprovedEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -67,7 +68,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskRejected(TaskRejectedEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -85,7 +86,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskRetrieved(TaskRetrievedEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -101,7 +102,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskDelegated(TaskDelegatedEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -117,7 +118,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskTransferred(TaskTransferredEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -133,7 +134,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskSigned(TaskSignedEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()
@@ -149,7 +150,7 @@ public class ApprovalActionListener {
         approvalRecordService.recordApprovalAction(context);
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onProcessRecalled(ProcessRecalledEvent event) {
         ApprovalActionContext context =
                 ApprovalActionContext.builder()

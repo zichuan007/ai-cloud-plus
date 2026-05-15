@@ -24,6 +24,9 @@ public class ApprovedQueryRequest {
 
     private Integer pageSize = 10;
 
+    /** 操作人 ID，必填，用于过滤当前用户的审批记录 */
+    private String operatorId;
+
     private String approvalAction; // APPROVE, REJECT, REDIRECT, DELEGATE
 
     private String processDefinitionKey;

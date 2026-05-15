@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ai.cloud.rbac.dao.entity.Menu;
 
 /**
- * 菜单Mapper接口 对应数据库表 tb_menu
+ * 菜单 Mapper 接口 对应数据库表 sys_menu
  *
  * @author libin
  * @version V1.0

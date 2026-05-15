@@ -1,5 +1,7 @@
 package com.ai.cloud.common.security.config;
 
+import java.nio.charset.StandardCharsets;
+
 import javax.annotation.PostConstruct;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -48,9 +50,9 @@ public class JwtConfig {
 
     @PostConstruct
     public void validate() {
-        if (secret == null || secret.length() < 32) {
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 64) {
             throw new IllegalStateException(
-                    "JWT Secret 未配置或长度不足（需≥32字符），请在 application.yml 中配置 jwt.secret");
+                    "JWT Secret 未配置或长度不足（HS512 需≥64字节），请在 application.yml 中配置 jwt.secret");
         }
         if (expire == null || expire <= 0) {
             throw new IllegalStateException(

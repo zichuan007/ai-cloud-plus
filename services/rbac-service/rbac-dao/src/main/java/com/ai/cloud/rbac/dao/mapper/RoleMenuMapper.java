@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ai.cloud.rbac.dao.entity.RoleMenu;
 
 /**
- * 角色菜单关联Mapper接口 对应数据库表 tb_role_menu
+ * 角色菜单关联 Mapper 接口 对应数据库表 sys_role_menu
  *
  * @author libin
  * @version V1.0

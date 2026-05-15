@@ -1,7 +1,9 @@
 package com.ai.cloud.common.core.entity;
 
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -56,8 +58,11 @@ public class UserInfo implements Serializable {
     /** 数据权限关联的部门 ID 列表 (仅 dataScope=3 或 5 时有效) */
     private List<Long> dataScopeDeptIds;
 
-    /** 角色 ID 列表（逗号分隔） */
-    private String roleIds;
+    /** 角色编码列表（逗号分隔，如 ADMIN,MANAGER） */
+    private String roleCodes;
+
+    /** 用户权限标识集合 (如 sys:user:list, sys:role:delete)，管理员为 ["*"] */
+    private Set<String> permissions;
 
     /** 是否是管理员 */
     private Boolean isAdmin;
@@ -72,10 +77,26 @@ public class UserInfo implements Serializable {
      * @return 是否具有该角色
      */
     public boolean hasRole(String roleCode) {
-        if (roleIds == null || roleCode == null) {
+        if (roleCodes == null || roleCode == null) {
             return false;
         }
-        return roleIds.contains(roleCode);
+        return Arrays.asList(roleCodes.split(",")).contains(roleCode);
+    }
+
+    /**
+     * 检查用户是否拥有指定权限
+     *
+     * @param permission 权限标识
+     * @return 是否拥有该权限
+     */
+    public boolean hasPermission(String permission) {
+        if (permissions == null || permission == null) {
+            return false;
+        }
+        if (permissions.contains("*")) {
+            return true;
+        }
+        return permissions.contains(permission);
     }
 
     /**

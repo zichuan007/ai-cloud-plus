@@ -47,11 +47,10 @@ public class PdfUtil {
             OutputStream os = response.getOutputStream();
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.withHtmlContent(htmlContent, null);
-            builder.toStream(os);
 
-            // 🌟 加载中文字体
             loadChineseFont(builder);
 
+            builder.toStream(os);
             builder.run();
             os.flush();
         } catch (Exception e) {

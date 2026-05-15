@@ -93,9 +93,7 @@ public class FeishuContactClient {
         return null;
     }
 
-    /**
-     * 获取飞书 Tenant Access Token，带本地缓存。
-     */
+    /** 获取飞书 Tenant Access Token，带本地缓存。 */
     private String getTenantAccessToken() {
         long now = System.currentTimeMillis();
         if (cachedToken != null && now < tokenExpireTime) {
@@ -131,8 +129,10 @@ public class FeishuContactClient {
                     tokenExpireTime = now + (expire - 300) * 1000;
                     return cachedToken;
                 } else {
-                    log.error("获取飞书 Token 失败: code={}, msg={}",
-                            json.getIntValue("code"), json.getString("msg"));
+                    log.error(
+                            "获取飞书 Token 失败: code={}, msg={}",
+                            json.getIntValue("code"),
+                            json.getString("msg"));
                 }
             }
         } catch (Exception e) {

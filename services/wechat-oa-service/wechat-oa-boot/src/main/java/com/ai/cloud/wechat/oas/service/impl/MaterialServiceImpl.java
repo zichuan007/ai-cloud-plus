@@ -1,8 +1,11 @@
 package com.ai.cloud.wechat.oas.service.impl;
 
+import java.io.File;
 import java.time.LocalDateTime;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -31,6 +34,41 @@ public class MaterialServiceImpl extends ServiceImpl<MaterialMapper, Material>
 
     private final WechatApiClient wechatApiClient;
     private final IWechatAccountService wechatAccountService;
+
+    @Value("${wechat.oa.material-temp-dir:/tmp/wechat-oa/material}")
+    private String materialUploadDir;
+
+    @Override
+    public boolean uploadMaterial(
+            Long accountId, Integer type, String name, String category, MultipartFile file) {
+        try {
+            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+            File dir = new File(materialUploadDir);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+
+            File dest = new File(materialUploadDir + File.separator + fileName);
+            file.transferTo(dest);
+
+            String fileUrl = materialUploadDir + File.separator + fileName;
+
+            Material material = new Material();
+            material.setAccountId(accountId);
+            material.setType(type);
+            material.setName(name);
+            material.setCategory(category);
+            material.setFileSize(file.getSize());
+            material.setContentType(file.getContentType());
+            material.setFileUrl(fileUrl);
+            material.setIsPermanent(0);
+
+            return save(material);
+        } catch (Exception e) {
+            log.error("上传素材异常, accountId={}", accountId, e);
+            return false;
+        }
+    }
 
     @Override
     public boolean uploadToWechat(Long id) {

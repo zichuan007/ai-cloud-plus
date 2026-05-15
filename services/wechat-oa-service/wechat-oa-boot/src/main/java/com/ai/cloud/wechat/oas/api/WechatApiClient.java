@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
@@ -17,17 +18,19 @@ import com.alibaba.fastjson2.JSONObject;
 
 import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * 微信公众号 API 调用封装
  *
  * @author libin
- * @version V2.0
+ * @version V3.0
  * @since 2026-04-15
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class WechatApiClient {
 
     @Value("${wechat.oa.app-id:}")
@@ -36,7 +39,7 @@ public class WechatApiClient {
     @Value("${wechat.oa.app-secret:}")
     private String appSecret;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate wechatRestTemplate;
 
     /** 获取默认账号的 access_token */
     public String getDefaultAccessToken() {
@@ -45,14 +48,15 @@ public class WechatApiClient {
 
     /** 获取 access_token (支持多账号) */
     public String getAccessToken(String appId, String appSecret) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s",
-                        appId, appSecret);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.GET_TOKEN)
+                        .queryParam("grant_type", "client_credential")
+                        .queryParam("appid", appId)
+                        .queryParam("secret", appSecret)
+                        .toUriString();
 
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            ResponseEntity<String> response = wechatRestTemplate.getForEntity(url, String.class);
             JSONObject json = JSON.parseObject(response.getBody());
 
             if (json.containsKey("access_token")) {
@@ -72,14 +76,15 @@ public class WechatApiClient {
 
     /** 获取用户详情 */
     public JSONObject getUserInfo(String accessToken, String openId) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/user/info?access_token=%s&openid=%s&lang=zh_CN",
-                        accessToken, openId);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.GET_USER_INFO)
+                        .queryParam("access_token", accessToken)
+                        .queryParam("openid", openId)
+                        .queryParam("lang", "zh_CN")
+                        .toUriString();
 
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            ResponseEntity<String> response = wechatRestTemplate.getForEntity(url, String.class);
             return JSON.parseObject(response.getBody());
         } catch (Exception e) {
             log.error("获取用户详情异常, openId={}", openId, e);
@@ -89,11 +94,10 @@ public class WechatApiClient {
 
     /** 批量获取用户详情 */
     public JSONObject batchGetUserInfo(String accessToken, JSONArray userList) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/user/info/batchget?access_token=%s",
-                        accessToken);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.BATCH_GET_USER_INFO)
+                        .queryParam("access_token", accessToken)
+                        .toUriString();
 
         try {
             JSONObject body = new JSONObject();
@@ -104,7 +108,7 @@ public class WechatApiClient {
             HttpEntity<String> request = new HttpEntity<>(body.toJSONString(), headers);
 
             ResponseEntity<String> response =
-                    restTemplate.postForEntity(url, request, String.class);
+                    wechatRestTemplate.postForEntity(url, request, String.class);
             return JSON.parseObject(response.getBody());
         } catch (Exception e) {
             log.error("批量获取用户详情异常", e);
@@ -114,11 +118,10 @@ public class WechatApiClient {
 
     /** 发布菜单 */
     public boolean publishMenu(String accessToken, String menuJson) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/menu/create?access_token=%s",
-                        accessToken);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.CREATE_MENU)
+                        .queryParam("access_token", accessToken)
+                        .toUriString();
 
         try {
             HttpHeaders headers = new HttpHeaders();
@@ -126,7 +129,7 @@ public class WechatApiClient {
             HttpEntity<String> request = new HttpEntity<>(menuJson, headers);
 
             ResponseEntity<String> response =
-                    restTemplate.postForEntity(url, request, String.class);
+                    wechatRestTemplate.postForEntity(url, request, String.class);
             JSONObject json = JSON.parseObject(response.getBody());
 
             if (WechatOaConstants.SUCCESS_CODE == json.getInteger("errcode")) {
@@ -147,14 +150,13 @@ public class WechatApiClient {
 
     /** 上传素材 */
     public JSONObject uploadMaterial(String accessToken, String type, String filePath) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/material/add_material?access_token=%s&type=%s",
-                        accessToken, type);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.UPLOAD_MATERIAL)
+                        .queryParam("access_token", accessToken)
+                        .queryParam("type", type)
+                        .toUriString();
 
         try {
-            // 使用 Multipart 上传
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
 
@@ -165,7 +167,7 @@ public class WechatApiClient {
                     new HttpEntity<>(body, headers);
 
             ResponseEntity<String> response =
-                    restTemplate.postForEntity(url, requestEntity, String.class);
+                    wechatRestTemplate.postForEntity(url, requestEntity, String.class);
             return JSON.parseObject(response.getBody());
         } catch (Exception e) {
             log.error("上传素材异常", e);
@@ -175,14 +177,14 @@ public class WechatApiClient {
 
     /** 获取粉丝列表 */
     public JSONObject getFans(String accessToken, String nextOpenId) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/user/get?access_token=%s&next_openid=%s",
-                        accessToken, nextOpenId != null ? nextOpenId : "");
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.GET_USER_LIST)
+                        .queryParam("access_token", accessToken)
+                        .queryParam("next_openid", nextOpenId != null ? nextOpenId : "")
+                        .toUriString();
 
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            ResponseEntity<String> response = wechatRestTemplate.getForEntity(url, String.class);
             return JSON.parseObject(response.getBody());
         } catch (Exception e) {
             log.error("获取粉丝列表异常", e);
@@ -192,13 +194,13 @@ public class WechatApiClient {
 
     /** 获取标签列表 */
     public JSONObject getTags(String accessToken) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/tags/get?access_token=%s", accessToken);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.GET_TAGS)
+                        .queryParam("access_token", accessToken)
+                        .toUriString();
 
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            ResponseEntity<String> response = wechatRestTemplate.getForEntity(url, String.class);
             return JSON.parseObject(response.getBody());
         } catch (Exception e) {
             log.error("获取标签列表异常", e);
@@ -208,11 +210,10 @@ public class WechatApiClient {
 
     /** 发布图文消息 */
     public boolean publishArticle(String accessToken, String articlesJson) {
-
         String url =
-                String.format(
-                        "https://api.weixin.qq.com/cgi-bin/message/mass/sendall?access_token=%s",
-                        accessToken);
+                UriComponentsBuilder.fromHttpUrl(WechatOaConstants.WechatApi.MASS_SEND_ALL)
+                        .queryParam("access_token", accessToken)
+                        .toUriString();
 
         try {
             HttpHeaders headers = new HttpHeaders();
@@ -220,7 +221,7 @@ public class WechatApiClient {
             HttpEntity<String> request = new HttpEntity<>(articlesJson, headers);
 
             ResponseEntity<String> response =
-                    restTemplate.postForEntity(url, request, String.class);
+                    wechatRestTemplate.postForEntity(url, request, String.class);
             JSONObject json = JSON.parseObject(response.getBody());
 
             if (WechatOaConstants.SUCCESS_CODE == json.getInteger("errcode")) {

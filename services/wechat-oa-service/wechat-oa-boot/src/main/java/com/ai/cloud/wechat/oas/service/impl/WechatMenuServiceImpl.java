@@ -12,6 +12,7 @@ import com.ai.cloud.wechat.oas.api.constant.WechatOaConstants;
 import com.ai.cloud.wechat.oas.converter.MenuJsonConverter;
 import com.ai.cloud.wechat.oas.dao.entity.WechatMenu;
 import com.ai.cloud.wechat.oas.dao.mapper.WechatMenuMapper;
+import com.ai.cloud.wechat.oas.service.IWechatAccountService;
 import com.ai.cloud.wechat.oas.service.IWechatMenuService;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class WechatMenuServiceImpl extends ServiceImpl<WechatMenuMapper, WechatM
         implements IWechatMenuService {
 
     private final WechatApiClient wechatApiClient;
+    private final IWechatAccountService wechatAccountService;
 
     @Override
     public List<WechatMenu> getMenuTree(Long accountId) {
@@ -51,7 +53,7 @@ public class WechatMenuServiceImpl extends ServiceImpl<WechatMenuMapper, WechatM
         String menuJson = MenuJsonConverter.toWechatMenuJson(menus);
 
         // 调用微信 API 发布菜单
-        String accessToken = wechatApiClient.getDefaultAccessToken();
+        String accessToken = wechatAccountService.getValidAccessToken(accountId);
         if (accessToken == null) {
             log.error("获取 access_token 失败, accountId={}", accountId);
             return false;

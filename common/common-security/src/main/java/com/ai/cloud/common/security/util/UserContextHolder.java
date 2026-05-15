@@ -1,5 +1,8 @@
 package com.ai.cloud.common.security.util;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 
 import com.alibaba.ttl.TransmittableThreadLocal;
@@ -84,9 +87,39 @@ public class UserContextHolder {
      *
      * @return 部门 ID 列表，如果不存在则返回 null
      */
-    public static java.util.List<Long> getDataScopeDeptIds() {
+    public static List<Long> getDataScopeDeptIds() {
         UserInfo userInfo = getUserInfo();
         return userInfo != null ? userInfo.getDataScopeDeptIds() : null;
+    }
+
+    /**
+     * 获取当前用户权限集合
+     *
+     * @return 权限集合，如果不存在则返回空集合
+     */
+    public static Set<String> getPermissions() {
+        UserInfo userInfo = getUserInfo();
+        if (userInfo != null && userInfo.getPermissions() != null) {
+            return userInfo.getPermissions();
+        }
+        return Collections.emptySet();
+    }
+
+    /**
+     * 检查当前用户是否拥有指定权限
+     *
+     * @param permission 权限标识
+     * @return 是否拥有该权限
+     */
+    public static boolean hasPermission(String permission) {
+        UserInfo userInfo = getUserInfo();
+        if (userInfo == null) {
+            return false;
+        }
+        if (Boolean.TRUE.equals(userInfo.getIsAdmin())) {
+            return true;
+        }
+        return userInfo.hasPermission(permission);
     }
 
     /** 清除用户上下文 必须在请求结束或异步任务完成后调用，防止内存泄漏 */

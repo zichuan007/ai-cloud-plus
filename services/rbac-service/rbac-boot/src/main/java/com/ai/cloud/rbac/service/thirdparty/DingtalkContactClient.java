@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 
 import lombok.extern.slf4j.Slf4j;
@@ -94,9 +95,7 @@ public class DingtalkContactClient {
         return null;
     }
 
-    /**
-     * 获取钉钉 Access Token，带本地缓存。
-     */
+    /** 获取钉钉 Access Token，带本地缓存。 */
     private String getAccessToken() {
         long now = System.currentTimeMillis();
         if (cachedToken != null && now < tokenExpireTime) {
@@ -130,8 +129,10 @@ public class DingtalkContactClient {
                     tokenExpireTime = now + (expiresIn - 300) * 1000;
                     return cachedToken;
                 } else {
-                    log.error("获取钉钉 Token 失败: errcode={}, errmsg={}",
-                            json.getIntValue("errcode"), json.getString("errmsg"));
+                    log.error(
+                            "获取钉钉 Token 失败: errcode={}, errmsg={}",
+                            json.getIntValue("errcode"),
+                            json.getString("errmsg"));
                 }
             }
         } catch (Exception e) {

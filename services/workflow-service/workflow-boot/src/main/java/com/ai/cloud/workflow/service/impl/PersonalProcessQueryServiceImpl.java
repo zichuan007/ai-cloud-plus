@@ -101,6 +101,7 @@ public class PersonalProcessQueryServiceImpl implements PersonalProcessQueryServ
 
         LambdaQueryWrapper<WfApprovalRecord> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper
+                .eq(WfApprovalRecord::getOperatorId, request.getOperatorId())
                 .eq(
                         request.getApprovalAction() != null,
                         WfApprovalRecord::getAction,

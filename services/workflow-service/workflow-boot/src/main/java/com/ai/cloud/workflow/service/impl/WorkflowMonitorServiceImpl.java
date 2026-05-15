@@ -1,6 +1,8 @@
 package com.ai.cloud.workflow.service.impl;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,6 +17,7 @@ import org.flowable.engine.TaskService;
 import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.history.HistoricProcessInstance;
 import org.flowable.engine.repository.ProcessDefinition;
+import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.Task;
 import org.flowable.task.api.history.HistoricTaskInstance;
 import org.springframework.stereotype.Service;
@@ -28,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
  * 流程监控统计服务实现类 基于 Flowable 原表查询监控和统计数据
  *
  * @author libin
- * @version V1.0
+ * @version V2.0
  * @since 2026-04-11
  */
 @Slf4j
@@ -85,30 +88,51 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd");
 
         try {
+            LocalDateTime rangeStart =
+                    LocalDateTime.now().minusDays(6).withHour(0).withMinute(0).withSecond(0);
+
+            List<HistoricProcessInstance> startedInstances =
+                    historyService
+                            .createHistoricProcessInstanceQuery()
+                            .startedAfter(java.sql.Timestamp.valueOf(rangeStart))
+                            .list();
+
+            List<HistoricProcessInstance> completedInstances =
+                    historyService
+                            .createHistoricProcessInstanceQuery()
+                            .finishedAfter(java.sql.Timestamp.valueOf(rangeStart))
+                            .finished()
+                            .list();
+
+            Map<LocalDate, Long> startedByDate =
+                    startedInstances.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            inst ->
+                                                    inst.getStartTime()
+                                                            .toInstant()
+                                                            .atZone(ZoneId.systemDefault())
+                                                            .toLocalDate(),
+                                            Collectors.counting()));
+
+            Map<LocalDate, Long> completedByDate =
+                    completedInstances.stream()
+                            .filter(inst -> inst.getEndTime() != null)
+                            .collect(
+                                    Collectors.groupingBy(
+                                            inst ->
+                                                    inst.getEndTime()
+                                                            .toInstant()
+                                                            .atZone(ZoneId.systemDefault())
+                                                            .toLocalDate(),
+                                            Collectors.counting()));
+
             for (int i = 6; i >= 0; i--) {
-                LocalDateTime dayStart =
-                        LocalDateTime.now().minusDays(i).withHour(0).withMinute(0).withSecond(0);
-                LocalDateTime dayEnd = dayStart.plusDays(1);
-
+                LocalDate date = LocalDate.now().minusDays(i);
                 Map<String, Object> dayData = new HashMap<>();
-                dayData.put("date", dayStart.format(formatter));
-
-                long started =
-                        historyService
-                                .createHistoricProcessInstanceQuery()
-                                .startedAfter(java.sql.Timestamp.valueOf(dayStart))
-                                .startedBefore(java.sql.Timestamp.valueOf(dayEnd))
-                                .count();
-                dayData.put("started", started);
-
-                long completed =
-                        historyService
-                                .createHistoricProcessInstanceQuery()
-                                .finishedAfter(java.sql.Timestamp.valueOf(dayStart))
-                                .finishedBefore(java.sql.Timestamp.valueOf(dayEnd))
-                                .count();
-                dayData.put("completed", completed);
-
+                dayData.put("date", date.format(formatter));
+                dayData.put("started", startedByDate.getOrDefault(date, 0L));
+                dayData.put("completed", completedByDate.getOrDefault(date, 0L));
                 trend.add(dayData);
             }
         } catch (Exception e) {
@@ -124,21 +148,26 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
 
         try {
             List<ProcessDefinition> definitions = getLatestProcessDefinitions();
-
+            Map<String, String> defIdToName = new HashMap<>();
             for (ProcessDefinition def : definitions) {
-                long count =
-                        runtimeService
-                                .createProcessInstanceQuery()
-                                .processDefinitionId(def.getId())
-                                .active()
-                                .count();
+                defIdToName.put(def.getId(), def.getName());
+            }
 
-                if (count > 0) {
-                    Map<String, Object> item = new HashMap<>();
-                    item.put("name", def.getName());
-                    item.put("value", count);
-                    distribution.add(item);
-                }
+            List<ProcessInstance> runningInstances =
+                    runtimeService.createProcessInstanceQuery().active().list();
+
+            Map<String, Long> countByDefId =
+                    runningInstances.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            ProcessInstance::getProcessDefinitionId,
+                                            Collectors.counting()));
+
+            for (Map.Entry<String, Long> entry : countByDefId.entrySet()) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("name", defIdToName.getOrDefault(entry.getKey(), entry.getKey()));
+                item.put("value", entry.getValue());
+                distribution.add(item);
             }
         } catch (Exception e) {
             log.error("获取流程类型分布失败", e);
@@ -153,44 +182,55 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
 
         try {
             List<ProcessDefinition> definitions = getLatestProcessDefinitions();
+            Map<String, String> defIdToName = new HashMap<>();
+            for (ProcessDefinition def : definitions) {
+                defIdToName.put(def.getId(), def.getName());
+            }
+
+            List<ProcessInstance> runningInstances =
+                    runtimeService.createProcessInstanceQuery().active().list();
+
+            Map<String, Long> countByDefId =
+                    runningInstances.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            ProcessInstance::getProcessDefinitionId,
+                                            Collectors.counting()));
+
+            List<HistoricProcessInstance> recentCompleted =
+                    historyService
+                            .createHistoricProcessInstanceQuery()
+                            .finished()
+                            .orderByProcessInstanceDuration()
+                            .desc()
+                            .listPage(0, 100);
+
+            Map<String, List<HistoricProcessInstance>> completedByDefId =
+                    recentCompleted.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            HistoricProcessInstance::getProcessDefinitionId));
 
             List<Map<String, Object>> processStats = new ArrayList<>();
+            for (Map.Entry<String, Long> entry : countByDefId.entrySet()) {
+                String defId = entry.getKey();
+                long count = entry.getValue();
 
-            for (ProcessDefinition def : definitions) {
-                long count =
-                        runtimeService
-                                .createProcessInstanceQuery()
-                                .processDefinitionId(def.getId())
-                                .active()
-                                .count();
-
-                if (count > 0) {
-                    List<HistoricProcessInstance> instances =
-                            historyService
-                                    .createHistoricProcessInstanceQuery()
-                                    .processDefinitionId(def.getId())
-                                    .finished()
-                                    .orderByProcessInstanceDuration()
-                                    .desc()
-                                    .listPage(0, 10);
-
-                    long avgDuration = 0;
-                    if (!instances.isEmpty()) {
-                        avgDuration =
-                                instances.stream()
-                                                .mapToLong(
-                                                        HistoricProcessInstance
-                                                                ::getDurationInMillis)
-                                                .sum()
-                                        / instances.size();
-                    }
-
-                    Map<String, Object> stat = new HashMap<>();
-                    stat.put("name", def.getName());
-                    stat.put("count", count);
-                    stat.put("avgDuration", formatDuration(avgDuration));
-                    processStats.add(stat);
+                long avgDuration = 0;
+                List<HistoricProcessInstance> completed = completedByDefId.get(defId);
+                if (completed != null && !completed.isEmpty()) {
+                    avgDuration =
+                            completed.stream()
+                                            .mapToLong(HistoricProcessInstance::getDurationInMillis)
+                                            .sum()
+                                    / completed.size();
                 }
+
+                Map<String, Object> stat = new HashMap<>();
+                stat.put("name", defIdToName.getOrDefault(defId, defId));
+                stat.put("count", count);
+                stat.put("avgDuration", formatDuration(avgDuration));
+                processStats.add(stat);
             }
 
             topProcesses =
@@ -322,15 +362,23 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
 
         try {
             List<ProcessDefinition> definitions = getLatestProcessDefinitions();
-
+            Map<String, String> defIdToCategory = new HashMap<>();
             for (ProcessDefinition def : definitions) {
-                List<HistoricTaskInstance> tasks =
-                        historyService
-                                .createHistoricTaskInstanceQuery()
-                                .processDefinitionId(def.getId())
-                                .finished()
-                                .list();
+                defIdToCategory.put(
+                        def.getId(), def.getCategory() != null ? def.getCategory() : def.getName());
+            }
 
+            List<HistoricTaskInstance> allFinishedTasks =
+                    historyService.createHistoricTaskInstanceQuery().finished().list();
+
+            Map<String, List<HistoricTaskInstance>> tasksByDefId =
+                    allFinishedTasks.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            HistoricTaskInstance::getProcessDefinitionId));
+
+            for (Map.Entry<String, List<HistoricTaskInstance>> entry : tasksByDefId.entrySet()) {
+                List<HistoricTaskInstance> tasks = entry.getValue();
                 if (!tasks.isEmpty()) {
                     long avgDuration =
                             tasks.stream()
@@ -339,7 +387,7 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
                                     / tasks.size();
 
                     Map<String, Object> dept = new HashMap<>();
-                    dept.put("name", def.getCategory() != null ? def.getCategory() : def.getName());
+                    dept.put("name", defIdToCategory.getOrDefault(entry.getKey(), entry.getKey()));
                     dept.put("avgDuration", formatDuration(avgDuration));
                     dept.put("taskCount", tasks.size());
                     efficiency.add(dept);
@@ -358,32 +406,65 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM");
 
         try {
+            LocalDateTime rangeStart =
+                    LocalDateTime.now()
+                            .minusMonths(5)
+                            .withDayOfMonth(1)
+                            .withHour(0)
+                            .withMinute(0)
+                            .withSecond(0);
+
+            List<HistoricProcessInstance> startedInstances =
+                    historyService
+                            .createHistoricProcessInstanceQuery()
+                            .startedAfter(java.sql.Timestamp.valueOf(rangeStart))
+                            .list();
+
+            List<HistoricProcessInstance> completedInstances =
+                    historyService
+                            .createHistoricProcessInstanceQuery()
+                            .finishedAfter(java.sql.Timestamp.valueOf(rangeStart))
+                            .finished()
+                            .list();
+
+            Map<String, Long> startedByMonth =
+                    startedInstances.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            inst -> {
+                                                LocalDate date =
+                                                        inst.getStartTime()
+                                                                .toInstant()
+                                                                .atZone(ZoneId.systemDefault())
+                                                                .toLocalDate();
+                                                return date.format(formatter);
+                                            },
+                                            Collectors.counting()));
+
+            Map<String, Long> completedByMonth =
+                    completedInstances.stream()
+                            .filter(inst -> inst.getEndTime() != null)
+                            .collect(
+                                    Collectors.groupingBy(
+                                            inst -> {
+                                                LocalDate date =
+                                                        inst.getEndTime()
+                                                                .toInstant()
+                                                                .atZone(ZoneId.systemDefault())
+                                                                .toLocalDate();
+                                                return date.format(formatter);
+                                            },
+                                            Collectors.counting()));
+
             for (int i = 5; i >= 0; i--) {
-                LocalDateTime monthStart =
-                        LocalDateTime.now()
-                                .minusMonths(i)
-                                .withDayOfMonth(1)
-                                .withHour(0)
-                                .withMinute(0)
-                                .withSecond(0);
-                LocalDateTime monthEnd = monthStart.plusMonths(1);
+                LocalDateTime monthStart = LocalDateTime.now().minusMonths(i).withDayOfMonth(1);
+                String monthKey = monthStart.format(formatter);
 
-                long started =
-                        historyService
-                                .createHistoricProcessInstanceQuery()
-                                .startedAfter(java.sql.Timestamp.valueOf(monthStart))
-                                .startedBefore(java.sql.Timestamp.valueOf(monthEnd))
-                                .count();
-
-                long completed =
-                        historyService
-                                .createHistoricProcessInstanceQuery()
-                                .finishedAfter(java.sql.Timestamp.valueOf(monthStart))
-                                .finishedBefore(java.sql.Timestamp.valueOf(monthEnd))
-                                .count();
+                long started = startedByMonth.getOrDefault(monthKey, 0L);
+                long completed = completedByMonth.getOrDefault(monthKey, 0L);
 
                 Map<String, Object> monthData = new HashMap<>();
-                monthData.put("month", monthStart.format(formatter));
+                monthData.put("month", monthKey);
                 monthData.put(
                         "rate",
                         started > 0
@@ -431,40 +512,34 @@ public class WorkflowMonitorServiceImpl implements WorkflowMonitorService {
         Map<String, Object> slaData = new HashMap<>();
 
         try {
-            // 1. 统计超时任务总数
-            long totalTimeoutTasks =
-                    taskService
-                            .createTaskQuery()
-                            .taskCreatedBefore(
-                                    java.sql.Timestamp.valueOf(
-                                            LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
-                            .count();
-            slaData.put("totalViolations", totalTimeoutTasks);
+            java.sql.Timestamp timeoutThreshold =
+                    java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(TIMEOUT_HOURS));
 
-            // 2. 统计各流程类型的超时比例
+            List<Task> timeoutTasks =
+                    taskService.createTaskQuery().taskCreatedBefore(timeoutThreshold).list();
+            slaData.put("totalViolations", (long) timeoutTasks.size());
+
             List<ProcessDefinition> definitions = getLatestProcessDefinitions();
-            List<Map<String, Object>> violationsByType = new ArrayList<>();
-
+            Map<String, String> defIdToName = new HashMap<>();
             for (ProcessDefinition def : definitions) {
-                long typeTimeoutCount =
-                        taskService
-                                .createTaskQuery()
-                                .processDefinitionId(def.getId())
-                                .taskCreatedBefore(
-                                        java.sql.Timestamp.valueOf(
-                                                LocalDateTime.now().minusHours(TIMEOUT_HOURS)))
-                                .count();
+                defIdToName.put(def.getId(), def.getName());
+            }
 
-                if (typeTimeoutCount > 0) {
-                    Map<String, Object> item = new HashMap<>();
-                    item.put("processName", def.getName());
-                    item.put("violations", typeTimeoutCount);
-                    violationsByType.add(item);
-                }
+            Map<String, Long> violationsByDefId =
+                    timeoutTasks.stream()
+                            .collect(
+                                    Collectors.groupingBy(
+                                            Task::getProcessDefinitionId, Collectors.counting()));
+
+            List<Map<String, Object>> violationsByType = new ArrayList<>();
+            for (Map.Entry<String, Long> entry : violationsByDefId.entrySet()) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("processName", defIdToName.getOrDefault(entry.getKey(), entry.getKey()));
+                item.put("violations", entry.getValue());
+                violationsByType.add(item);
             }
             slaData.put("violationsByType", violationsByType);
 
-            // 3. 严重超时 (超过 24 小时)
             long criticalViolations =
                     taskService
                             .createTaskQuery()

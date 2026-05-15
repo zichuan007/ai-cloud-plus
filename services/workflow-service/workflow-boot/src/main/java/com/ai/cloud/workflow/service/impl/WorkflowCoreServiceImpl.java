@@ -111,6 +111,8 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                 request.getTaskId(),
                 request.getDelegateUserId());
 
+        Long originalAssigneeId =
+                task.getAssignee() != null ? Long.valueOf(task.getAssignee()) : null;
         eventPublisher.publishEvent(
                 new TaskDelegatedEvent(
                         this,
@@ -118,7 +120,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                         task.getProcessInstanceId(),
                         task.getTaskDefinitionKey(),
                         task.getName(),
-                        Long.valueOf(task.getAssignee()),
+                        originalAssigneeId,
                         request.getDelegateUserId()));
     }
 
@@ -142,6 +144,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
             log.info("已添加加签人: {}", userId);
         }
 
+        Long signAssigneeId = task.getAssignee() != null ? Long.valueOf(task.getAssignee()) : null;
         eventPublisher.publishEvent(
                 new TaskSignedEvent(
                         this,
@@ -149,7 +152,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                         task.getProcessInstanceId(),
                         task.getTaskDefinitionKey(),
                         task.getName(),
-                        Long.valueOf(task.getAssignee()),
+                        signAssigneeId,
                         request.getUserIds()));
     }
 
@@ -265,6 +268,8 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         gateway.setAssignee(taskId, targetUserId.toString());
         log.info("任务转办成功: taskId={}, targetUserId={}", taskId, targetUserId);
 
+        Long transferAssigneeId =
+                task.getAssignee() != null ? Long.valueOf(task.getAssignee()) : null;
         eventPublisher.publishEvent(
                 new TaskTransferredEvent(
                         this,
@@ -272,7 +277,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
                         task.getProcessInstanceId(),
                         task.getTaskDefinitionKey(),
                         task.getName(),
-                        Long.valueOf(task.getAssignee()),
+                        transferAssigneeId,
                         targetUserId));
     }
 
@@ -341,9 +346,7 @@ public class WorkflowCoreServiceImpl implements WorkflowCoreService {
         urgeLog.setUrgeUserId(urgerId.toString());
         urgeLog.setTargetUserId(task.getAssignee());
         urgeLog.setUrgeTime(LocalDateTime.now());
-        urgeLog.setChannel(
-                ApprovalActionEnum.APPROVE
-                        .getCode()); // Use a constant if available, or define CHANNEL_SYSTEM
+        urgeLog.setChannel(WorkflowConstants.CHANNEL_SYSTEM);
         urgeLog.setDeleteFlag(WorkflowConstants.FLAG_NORMAL);
         urgeLog.setValidStatus(WorkflowConstants.FLAG_NORMAL);
         urgeLogMapper.insert(urgeLog);

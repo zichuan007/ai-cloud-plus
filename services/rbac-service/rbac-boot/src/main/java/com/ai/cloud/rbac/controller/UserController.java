@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import javax.validation.Valid;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.NotEmpty;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,6 +32,8 @@ import com.ai.cloud.common.id.snowflake.IdGenerator;
 import com.ai.cloud.common.idempotent.annotation.Idempotent;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.rbac.api.dto.AssignRolesDto;
+import com.ai.cloud.rbac.api.dto.ResetPasswordDto;
 import com.ai.cloud.rbac.api.dto.UserCreateDTO;
 import com.ai.cloud.rbac.api.dto.UserDto;
 import com.ai.cloud.rbac.api.dto.UserUpdateDTO;
@@ -260,7 +260,7 @@ public class UserController {
     @SentinelResource(value = "reset_password", blockHandler = "resetPwdBlockHandler")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.UPDATE, description = "重置用户密码")
     public EnhancedResult<String> resetUserPassword(
-            @PathVariable Long id, @Valid @RequestBody ResetPasswordDTO dto) {
+            @PathVariable Long id, @Valid @RequestBody ResetPasswordDto dto) {
 
         // ✅ 权限校验
         checkPermission(id);
@@ -292,9 +292,8 @@ public class UserController {
     @PutMapping("/{id}/roles")
     @OperationLog(module = "用户管理", type = OperationLog.OperationType.UPDATE, description = "分配用户角色")
     public EnhancedResult<String> assignUserRoles(
-            @PathVariable Long id, @Valid @RequestBody AssignRolesDTO dto) {
+            @PathVariable Long id, @Valid @RequestBody AssignRolesDto dto) {
 
-        // ✅ 权限校验
         checkPermission(id);
 
         User user = userService.getById(id);
@@ -302,13 +301,8 @@ public class UserController {
             return EnhancedResult.notFound("用户不存在");
         }
 
-        List<Long> roleIds = dto.getRoleIds();
-        user.setRoleIds(
-                roleIds != null
-                        ? roleIds.stream().map(String::valueOf).collect(Collectors.joining(","))
-                        : null);
-        boolean result = userService.updateById(user);
-        return result ? EnhancedResult.success("分配角色成功") : EnhancedResult.error("分配角色失败");
+        userService.assignRoles(id, dto.getRoleIds());
+        return EnhancedResult.success("分配角色成功");
     }
 
     /**
@@ -420,7 +414,7 @@ public class UserController {
 
     /** Sentinel 重置密码接口降级方法 */
     public EnhancedResult<String> resetPwdBlockHandler(
-            Long id, ResetPasswordDTO dto, BlockException ex) {
+            Long id, ResetPasswordDto dto, BlockException ex) {
         return EnhancedResult.error(429, "操作过于频繁，请稍后再试");
     }
 
@@ -428,19 +422,5 @@ public class UserController {
     public EnhancedResult<List<UserDto>> userPageBlockHandler(
             Integer page, Integer pageSize, String username, Integer status, BlockException ex) {
         return EnhancedResult.error(429, "查询过于频繁，请稍后再试");
-    }
-
-    /** 重置密码请求 DTO */
-    @lombok.Data
-    public static class ResetPasswordDTO {
-        @NotBlank(message = "新密码不能为空")
-        private String password;
-    }
-
-    /** 分配角色请求 DTO */
-    @lombok.Data
-    public static class AssignRolesDTO {
-        @NotEmpty(message = "角色ID列表不能为空")
-        private List<Long> roleIds;
     }
 }

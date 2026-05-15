@@ -1,6 +1,5 @@
 package com.ai.cloud.wechat.oas.controller;
 
-import java.io.File;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -130,37 +129,8 @@ public class MaterialController {
             @RequestParam(required = false) String category,
             @RequestParam("file") MultipartFile file) {
 
-        try {
-            // 保存到本地存储（或 OSS）
-            String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-            String uploadDir = System.getProperty("user.dir") + "/uploads/materials/";
-            File dir = new File(uploadDir);
-            if (!dir.exists()) {
-                dir.mkdirs();
-            }
-
-            File dest = new File(uploadDir + fileName);
-            file.transferTo(dest);
-
-            String fileUrl = "/uploads/materials/" + fileName;
-
-            Material material = new Material();
-            material.setAccountId(accountId);
-            material.setType(type);
-            material.setName(name);
-            material.setCategory(category);
-            material.setFileSize(file.getSize());
-            material.setContentType(file.getContentType());
-            material.setFileUrl(fileUrl);
-            material.setIsPermanent(0);
-            material.setCreateTime(java.time.LocalDateTime.now());
-
-            boolean result = materialService.save(material);
-            return result ? EnhancedResult.success("上传成功") : EnhancedResult.error("上传失败");
-        } catch (Exception e) {
-            log.error("上传素材异常", e);
-            return EnhancedResult.error("上传异常: " + e.getMessage());
-        }
+        boolean result = materialService.uploadMaterial(accountId, type, name, category, file);
+        return result ? EnhancedResult.success("上传成功") : EnhancedResult.error("上传失败");
     }
 
     /**

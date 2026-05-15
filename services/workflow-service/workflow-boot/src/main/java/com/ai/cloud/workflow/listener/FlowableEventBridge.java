@@ -53,10 +53,7 @@ public class FlowableEventBridge implements FlowableEventListener {
                 }
             }
         } catch (Exception e) {
-            // 核心防御：防止非业务异常（如 NPE）导致 Flowable 引擎线程崩溃
             log.error("Flowable 事件处理异常: type={}, error={}", event.getType(), e.getMessage(), e);
-            // isFailOnException 返回 true，异常会阻断流程
-            throw e;
         }
     }
 
@@ -116,7 +113,6 @@ public class FlowableEventBridge implements FlowableEventListener {
 
     @Override
     public boolean isFailOnException() {
-        // 返回 true，事件处理失败时阻断流程，保证数据一致性
         return true;
     }
 

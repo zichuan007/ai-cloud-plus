@@ -1,9 +1,12 @@
 server:
   port: 8083
+  shutdown: graceful
 
 spring:
   application:
     name: wechat-oa-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
@@ -31,15 +34,17 @@ spring:
       - optional:nacos:${spring.application.name}-${spring.profiles.active:dev}.yml
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:wechat_oa}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
+      pool-name: wechat-oa-hikari-pool
       minimum-idle: 5
       maximum-pool-size: 20
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
+      leak-detection-threshold: 60000
   redis:
     host: ${REDIS_HOST:localhost}
     password: ${REDIS_PASSWORD:}
@@ -51,11 +56,21 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
+feign:
+  sentinel:
+    enabled: true
+  client:
+    config:
+      default:
+        connect-timeout: 5000
+        read-timeout: 10000
+        logger-level: BASIC
+
 # MyBatis-Plus配置
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: ${MYBATIS_LOG_IMPL:org.apache.ibatis.logging.slf4j.Slf4jImpl}
   global-config:
     db-config:
       logic-delete-field: deleteFlag
@@ -64,12 +79,14 @@ mybatis-plus:
 
 # JWT配置
 jwt:
-  secret: ${JWT_SECRET:change-me-in-production}
+  secret: ${JWT_SECRET}
   expire: ${JWT_EXPIRE:7200}
   refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
 # 日志配置
 logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{traceId:-}] %-5level %logger{36} - %msg%n"
   level:
     com.ai.cloud.wechat.oas: debug
 
@@ -85,14 +102,23 @@ wechat:
     # 素材上传临时目录
     material-temp-dir: /tmp/wechat-oa/material
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: prometheus,health,info
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
 # 网关安全配置（必须与网关保持一致）
 gateway:
   security:
-    sign-secret: ${GATEWAY_SIGN_SECRET:gateway-sign-secret-change-me}
+    sign-secret: ${GATEWAY_SIGN_SECRET}
     signature-max-age-ms: 5000
 
 # 内部服务互调鉴权配置
 internal:
   auth:
-    secret: ${INTERNAL_AUTH_SECRET:internal-service-secret-2026}
+    secret: ${INTERNAL_AUTH_SECRET}
     max-age-ms: 5000

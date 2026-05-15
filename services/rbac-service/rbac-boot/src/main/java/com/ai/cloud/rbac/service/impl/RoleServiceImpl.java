@@ -5,8 +5,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,15 +16,20 @@ import com.ai.cloud.common.core.enums.DataScopeEnum;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
 import com.ai.cloud.rbac.common.CacheConstants;
+import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.dao.entity.Dept;
 import com.ai.cloud.rbac.dao.entity.Role;
+import com.ai.cloud.rbac.dao.entity.RoleMenu;
 import com.ai.cloud.rbac.dao.mapper.DeptMapper;
 import com.ai.cloud.rbac.dao.mapper.RoleDeptMapper;
 import com.ai.cloud.rbac.dao.mapper.RoleMapper;
 import com.ai.cloud.rbac.dao.mapper.UserMapper;
+import com.ai.cloud.rbac.dao.mapper.UserRoleMapper;
+import com.ai.cloud.rbac.service.IRoleMenuService;
 import com.ai.cloud.rbac.service.IRoleService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 角色服务实现类 (V2.0 优化版) 提供角色 CRUD 及权限关联等业务逻辑
@@ -43,16 +46,17 @@ import lombok.RequiredArgsConstructor;
  * @version V2.0
  * @since 2026-04-20
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IRoleService {
-
-    private static final Logger log = LoggerFactory.getLogger(RoleServiceImpl.class);
 
     private final RoleMapper roleMapper;
     private final RoleDeptMapper roleDeptMapper;
     private final DeptMapper deptMapper;
     private final UserMapper userMapper;
+    private final UserRoleMapper userRoleMapper;
+    private final IRoleMenuService roleMenuService;
 
     @Override
     public List<Long> getRoleDeptIds(Long roleId) {
@@ -110,6 +114,9 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
             // 3. 清理用户信息缓存
             RedisUtil.delete(CacheConstants.USER_INFO_KEY + userId);
 
+            // 4. 清理权限标识缓存
+            RedisUtil.delete(CacheConstants.USER_PERMISSIONS_KEY + userId);
+
             clearedCount++;
         }
 
@@ -126,7 +133,14 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
         RedisUtil.delete("user:data_scope:depts:" + userId);
         RedisUtil.delete(CacheConstants.USER_MENUS_KEY + userId);
         RedisUtil.delete(CacheConstants.USER_INFO_KEY + userId);
+        RedisUtil.delete(CacheConstants.USER_PERMISSIONS_KEY + userId);
         log.debug("已清理用户 {} 的所有权限缓存", userId);
+    }
+
+    @Override
+    public boolean isUserAdmin(Long userId) {
+        List<String> roleCodes = userMapper.selectRoleCodesByUserId(userId);
+        return roleCodes != null && roleCodes.contains(SecurityConstants.ADMIN_ROLE_CODE);
     }
 
     @Override
@@ -189,5 +203,86 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements IR
                 }
             }
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void assignPermissions(Long roleId, List<Long> menuIds) {
+        roleMenuService.remove(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<RoleMenu>()
+                        .eq("role_id", roleId));
+
+        if (menuIds != null && !menuIds.isEmpty()) {
+            List<RoleMenu> roleMenus = new ArrayList<>();
+            for (Long menuId : menuIds) {
+                RoleMenu roleMenu = new RoleMenu();
+                roleMenu.setRoleId(roleId);
+                roleMenu.setMenuId(menuId);
+                roleMenus.add(roleMenu);
+            }
+            roleMenuService.saveBatch(roleMenus);
+        }
+
+        invalidateAllUserCachesByRole(roleId);
+        log.info("角色权限分配完成: roleId={}, menuCount={}", roleId, menuIds != null ? menuIds.size() : 0);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteRoleWithCascade(Long id) {
+        invalidateAllUserCachesByRole(id);
+        roleMenuService.remove(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<RoleMenu>()
+                        .eq("role_id", id));
+        userRoleMapper.deleteByRoleId(id);
+        roleDeptMapper.deleteByRoleId(id);
+        return removeById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean batchDeleteRolesWithCascade(List<Long> ids) {
+        for (Long roleId : ids) {
+            invalidateAllUserCachesByRole(roleId);
+            roleMenuService.remove(
+                    new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<RoleMenu>()
+                            .eq("role_id", roleId));
+            userRoleMapper.deleteByRoleId(roleId);
+            roleDeptMapper.deleteByRoleId(roleId);
+        }
+        return removeBatchByIds(ids);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void assignUsers(Long roleId, List<Long> userIds) {
+        // 查询该角色已关联的用户 ID，避免重复插入
+        List<Long> existingUserIds = userMapper.selectUserIdsByRoleId(roleId);
+        Set<Long> existingSet =
+                existingUserIds != null ? new HashSet<>(existingUserIds) : new HashSet<>();
+
+        List<com.ai.cloud.rbac.dao.entity.UserRole> toInsert = new ArrayList<>();
+        for (Long userId : userIds) {
+            if (!existingSet.contains(userId)) {
+                com.ai.cloud.rbac.dao.entity.UserRole ur =
+                        new com.ai.cloud.rbac.dao.entity.UserRole();
+                ur.setUserId(userId);
+                ur.setRoleId(roleId);
+                toInsert.add(ur);
+            }
+        }
+
+        if (!toInsert.isEmpty()) {
+            for (com.ai.cloud.rbac.dao.entity.UserRole ur : toInsert) {
+                userRoleMapper.insert(ur);
+            }
+        }
+
+        // 清理新增用户的权限缓存，使其下次请求加载最新权限
+        for (Long userId : userIds) {
+            invalidateAllUserCaches(userId);
+        }
+
+        log.info("角色用户分配完成: roleId={}, newUsers={}", roleId, toInsert.size());
     }
 }

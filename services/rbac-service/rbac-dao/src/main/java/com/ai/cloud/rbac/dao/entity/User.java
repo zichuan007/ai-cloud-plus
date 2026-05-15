@@ -3,6 +3,7 @@ package com.ai.cloud.rbac.dao.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import com.ai.cloud.common.core.annotation.Sensitive;
 import com.ai.cloud.common.core.entity.BaseEntity;
@@ -34,7 +35,7 @@ public class User extends BaseEntity {
     private String username;
 
     /** 密码 */
-    private String password;
+    @JsonIgnore private String password;
 
     /** 昵称 */
     private String nickname;

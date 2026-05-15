@@ -110,18 +110,19 @@ public class VerificationCodeServiceImpl
 
     @Override
     public boolean markAsUsed(Long codeId) {
-
-        VerificationCode code = verificationCodeMapper.selectById(codeId);
-        if (code != null && !code.getUsed()) {
-            code.setUsed(true);
-            int result = verificationCodeMapper.updateById(code);
-
-            // 同时删除Redis缓存
-            String cacheKey =
-                    CacheConstants.VERIFICATION_CODE_KEY + code.getType() + ":" + code.getEmail();
-            redisTemplate.delete(cacheKey);
-
-            return result > 0;
+        // 原子 CAS 更新，防止并发重复使用
+        int result = verificationCodeMapper.atomicMarkAsUsed(codeId);
+        if (result > 0) {
+            VerificationCode code = verificationCodeMapper.selectById(codeId);
+            if (code != null) {
+                String cacheKey =
+                        CacheConstants.VERIFICATION_CODE_KEY
+                                + code.getType()
+                                + ":"
+                                + code.getEmail();
+                redisTemplate.delete(cacheKey);
+            }
+            return true;
         }
         return false;
     }

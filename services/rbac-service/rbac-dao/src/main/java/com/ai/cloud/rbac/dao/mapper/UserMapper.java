@@ -1,24 +1,24 @@
 package com.ai.cloud.rbac.dao.mapper;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
-import com.ai.cloud.common.core.annotation.DataScope;
 import com.ai.cloud.rbac.dao.entity.User;
 
 /**
- * 用户Mapper接口 对应数据库表 tb_user
+ * 用户 Mapper 接口 对应数据库表 sys_user
  *
  * @author libin
  * @version V1.0
  * @since 2026-04-02 01:20
  */
 @Mapper
-@DataScope(deptAlias = "", userAlias = "", deptColumn = "department_id", userColumn = "id")
 public interface UserMapper extends BaseMapper<User> {
 
     /**
@@ -76,4 +76,14 @@ public interface UserMapper extends BaseMapper<User> {
      * @return 部门主管用户
      */
     User selectDeptLeaderByUserId(@Param("userId") Long userId);
+
+    /**
+     * 按日期范围统计用户注册数量
+     *
+     * @param startDate 开始日期（含）
+     * @param endDate 结束日期（不含）
+     * @return 每日统计列表 (date, count)
+     */
+    List<Map<String, Object>> selectUserCountByDateRange(
+            @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

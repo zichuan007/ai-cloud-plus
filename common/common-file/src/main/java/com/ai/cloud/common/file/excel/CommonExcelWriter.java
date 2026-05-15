@@ -120,7 +120,6 @@ public class CommonExcelWriter implements AutoCloseable {
         String sheetName = "Sheet" + currentSheetIndex;
         currentWriteSheet = EasyExcel.writerSheet(currentSheetIndex, sheetName).build();
 
-        System.out.println("[CommonExcelWriter] >>> 自动创建新 Sheet: " + sheetName);
         log.info("数据量过大，自动创建新 Sheet: {}", sheetName);
         excelWriter.write(data, currentWriteSheet);
         currentSheetRowCount += data.size();

@@ -35,10 +35,7 @@ public final class DistributedLock {
      * @return 是否获取成功
      */
     public static boolean tryLock(String lockKey, String requestId, Duration expireTime) {
-        // 如果 Redis 未初始化，直接返回 true (降级为本地锁)
-        if (redisTemplate == null) {
-            return true;
-        }
+        checkInitialized();
         String key = LOCK_PREFIX + lockKey;
         Boolean success = redisTemplate.opsForValue().setIfAbsent(key, requestId, expireTime);
         return Boolean.TRUE.equals(success);
@@ -57,6 +54,7 @@ public final class DistributedLock {
     public static boolean tryLock(
             String lockKey, String requestId, Duration expireTime, long waitTime, TimeUnit unit)
             throws InterruptedException {
+        checkInitialized();
         String key = LOCK_PREFIX + lockKey;
         long startTime = System.currentTimeMillis();
         long waitMillis = unit.toMillis(waitTime);
@@ -83,10 +81,7 @@ public final class DistributedLock {
      * @return 是否释放成功
      */
     public static boolean unlock(String lockKey, String requestId) {
-        // 如果 Redis 未初始化，直接返回 true
-        if (redisTemplate == null) {
-            return true;
-        }
+        checkInitialized();
         String key = LOCK_PREFIX + lockKey;
         Long result =
                 redisTemplate.execute(
@@ -121,6 +116,7 @@ public final class DistributedLock {
      * @return 是否存在
      */
     public static boolean isLocked(String lockKey) {
+        checkInitialized();
         String key = LOCK_PREFIX + lockKey;
         return Boolean.TRUE.equals(redisTemplate.hasKey(key));
     }
@@ -132,7 +128,14 @@ public final class DistributedLock {
      * @return 是否删除成功
      */
     public static boolean forceUnlock(String lockKey) {
+        checkInitialized();
         String key = LOCK_PREFIX + lockKey;
         return Boolean.TRUE.equals(redisTemplate.delete(key));
+    }
+
+    private static void checkInitialized() {
+        if (redisTemplate == null) {
+            throw new IllegalStateException("DistributedLock 未初始化，请确保 RedisTemplate 已注入");
+        }
     }
 }

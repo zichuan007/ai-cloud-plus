@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
-import com.ai.cloud.common.core.entity.BaseEntity;
+import com.ai.cloud.common.core.entity.BaseLinkEntity;
 
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,9 +20,7 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("sys_role_dept")
-public class RoleDept extends BaseEntity {
-
-    private static final long serialVersionUID = 1L;
+public class RoleDept extends BaseLinkEntity {
 
     /** 主键 ID */
     @TableId(value = "id", type = IdType.AUTO)
@@ -35,8 +33,4 @@ public class RoleDept extends BaseEntity {
     /** 部门 ID */
     @TableField("dept_id")
     private Long deptId;
-
-    /** 租户 ID */
-    @TableField("tenant_id")
-    private Long tenantId;
 }

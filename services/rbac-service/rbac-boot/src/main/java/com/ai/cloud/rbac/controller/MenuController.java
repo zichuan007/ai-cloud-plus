@@ -18,10 +18,10 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import com.ai.cloud.common.core.controller.BaseController;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.common.web.controller.BaseController;
 import com.ai.cloud.rbac.converter.MenuConverter;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.service.IMenuService;

@@ -33,6 +33,9 @@ public final class CacheConstants {
     /** 刷新令牌: token:refresh:{refreshToken} */
     public static final String REFRESH_TOKEN_KEY = "token:refresh:";
 
+    /** 用户权限缓存: user:permissions:{userId} */
+    public static final String USER_PERMISSIONS_KEY = "user:permissions:";
+
     // ==================== 验证码相关 ====================
 
     /** 验证码: code:{type}:{email} */

@@ -1,9 +1,12 @@
 server:
   port: 8081
+  shutdown: graceful
 
 spring:
   application:
     name: rbac-service
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
@@ -39,15 +42,17 @@ spring:
         enabled: false
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:rbac_system}?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:root}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
+      pool-name: rbac-hikari-pool
       minimum-idle: 5
       maximum-pool-size: 20
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
+      leak-detection-threshold: 60000
   redis:
     host: ${REDIS_HOST:localhost}
     password: ${REDIS_PASSWORD:}
@@ -80,6 +85,16 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+feign:
+  sentinel:
+    enabled: true
+  client:
+    config:
+      default:
+        connect-timeout: 5000
+        read-timeout: 10000
+        logger-level: BASIC
 
 seata:
   enabled: false
@@ -114,7 +129,7 @@ mybatis:
 
 # JWT 配置
 jwt:
-  secret: ${JWT_SECRET:change-me-in-production}
+  secret: ${JWT_SECRET}
   expire: ${JWT_EXPIRE:7200}
   refresh-expire: ${JWT_REFRESH_EXPIRE:604800}
 
@@ -152,13 +167,13 @@ app:
 # 网关安全配置（必须与网关保持一致）
 gateway:
   security:
-    sign-secret: ${GATEWAY_SIGN_SECRET:gateway-sign-secret-change-me}
+    sign-secret: ${GATEWAY_SIGN_SECRET}
     signature-max-age-ms: 5000
 
 # 内部服务互调鉴权配置
 internal:
   auth:
-    secret: ${INTERNAL_AUTH_SECRET:internal-service-secret-2026}
+    secret: ${INTERNAL_AUTH_SECRET}
     max-age-ms: 5000
 
 # 第三方平台配置（可通过 Nacos 覆盖）

@@ -1,8 +1,10 @@
 package com.ai.cloud.common.idempotent.interceptor;
 
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.TreeMap;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -118,10 +120,10 @@ public class IdempotentInterceptor implements HandlerInterceptor {
         return keyBuilder.toString();
     }
 
-    /** 获取请求参数 */
+    /** 获取请求参数（按 key 排序保证稳定性） */
     private String getRequestParams(HttpServletRequest request) {
         StringBuilder params = new StringBuilder();
-        request.getParameterMap()
+        new TreeMap<>(request.getParameterMap())
                 .forEach(
                         (key, values) -> {
                             params.append(key)
@@ -136,7 +138,7 @@ public class IdempotentInterceptor implements HandlerInterceptor {
     private String md5(String input) {
         try {
             MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] messageDigest = md.digest(input.getBytes());
+            byte[] messageDigest = md.digest(input.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();
             for (byte b : messageDigest) {
                 sb.append(String.format("%02x", b));

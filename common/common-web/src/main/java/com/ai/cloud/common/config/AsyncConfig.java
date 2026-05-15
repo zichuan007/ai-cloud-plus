@@ -42,15 +42,22 @@ public class AsyncConfig implements AsyncConfigurer {
     /** MDC 透传装饰器 解决 Spring 异步线程池中 MDC (TraceId) 丢失的问题 */
     private TaskDecorator mdcTaskDecorator() {
         return runnable -> {
-            Map<String, String> contextMap = MDC.getCopyOfContextMap();
+            Map<String, String> parentContextMap = MDC.getCopyOfContextMap();
             return () -> {
+                Map<String, String> previousContextMap = MDC.getCopyOfContextMap();
                 try {
-                    if (contextMap != null) {
-                        MDC.setContextMap(contextMap);
+                    if (parentContextMap != null) {
+                        MDC.setContextMap(parentContextMap);
+                    } else {
+                        MDC.clear();
                     }
                     runnable.run();
                 } finally {
-                    MDC.clear();
+                    if (previousContextMap != null) {
+                        MDC.setContextMap(previousContextMap);
+                    } else {
+                        MDC.clear();
+                    }
                 }
             };
         };

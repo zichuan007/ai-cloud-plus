@@ -101,8 +101,8 @@ public class JwtBlacklistService {
 
             return isBlacklisted;
         } catch (Exception e) {
-            log.error("检查黑名单失败", e);
-            return false; // 降级：检查失败时不拦截
+            log.error("[SECURITY] 黑名单检查失败，出于安全考虑拒绝请求", e);
+            return true;
         }
     }
 

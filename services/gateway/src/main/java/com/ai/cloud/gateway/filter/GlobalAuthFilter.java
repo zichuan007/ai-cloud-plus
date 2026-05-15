@@ -20,6 +20,7 @@ import org.springframework.web.server.ServerWebExchange;
 
 import com.ai.cloud.common.core.constants.Constants;
 import com.ai.cloud.common.id.snowflake.IdGenerator;
+import com.ai.cloud.common.util.GatewaySignatureUtil;
 import com.ai.cloud.gateway.config.GatewaySecurityProperties;
 
 import cn.hutool.crypto.SecureUtil;
@@ -58,6 +59,13 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
     private String jwtSecret;
 
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
+
+    @javax.annotation.PostConstruct
+    public void validateJwtSecret() {
+        if (jwtSecret == null || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 64) {
+            throw new IllegalStateException("JWT Secret 未配置或长度不足（HS512 需 >= 64 字节），请配置 jwt.secret");
+        }
+    }
 
     // 监控指标
     private final AtomicLong authSuccessCount = new AtomicLong(0);
@@ -170,6 +178,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         Long deptId = claims.get("deptId", Long.class);
         Boolean isAdmin = claims.get("isAdmin", Boolean.class);
         Integer dataScope = claims.get("dataScope", Integer.class);
+        String roles = claims.get("roles", String.class);
 
         if (userId == null) {
             authFailCount.incrementAndGet();
@@ -183,7 +192,7 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         long timestamp = System.currentTimeMillis();
         String userIdStr = String.valueOf(userId);
         String signature =
-                com.ai.cloud.common.util.GatewaySignatureUtil.generateSignature(
+                GatewaySignatureUtil.generateSignature(
                         userIdStr, username, timestamp, securityProperties.getSignSecret());
 
         // 7. 将用户信息注入 Header 透传给下游
@@ -192,14 +201,29 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         String deptIdStr = (deptId != null) ? String.valueOf(deptId) : "";
         String dataScopeStr = (dataScope != null) ? String.valueOf(dataScope) : "";
 
+        String rolesStr = (roles != null) ? roles : "";
+
         ServerHttpRequest mutatedRequest =
                 request.mutate()
+                        .headers(
+                                h -> {
+                                    h.remove(headers.getUserId());
+                                    h.remove(headers.getUsername());
+                                    h.remove(headers.getDeptId());
+                                    h.remove(headers.getIsAdmin());
+                                    h.remove(headers.getDataScope());
+                                    h.remove(headers.getRoles());
+                                    h.remove(headers.getSignature());
+                                    h.remove(headers.getTimestamp());
+                                    h.remove(headers.getAuthorization());
+                                })
                         .header(headers.getUserId(), userIdStr)
                         .header(headers.getUsername(), username)
                         .header(headers.getTraceId(), traceId)
                         .header(headers.getDeptId(), deptIdStr)
                         .header(headers.getIsAdmin(), isAdminStr)
                         .header(headers.getDataScope(), dataScopeStr)
+                        .header(headers.getRoles(), rolesStr)
                         .header(headers.getSignature(), signature)
                         .header(headers.getTimestamp(), String.valueOf(timestamp))
                         .build();
@@ -268,32 +292,35 @@ public class GlobalAuthFilter implements GlobalFilter, Ordered {
         return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
     }
 
-    /** 添加 Trace ID 并放行（白名单路径） */
+    /** 添加 Trace ID 并放行（白名单路径），同时清理安全 Header 防止伪造 */
     private Mono<Void> addTraceIdAndForward(ServerWebExchange exchange, GatewayFilterChain chain) {
 
         String traceId = IdGenerator.nextIdStr();
+        GatewaySecurityProperties.Headers headers = securityProperties.getHeaders();
         ServerHttpRequest mutatedRequest =
                 exchange.getRequest()
                         .mutate()
-                        .header(securityProperties.getHeaders().getTraceId(), traceId)
+                        .header(headers.getTraceId(), traceId)
+                        .headers(
+                                h -> {
+                                    h.remove(headers.getUserId());
+                                    h.remove(headers.getUsername());
+                                    h.remove(headers.getDeptId());
+                                    h.remove(headers.getIsAdmin());
+                                    h.remove(headers.getDataScope());
+                                    h.remove(headers.getRoles());
+                                    h.remove(headers.getSignature());
+                                    h.remove(headers.getTimestamp());
+                                    h.remove(headers.getAuthorization());
+                                })
                         .build();
         return chain.filter(exchange.mutate().request(mutatedRequest).build());
     }
 
     /** 返回 401 未授权响应 */
     private Mono<Void> unauthorizedResponse(ServerWebExchange exchange, String message) {
-
-        exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-        exchange.getResponse().getHeaders().add("Content-Type", "application/json;charset=UTF-8");
-
-        String body =
-                String.format("{\"code\":401,\"message\":\"%s\"}", message.replace("\"", "\\\""));
-        return exchange.getResponse()
-                .writeWith(
-                        Mono.just(
-                                exchange.getResponse()
-                                        .bufferFactory()
-                                        .wrap(body.getBytes(StandardCharsets.UTF_8))));
+        return com.ai.cloud.gateway.util.GatewayResponseUtil.errorResponse(
+                exchange, HttpStatus.UNAUTHORIZED, message);
     }
 
     /** 获取客户端 IP 地址 */

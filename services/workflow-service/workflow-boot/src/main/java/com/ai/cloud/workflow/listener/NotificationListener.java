@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import com.ai.cloud.common.core.enums.ChannelEnum;
 import com.ai.cloud.common.core.response.EnhancedResult;
@@ -39,7 +40,7 @@ public class NotificationListener {
     private final IRbacUserClient rbacUserClient;
     private final ProcessTaskInterceptorRegistry interceptorRegistry;
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskCreated(TaskCreatedEvent event) {
         log.debug("处理任务创建事件 (通知): taskId={}", event.getTaskId());
 
@@ -70,7 +71,7 @@ public class NotificationListener {
         }
     }
 
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onProcessCompleted(ProcessCompletedEvent event) {
         log.debug("处理流程完成事件 (通知): processInstanceId={}", event.getProcessInstanceId());
 

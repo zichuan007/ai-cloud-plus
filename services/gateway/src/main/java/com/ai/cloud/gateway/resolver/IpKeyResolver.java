@@ -18,22 +18,8 @@ public class IpKeyResolver implements KeyResolver {
 
     @Override
     public Mono<String> resolve(ServerWebExchange exchange) {
-        // 尝试从多种可能的头中获取真实 IP
-        String ip = exchange.getRequest().getHeaders().getFirst("X-Forwarded-For");
-
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = exchange.getRequest().getHeaders().getFirst("X-Real-IP");
-        }
-
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = exchange.getRequest().getRemoteAddress().getAddress().getHostAddress();
-        }
-
-        // 处理代理服务器可能添加的多个IP情况，取第一个
-        if (ip != null && ip.contains(",")) {
-            ip = ip.split(",")[0].trim();
-        }
-
-        return Mono.just(ip != null ? ip : "unknown");
+        var remoteAddress = exchange.getRequest().getRemoteAddress();
+        String ip = remoteAddress != null ? remoteAddress.getAddress().getHostAddress() : "unknown";
+        return Mono.just(ip);
     }
 }

@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ai.cloud.rbac.dao.entity.Dept;
 
 /**
- * 部门Mapper接口 对应数据库表 tb_dept
+ * 部门 Mapper 接口 对应数据库表 sys_department
  *
  * @author libin
  * @version V1.0

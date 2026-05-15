@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ai.cloud.rbac.dao.entity.PasswordHistory;
 
 /**
- * 密码历史Mapper接口 对应数据库表 tb_password_history
+ * 密码历史 Mapper 接口 对应数据库表 sys_password_history
  *
  * @author libin
  * @version V1.0

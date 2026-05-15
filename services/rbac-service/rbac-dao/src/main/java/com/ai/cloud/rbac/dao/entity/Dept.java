@@ -33,8 +33,8 @@ public class Dept extends BaseEntity {
     /** 状态 (0-停用 1-正常) */
     private Integer status;
 
-    /** 负责人 */
-    private String leader;
+    /** 负责人用户 ID */
+    private Long leaderUserId;
 
     /** 联系电话 */
     private String phone;

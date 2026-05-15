@@ -53,8 +53,8 @@ public class ProgressImportListener<T> extends AnalysisEventListener<T> {
         }
 
         // 每处理 100 行或 10% 进度触发一次回调
-        if (processedCount % 100 == 0
-                || (totalCount > 0 && processedCount % (totalCount / 10) == 0)) {
+        int step = totalCount / 10;
+        if (processedCount % 100 == 0 || (step > 0 && processedCount % step == 0)) {
             reportProgress();
         }
     }

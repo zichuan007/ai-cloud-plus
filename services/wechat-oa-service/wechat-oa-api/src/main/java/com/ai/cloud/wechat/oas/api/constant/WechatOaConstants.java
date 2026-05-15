@@ -204,6 +204,17 @@ public final class WechatOaConstants {
         public static final String GET_ARTICLE_SUMMARY =
                 "https://api.weixin.qq.com/datacube/getarticlesummary";
 
+        /** 获取标签列表 */
+        public static final String GET_TAGS = "https://api.weixin.qq.com/cgi-bin/tags/get";
+
+        /** 批量获取用户信息 */
+        public static final String BATCH_GET_USER_INFO =
+                "https://api.weixin.qq.com/cgi-bin/user/info/batchget";
+
+        /** 群发消息 */
+        public static final String MASS_SEND_ALL =
+                "https://api.weixin.qq.com/cgi-bin/message/mass/sendall";
+
         private WechatApi() {}
     }
 }

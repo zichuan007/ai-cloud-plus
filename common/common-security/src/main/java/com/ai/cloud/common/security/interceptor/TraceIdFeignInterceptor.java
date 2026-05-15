@@ -29,10 +29,12 @@ public class TraceIdFeignInterceptor implements RequestInterceptor {
     private static final String HEADER_USERNAME = "X-Username";
     private static final String HEADER_DEPT_ID = "X-Dept-Id";
     private static final String HEADER_IS_ADMIN = "X-Is-Admin";
+    private static final String HEADER_DATA_SCOPE = "X-Data-Scope";
+    private static final String HEADER_ROLES = "X-Roles";
     private static final String HEADER_GATEWAY_SIGNATURE = "X-Gateway-Signature";
     private static final String HEADER_GATEWAY_TIMESTAMP = "X-Gateway-Timestamp";
 
-    @Value("${gateway.security.sign-secret:gateway-sign-secret-change-me}")
+    @Value("${gateway.security.sign-secret}")
     private String signSecret;
 
     @Override
@@ -58,6 +60,13 @@ public class TraceIdFeignInterceptor implements RequestInterceptor {
 
             template.header(
                     HEADER_IS_ADMIN, Boolean.TRUE.equals(userInfo.getIsAdmin()) ? "true" : "false");
+
+            if (userInfo.getDataScope() != null) {
+                template.header(HEADER_DATA_SCOPE, String.valueOf(userInfo.getDataScope()));
+            }
+            if (userInfo.getRoleCodes() != null) {
+                template.header(HEADER_ROLES, userInfo.getRoleCodes());
+            }
 
             // 为内部服务间调用生成网关签名，确保下游 UserContextFilter 签名校验通过
             long timestamp = System.currentTimeMillis();

@@ -1,6 +1,8 @@
 package com.ai.cloud.common.security.util;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 
@@ -59,16 +61,43 @@ public class JwtUtil {
      */
     public String generateTokenWithFullClaims(
             String username, Long userId, Long deptId, Boolean isAdmin, Integer dataScope) {
+        return generateTokenWithFullClaims(username, userId, deptId, isAdmin, dataScope, null);
+    }
+
+    /**
+     * 生成包含完整用户信息和角色列表的 Access Token
+     *
+     * @param username 用户名
+     * @param userId 用户 ID
+     * @param deptId 部门 ID
+     * @param isAdmin 是否管理员
+     * @param dataScope 数据权限范围
+     * @param roles 角色编码列表
+     * @return token
+     */
+    public String generateTokenWithFullClaims(
+            String username,
+            Long userId,
+            Long deptId,
+            Boolean isAdmin,
+            Integer dataScope,
+            List<String> roles) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtConfig.getExpirationInMillis());
 
-        return Jwts.builder()
-                .setSubject(username)
-                .claim("userId", userId)
-                .claim("deptId", deptId)
-                .claim("isAdmin", isAdmin)
-                .claim("dataScope", dataScope)
-                .setIssuedAt(now)
+        var builder =
+                Jwts.builder()
+                        .setSubject(username)
+                        .claim("userId", userId)
+                        .claim("deptId", deptId)
+                        .claim("isAdmin", isAdmin)
+                        .claim("dataScope", dataScope);
+
+        if (roles != null && !roles.isEmpty()) {
+            builder.claim("roles", String.join(",", roles));
+        }
+
+        return builder.setIssuedAt(now)
                 .setExpiration(expiryDate)
                 .signWith(getSignKey(), SignatureAlgorithm.HS512)
                 .compact();
@@ -110,6 +139,6 @@ public class JwtUtil {
     }
 
     private SecretKey getSignKey() {
-        return Keys.hmacShaKeyFor(jwtConfig.getSecret().getBytes());
+        return Keys.hmacShaKeyFor(jwtConfig.getSecret().getBytes(StandardCharsets.UTF_8));
     }
 }

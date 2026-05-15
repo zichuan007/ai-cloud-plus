@@ -1,15 +1,12 @@
 package com.ai.cloud.rbac.controller;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import javax.validation.Valid;
-import javax.validation.constraints.NotEmpty;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,21 +21,14 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import com.ai.cloud.common.core.controller.BaseController;
-import com.ai.cloud.common.core.entity.UserInfo;
-import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.core.response.EnhancedResult;
 import com.ai.cloud.common.log.annotation.OperationLog;
-import com.ai.cloud.common.security.util.UserContextHolder;
+import com.ai.cloud.common.web.controller.BaseController;
+import com.ai.cloud.rbac.api.dto.AssignPermissionsDto;
+import com.ai.cloud.rbac.api.dto.AssignUsersDto;
 import com.ai.cloud.rbac.api.dto.RoleDataScopeDTO;
 import com.ai.cloud.rbac.dao.entity.Role;
-import com.ai.cloud.rbac.dao.entity.RoleMenu;
-import com.ai.cloud.rbac.dao.entity.User;
-import com.ai.cloud.rbac.dao.mapper.RoleDeptMapper;
-import com.ai.cloud.rbac.dao.mapper.UserRoleMapper;
-import com.ai.cloud.rbac.service.IRoleMenuService;
 import com.ai.cloud.rbac.service.IRoleService;
-import com.ai.cloud.rbac.service.IUserService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -55,10 +45,6 @@ import lombok.RequiredArgsConstructor;
 public class RoleController extends BaseController {
 
     private final IRoleService roleService;
-    private final IUserService userService;
-    private final IRoleMenuService roleMenuService;
-    private final RoleDeptMapper roleDeptMapper;
-    private final UserRoleMapper userRoleMapper;
 
     /**
      * 分页查询角色列表
@@ -142,7 +128,6 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PutMapping("/dataScope")
-    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(
             module = "角色管理",
             type = OperationLog.OperationType.UPDATE,
@@ -211,21 +196,9 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "角色管理", type = OperationLog.OperationType.DELETE, description = "删除角色")
     public EnhancedResult<String> deleteRole(@PathVariable Long id) {
-
-        // 1. 清理角色-菜单关联
-        roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", id));
-
-        // 2. 清理角色-用户关联
-        userRoleMapper.deleteByRoleId(id);
-
-        // 3. 清理角色-部门关联 (自定义权限)
-        roleDeptMapper.deleteByRoleId(id);
-
-        // 4. 删除角色
-        boolean result = roleService.removeById(id);
+        boolean result = roleService.deleteRoleWithCascade(id);
         if (result) {
             return EnhancedResult.success("删除角色成功");
         } else {
@@ -242,21 +215,9 @@ public class RoleController extends BaseController {
      * @date 2026-04-17 00:00
      */
     @PostMapping("/batch-delete")
-    @PreAuthorize("hasRole('ADMIN')")
     @OperationLog(module = "角色管理", type = OperationLog.OperationType.DELETE, description = "批量删除角色")
     public EnhancedResult<String> batchDeleteRoles(@RequestBody List<Long> ids) {
-        // ✅ 权限校验：批量删除需要管理员权限
-        checkAdminPermission();
-
-        // 1. 清理所有关联数据
-        for (Long roleId : ids) {
-            roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", roleId));
-            userRoleMapper.deleteByRoleId(roleId);
-            roleDeptMapper.deleteByRoleId(roleId);
-        }
-
-        // 2. 批量删除角色
-        boolean result = roleService.removeBatchByIds(ids);
+        boolean result = roleService.batchDeleteRolesWithCascade(ids);
         if (result) {
             return EnhancedResult.success("批量删除角色成功");
         } else {
@@ -276,30 +237,14 @@ public class RoleController extends BaseController {
     @PutMapping("/{id}/permissions")
     @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "分配角色权限")
     public EnhancedResult<String> assignRolePermissions(
-            @PathVariable Long id, @Valid @RequestBody AssignPermissionsDTO dto) {
+            @PathVariable Long id, @Valid @RequestBody AssignPermissionsDto dto) {
 
         Role role = roleService.getById(id);
         if (role == null) {
             return EnhancedResult.notFound("角色不存在");
         }
 
-        List<Long> menuIds = dto.getMenuIds();
-
-        // 1. 删除该角色原有的权限关联
-        roleMenuService.remove(new QueryWrapper<RoleMenu>().eq("role_id", id));
-
-        // 2. 批量插入新的权限关联
-        if (menuIds != null && !menuIds.isEmpty()) {
-            List<RoleMenu> roleMenus = new ArrayList<>();
-            for (Long menuId : menuIds) {
-                RoleMenu roleMenu = new RoleMenu();
-                roleMenu.setRoleId(id);
-                roleMenu.setMenuId(menuId);
-                roleMenus.add(roleMenu);
-            }
-            roleMenuService.saveBatch(roleMenus);
-        }
-
+        roleService.assignPermissions(id, dto.getMenuIds());
         return EnhancedResult.success("分配权限成功");
     }
 
@@ -315,7 +260,7 @@ public class RoleController extends BaseController {
     @PutMapping("/{id}/users")
     @OperationLog(module = "角色管理", type = OperationLog.OperationType.UPDATE, description = "分配角色用户")
     public EnhancedResult<String> assignRoleUsers(
-            @PathVariable Long id, @Valid @RequestBody AssignUsersDTO dto) {
+            @PathVariable Long id, @Valid @RequestBody AssignUsersDto dto) {
 
         Role role = roleService.getById(id);
         if (role == null) {
@@ -327,56 +272,7 @@ public class RoleController extends BaseController {
             return EnhancedResult.error("请选择要分配的用户");
         }
 
-        // ✅ 修复：实现真实的用户角色分配逻辑
-        // 逻辑：将当前角色 ID 追加到对应用户的 roleIds 字段中
-        List<User> usersToUpdate = new ArrayList<>();
-        String roleIdStr = String.valueOf(id);
-
-        // ✅ 修复 N+1 查询：使用批量查询替代循环单条查询
-        List<User> users = userService.listByIds(userIds);
-        for (User user : users) {
-            String currentRoleIds = user.getRoleIds();
-            if (currentRoleIds == null || currentRoleIds.isEmpty()) {
-                user.setRoleIds(roleIdStr);
-            } else {
-                // 检查是否已存在，避免重复
-                List<String> existingIds = Arrays.asList(currentRoleIds.split(","));
-                if (!existingIds.contains(roleIdStr)) {
-                    user.setRoleIds(currentRoleIds + "," + roleIdStr);
-                }
-            }
-            usersToUpdate.add(user);
-        }
-
-        if (!usersToUpdate.isEmpty()) {
-            userService.updateBatchById(usersToUpdate);
-        }
-
+        roleService.assignUsers(id, userIds);
         return EnhancedResult.success("分配用户成功");
-    }
-
-    /** 管理员权限校验 只有管理员才能执行批量删除等敏感操作 */
-    private void checkAdminPermission() {
-        UserInfo userInfo = UserContextHolder.getUserInfo();
-        if (userInfo == null) {
-            throw new BusinessException("用户未登录");
-        }
-
-        if (!Boolean.TRUE.equals(userInfo.getIsAdmin())) {
-            throw new BusinessException("只有管理员才能执行此操作");
-        }
-    }
-
-    /** 分配权限请求 DTO */
-    @lombok.Data
-    public static class AssignPermissionsDTO {
-        private List<Long> menuIds;
-    }
-
-    /** 分配用户请求 DTO */
-    @lombok.Data
-    public static class AssignUsersDTO {
-        @NotEmpty(message = "用户ID列表不能为空")
-        private List<Long> userIds;
     }
 }

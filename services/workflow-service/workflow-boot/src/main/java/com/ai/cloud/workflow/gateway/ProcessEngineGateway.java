@@ -1,5 +1,6 @@
 package com.ai.cloud.workflow.gateway;
 
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -7,6 +8,7 @@ import org.flowable.bpmn.model.BpmnModel;
 import org.flowable.engine.runtime.ChangeActivityStateBuilder;
 
 import com.ai.cloud.workflow.gateway.dto.HistoricTaskDetail;
+import com.ai.cloud.workflow.gateway.dto.ProcessDefinitionDetail;
 import com.ai.cloud.workflow.gateway.dto.ProcessInstanceDetail;
 import com.ai.cloud.workflow.gateway.dto.TaskDetail;
 
@@ -294,6 +296,23 @@ public interface ProcessEngineGateway {
      */
     List<org.flowable.engine.repository.ProcessDefinition> getProcessDefinitions(
             String processDefKey);
+
+    /**
+     * 查询所有最新版本的流程定义（返回 DTO）
+     *
+     * @return 流程定义详情列表
+     */
+    List<ProcessDefinitionDetail> getAllLatestProcessDefinitions();
+
+    // ==================== 流程图 ====================
+
+    /**
+     * 生成流程实例高亮运行图
+     *
+     * @param processInstanceId 流程实例 ID
+     * @return PNG 图片输入流，流程无图形信息时返回 null
+     */
+    InputStream generateProcessInstanceDiagram(String processInstanceId);
 
     // ==================== 执行流查询 ====================
 

@@ -3,7 +3,6 @@ package com.ai.cloud.rbac.service.impl;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,17 +13,21 @@ import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.common.util.PasswordStrengthUtil;
+import com.ai.cloud.rbac.api.dto.ForgotPasswordDto;
 import com.ai.cloud.rbac.api.dto.UpdatePasswordDto;
 import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.dao.entity.PasswordHistory;
 import com.ai.cloud.rbac.dao.entity.User;
+import com.ai.cloud.rbac.dao.entity.UserRole;
+import com.ai.cloud.rbac.dao.entity.VerificationCode;
 import com.ai.cloud.rbac.dao.mapper.UserMapper;
+import com.ai.cloud.rbac.dao.mapper.UserRoleMapper;
 import com.ai.cloud.rbac.service.IPasswordHistoryService;
 import com.ai.cloud.rbac.service.IUserService;
+import com.ai.cloud.rbac.service.IVerificationCodeService;
 import com.ai.cloud.rbac.service.PasswordService;
+import com.ai.cloud.rbac.service.ThirdPartyBindService;
 import com.ai.cloud.rbac.service.UserCacheService;
-import com.ai.cloud.rbac.service.thirdparty.DingtalkContactClient;
-import com.ai.cloud.rbac.service.thirdparty.FeishuContactClient;
 
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
@@ -43,12 +46,13 @@ import lombok.extern.slf4j.Slf4j;
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
 
     private final UserMapper userMapper;
+    private final UserRoleMapper userRoleMapper;
     private final IPasswordHistoryService passwordHistoryService;
+    private final IVerificationCodeService verificationCodeService;
     private final JwtUtil jwtUtil;
     private final PasswordService passwordService;
     private final UserCacheService userCacheService;
-    private final FeishuContactClient feishuContactClient;
-    private final DingtalkContactClient dingtalkContactClient;
+    private final ThirdPartyBindService thirdPartyBindService;
 
     @Value("${app.password-history.check-count:3}")
     private int passwordHistoryCheckCount;
@@ -77,14 +81,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             throw new TokenAuthenticationException("用户名或密码错误");
         }
 
-        if (!passwordService.matches(password, user.getPassword())) {
-            log.warn("登录失败：用户 {} 密码错误", username);
-            throw new TokenAuthenticationException("用户名或密码错误");
-        }
-
         if (Constants.STATUS_DISABLED.equals(user.getStatus())) {
             log.warn("登录失败：用户 {} 账户被禁用", username);
             throw new TokenAuthenticationException("账户已被禁用");
+        }
+
+        if (!passwordService.matches(password, user.getPassword())) {
+            log.warn("登录失败：用户 {} 密码错误", username);
+            throw new TokenAuthenticationException("用户名或密码错误");
         }
 
         // 补充角色信息
@@ -171,6 +175,63 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return passwordHistoryService.addPasswordToHistory(userId, hashedPassword);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void resetPasswordWithVerification(ForgotPasswordDto dto) {
+        VerificationCode verification =
+                verificationCodeService.validateCode(
+                        dto.getEmail(), "FORGOT_PASSWORD", dto.getCode());
+
+        User user = lambdaQuery().eq(User::getEmail, dto.getEmail()).one();
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        if (isPasswordInHistory(user.getId(), dto.getNewPassword(), passwordHistoryCheckCount)) {
+            throw new BusinessException("新密码不能与最近使用的" + passwordHistoryCheckCount + "个密码相同");
+        }
+
+        verificationCodeService.markAsUsed(verification.getId());
+
+        String hashedPassword = passwordService.encode(dto.getNewPassword());
+        user.setPassword(hashedPassword);
+        userMapper.updateById(user);
+        addPasswordToHistory(user.getId(), hashedPassword);
+        userCacheService.evictUserCache(user.getUsername());
+
+        log.info("忘记密码重置成功: email={}", dto.getEmail());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void assignRoles(Long userId, List<Long> roleIds) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+
+        user.setRoleIds(
+                roleIds != null && !roleIds.isEmpty()
+                        ? roleIds.stream()
+                                .map(String::valueOf)
+                                .collect(java.util.stream.Collectors.joining(","))
+                        : null);
+        userMapper.updateById(user);
+
+        userRoleMapper.deleteByUserId(userId);
+        if (roleIds != null && !roleIds.isEmpty()) {
+            for (Long roleId : roleIds) {
+                UserRole userRole = new UserRole();
+                userRole.setUserId(userId);
+                userRole.setRoleId(roleId);
+                userRoleMapper.insert(userRole);
+            }
+        }
+
+        userCacheService.evictUserCache(user.getUsername());
+        log.info("用户角色分配完成: userId={}, roleCount={}", userId, roleIds != null ? roleIds.size() : 0);
+    }
+
     /** 核心保存逻辑 */
     private User saveUser(User user) {
         // 1. 检查用户名是否已存在
@@ -207,9 +268,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             addPasswordToHistory(user.getId(), user.getPassword());
             userCacheService.addToBloomFilter(user.getUsername());
 
-            // 5. 异步绑定第三方 ID
             if (user.getPhone() != null && !user.getPhone().isEmpty()) {
-                asyncBindThirdPartyIds(user.getId(), user.getPhone());
+                thirdPartyBindService.asyncBindThirdPartyIds(user.getId(), user.getPhone());
             }
         } else {
             userMapper.updateById(user);
@@ -272,38 +332,5 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             return leader;
         }
         return findDeptLeader(leader.getId(), level - 1);
-    }
-
-    /** 异步绑定第三方通讯录 ID。 不阻塞主流程，失败仅记录日志。 */
-    @Async
-    public void asyncBindThirdPartyIds(Long userId, String phone) {
-        log.info("开始异步绑定第三方 ID: userId={}, phone={}", userId, phone);
-        try {
-            // 1. 绑定飞书
-            String feishuOpenId = feishuContactClient.getOpenIdByMobile(phone);
-            if (feishuOpenId != null) {
-                User updateUser = new User();
-                updateUser.setFeishuOpenId(feishuOpenId);
-                userMapper.update(
-                        updateUser,
-                        new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
-                                .eq("id", userId));
-                log.info("飞书 ID 绑定成功: userId={}, openId={}", userId, feishuOpenId);
-            }
-
-            // 2. 绑定钉钉
-            String dingtalkUserId = dingtalkContactClient.getUserIdByMobile(phone);
-            if (dingtalkUserId != null) {
-                User updateUser = new User();
-                updateUser.setDingtalkUserid(dingtalkUserId);
-                userMapper.update(
-                        updateUser,
-                        new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<User>()
-                                .eq("id", userId));
-                log.info("钉钉 ID 绑定成功: userId={}, userid={}", userId, dingtalkUserId);
-            }
-        } catch (Exception e) {
-            log.error("异步绑定第三方 ID 失败: userId={}, phone={}", userId, phone, e);
-        }
     }
 }

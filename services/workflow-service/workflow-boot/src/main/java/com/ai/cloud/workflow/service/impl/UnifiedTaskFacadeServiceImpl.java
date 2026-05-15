@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
@@ -150,9 +152,9 @@ public class UnifiedTaskFacadeServiceImpl implements UnifiedTaskFacadeService {
             task.setRemark(comment);
             wfUnifiedTaskMapper.updateById(task);
 
-            // 发送 Kafka 消息通知外部系统
+            // 事务提交后再发送 Kafka 消息，避免事务回滚但消息已发出
             String topic = "workflow.task.approved";
-            String key = appCode + ":" + taskId;
+            String kafkaKey = appCode + ":" + taskId;
             Map<String, Object> message = new HashMap<>();
             message.put("bizTaskId", taskId);
             message.put("appCode", appCode);
@@ -161,8 +163,14 @@ public class UnifiedTaskFacadeServiceImpl implements UnifiedTaskFacadeService {
             message.put("operatorId", operatorId);
             message.put("finishTime", LocalDateTime.now());
 
-            kafkaTemplate.send(topic, key, message);
-            log.info("已投递审批完成 Kafka 消息: topic={}, key={}", topic, key);
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            kafkaTemplate.send(topic, kafkaKey, message);
+                            log.info("已投递审批完成 Kafka 消息: topic={}, key={}", topic, kafkaKey);
+                        }
+                    });
         }
     }
 

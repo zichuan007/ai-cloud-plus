@@ -80,12 +80,24 @@
                leader_user.create_time, leader_user.update_time, leader_user.delete_flag
         FROM sys_user u
         INNER JOIN sys_department d ON u.department_id = d.id
-        INNER JOIN sys_user leader_user ON d.leader = leader_user.username
+        INNER JOIN sys_user leader_user ON d.leader_user_id = leader_user.id
         WHERE u.id = #{userId}
           AND leader_user.delete_flag = 0
           AND leader_user.valid_status = 1
           AND leader_user.status = 1
         LIMIT 1
+    </select>
+
+    <!-- 按日期范围统计用户注册数量（单次 GROUP BY 查询） -->
+    <select id="selectUserCountByDateRange" resultType="java.util.Map">
+        SELECT DATE(create_time) AS date, COUNT(*) AS count
+        FROM sys_user
+        WHERE create_time &gt;= #{startDate}
+          AND create_time &lt; #{endDate}
+          AND delete_flag = 0
+          AND valid_status = 1
+        GROUP BY DATE(create_time)
+        ORDER BY date
     </select>
 
 </mapper>

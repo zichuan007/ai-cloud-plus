@@ -20,7 +20,10 @@ import com.ai.cloud.rbac.api.dto.UserDto;
  * @version V1.0
  * @since 2026-04-02 01:20
  */
-@FeignClient(name = "rbac-service", path = "/rbac/users")
+@FeignClient(
+        name = "rbac-service",
+        path = "/rbac/users",
+        fallbackFactory = UserClientFallbackFactory.class)
 public interface IUserClient {
 
     @PostMapping("/update-password")

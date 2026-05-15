@@ -14,10 +14,13 @@ import org.springframework.util.StringUtils;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.ai.cloud.common.cache.RedisUtil;
 import com.ai.cloud.common.core.exception.BusinessException;
 import com.ai.cloud.common.security.exception.TokenAuthenticationException;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.rbac.common.CacheConstants;
+import com.ai.cloud.rbac.dao.entity.User;
+import com.ai.cloud.rbac.dao.mapper.UserMapper;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +48,8 @@ public class TokenService {
     private final JwtUtil jwtUtil;
     private final StringRedisTemplate stringRedisTemplate;
     private final ObjectMapper objectMapper;
+    private final UserMapper userMapper;
+    private final IRoleService roleService;
 
     /** 绝对最大有效期：30 天 */
     private static final long ABSOLUTE_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000;
@@ -60,7 +65,6 @@ public class TokenService {
                     + "-- ARGV[1]: 新 Token 元数据 (JSON)\n"
                     + "-- ARGV[2]: TTL (秒)\n"
                     + "-- ARGV[3]: 设备索引 Key\n"
-                    + "-- ARGV[4]: 新 Refresh Token\n"
                     + "\n"
                     + "-- 1. 检查旧 Token 是否存在\n"
                     + "if redis.call('EXISTS', KEYS[1]) == 0 then\n"
@@ -121,7 +125,7 @@ public class TokenService {
         revokeSessionsScript = new DefaultRedisScript<>();
         revokeSessionsScript.setScriptText(REVOKE_SESSIONS_LUA_SCRIPT);
         revokeSessionsScript.setResultType(Long.class);
-        
+
         log.info("TokenService Lua 脚本初始化完成");
     }
 
@@ -162,7 +166,7 @@ public class TokenService {
         }
 
         // 3. 设备指纹校验 (防跨环境盗用)
-        if (!deviceFingerprint.equals(meta.getDeviceFingerprint())) {
+        if (deviceFingerprint == null || !deviceFingerprint.equals(meta.getDeviceFingerprint())) {
             log.error("设备指纹不匹配! 预期: {}, 实际: {}", meta.getDeviceFingerprint(), deviceFingerprint);
             // 安全熔断：检测到盗用，吊销该用户所有会话
             revokeAllUserSessions(meta.getUserId());
@@ -176,6 +180,10 @@ public class TokenService {
         String newRedisKey = CacheConstants.REFRESH_TOKEN_KEY + newRefreshToken;
         String deviceIndexKey = "user:devices:" + meta.getUserId();
 
+        // TTL 取滑动窗口与绝对上限剩余时间的较小值
+        long remainingAbsoluteMs = ABSOLUTE_MAX_AGE_MS - (now - meta.getIssuedAt());
+        long effectiveTtlSec = Math.min(SLIDING_WINDOW_MS, remainingAbsoluteMs) / 1000;
+
         try {
             String newJson = objectMapper.writeValueAsString(meta);
 
@@ -187,9 +195,8 @@ public class TokenService {
                                     tokenRotationScript,
                                     java.util.Arrays.asList(redisKey, newRedisKey),
                                     newJson,
-                                    String.valueOf(SLIDING_WINDOW_MS / 1000),
-                                    deviceIndexKey,
-                                    newRefreshToken);
+                                    String.valueOf(effectiveTtlSec),
+                                    deviceIndexKey);
 
             if (oldMetaJson == null) {
                 // 轮转失败 (旧 Token 已被其他请求轮转)
@@ -202,9 +209,51 @@ public class TokenService {
             throw new BusinessException("令牌刷新失败");
         }
 
-        // 5. 签发新 Access Token
+        // 5. 重新查库获取完整用户信息，签发包含完整 Claims 的 Access Token
+        User user = userMapper.selectById(meta.getUserId());
+        if (user == null) {
+            log.error("刷新令牌时用户不存在: userId={}", meta.getUserId());
+            throw new TokenAuthenticationException("用户不存在，请重新登录");
+        }
+        boolean isAdmin = roleService.isUserAdmin(user.getId());
+        Integer dataScope = roleService.getUserMaxDataScope(user.getId());
+
+        // 刷新 dataScope 关联的部门 ID 缓存
+        if (dataScope == 3 || dataScope == 5) {
+            java.util.List<Long> dataScopeDeptIds =
+                    roleService.getUserDataScopeDeptIds(user.getId(), dataScope);
+            if (dataScopeDeptIds != null && !dataScopeDeptIds.isEmpty()) {
+                String deptKey = "user:data_scope:depts:" + user.getId();
+                RedisUtil.set(
+                        deptKey, dataScopeDeptIds, 7200, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        }
+
+        // 刷新权限缓存
+        if (isAdmin) {
+            RedisUtil.set(
+                    CacheConstants.USER_PERMISSIONS_KEY + user.getId(),
+                    java.util.Collections.singletonList("*"),
+                    7200,
+                    java.util.concurrent.TimeUnit.SECONDS);
+        } else {
+            java.util.List<String> permissions = userMapper.selectPermissionsByUserId(user.getId());
+            RedisUtil.set(
+                    CacheConstants.USER_PERMISSIONS_KEY + user.getId(),
+                    permissions,
+                    7200,
+                    java.util.concurrent.TimeUnit.SECONDS);
+        }
+
+        java.util.List<String> roleCodes = userMapper.selectRoleCodesByUserId(user.getId());
         String newAccessToken =
-                jwtUtil.generateTokenWithClaims(String.valueOf(meta.getUserId()), meta.getUserId());
+                jwtUtil.generateTokenWithFullClaims(
+                        user.getUsername(),
+                        user.getId(),
+                        user.getDepartmentId(),
+                        isAdmin,
+                        dataScope,
+                        roleCodes);
 
         log.info(
                 "令牌刷新成功: userId={}, rotated={}",
@@ -228,9 +277,9 @@ public class TokenService {
                     .opsForValue()
                     .set(redisKey, json, Duration.ofMillis(SLIDING_WINDOW_MS));
 
-            // 维护用户设备索引 (可选，用于踢人)
+            // 维护用户设备索引 (用于踢人)，存完整 Redis Key 以匹配 Lua 脚本 DEL 操作
             String deviceIndexKey = "user:devices:" + userId;
-            stringRedisTemplate.opsForSet().add(deviceIndexKey, refreshToken);
+            stringRedisTemplate.opsForSet().add(deviceIndexKey, redisKey);
             stringRedisTemplate.expire(deviceIndexKey, Duration.ofDays(30));
 
             // 维护 Token -> Device 映射 (用于踢人)
@@ -245,6 +294,7 @@ public class TokenService {
                     refreshToken.substring(0, 8) + "...");
         } catch (JsonProcessingException e) {
             log.error("存储 Refresh Token 失败", e);
+            throw new BusinessException("登录过程中发生内部错误");
         }
     }
 

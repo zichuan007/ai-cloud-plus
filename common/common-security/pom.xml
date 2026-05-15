@@ -22,11 +22,17 @@
             <artifactId>common-core</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>com.ai.cloud</groupId>
+            <artifactId>common-data</artifactId>
+            <version>1.0.0-SNAPSHOT</version>
+        </dependency>
 
-        <!-- Spring Boot Web -->
+        <!-- Spring Boot Web (optional: 网关使用 WebFlux，不引入此依赖) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+            <optional>true</optional>
         </dependency>
 
         <!-- Spring Security -->

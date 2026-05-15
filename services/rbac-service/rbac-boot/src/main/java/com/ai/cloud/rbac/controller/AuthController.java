@@ -16,9 +16,7 @@ import com.alibaba.csp.sentinel.annotation.SentinelResource;
 import com.alibaba.csp.sentinel.slots.block.BlockException;
 
 import com.ai.cloud.common.cache.RedisUtil;
-import com.ai.cloud.common.cache.lock.DistributedLock;
 import com.ai.cloud.common.core.response.EnhancedResult;
-import com.ai.cloud.common.id.snowflake.IdGenerator;
 import com.ai.cloud.common.log.annotation.OperationLog;
 import com.ai.cloud.common.security.util.JwtUtil;
 import com.ai.cloud.common.security.util.UserContextHolder;
@@ -26,13 +24,12 @@ import com.ai.cloud.rbac.api.dto.AuthResponseDto;
 import com.ai.cloud.rbac.api.dto.LoginDto;
 import com.ai.cloud.rbac.api.dto.RefreshRequest;
 import com.ai.cloud.rbac.common.CacheConstants;
-import com.ai.cloud.rbac.common.SecurityConstants;
 import com.ai.cloud.rbac.converter.AuthConverter;
 import com.ai.cloud.rbac.dao.entity.Menu;
 import com.ai.cloud.rbac.dao.entity.User;
+import com.ai.cloud.rbac.service.AuthService;
 import com.ai.cloud.rbac.service.IMenuService;
 import com.ai.cloud.rbac.service.IUserService;
-import com.ai.cloud.rbac.service.JwtBlacklistService;
 import com.ai.cloud.rbac.service.TokenService;
 import com.ai.cloud.rbac.service.TokenService.TokenPair;
 import com.ai.cloud.rbac.vo.MenuTreeVO;
@@ -54,14 +51,11 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthController {
 
     private final IUserService userService;
+    private final AuthService authService;
     private final JwtUtil jwtUtil;
-    private final JwtBlacklistService jwtBlacklistService;
     private final IMenuService menuService;
     private final TokenService tokenService;
     private final AuthConverter authConverter;
-    private final com.ai.cloud.rbac.service.IRoleService roleService;
-
-    // 缓存键前缀已迁移至 CacheConstants
 
     /**
      * 用户登录
@@ -71,91 +65,14 @@ public class AuthController {
      * @return 登录响应
      */
     @PostMapping("/login")
-    @OperationLog(
-            description = "用户登录",
-            type = com.ai.cloud.common.log.annotation.OperationLog.OperationType.LOGIN)
+    @OperationLog(description = "用户登录", type = OperationLog.OperationType.LOGIN)
     @SentinelResource(value = "login", blockHandler = "loginBlockHandler")
     public EnhancedResult<AuthResponseDto> login(
             @Valid @RequestBody LoginDto loginDto, HttpServletRequest request) {
 
-        String lockKey = CacheConstants.LOGIN_LOCK_KEY + loginDto.getUsername();
-        String requestId = IdGenerator.nextIdStr();
-
-        if (!DistributedLock.tryLock(lockKey, requestId, Duration.ofSeconds(5))) {
-            return EnhancedResult.error("登录请求过于频繁，请稍后再试");
-        }
-
-        try {
-            String failKey = CacheConstants.LOGIN_FAIL_KEY + loginDto.getUsername();
-            Object failCount = RedisUtil.get(failKey);
-
-            // 安全转换：Redis 可能将数字反序列化为 Integer 或 Long
-            if (failCount != null
-                    && ((Number) failCount).longValue() >= SecurityConstants.MAX_LOGIN_ATTEMPTS) {
-                return EnhancedResult.error("登录失败次数过多，账号已锁定30分钟");
-            }
-
-            // 1. 登录验证 (直接返回 User 对象，无需再查库)
-            User user = userService.login(loginDto.getUsername(), loginDto.getPassword());
-
-            // 2. 查询用户数据权限范围
-            Integer dataScope = roleService.getUserMaxDataScope(user.getId());
-
-            // 3. 查询数据权限关联的部门 ID 列表 (dataScope=3 或 5 时需要)
-            java.util.List<Long> dataScopeDeptIds = null;
-            if (dataScope == 3 || dataScope == 5) {
-                dataScopeDeptIds = roleService.getUserDataScopeDeptIds(user.getId(), dataScope);
-                // 存入 Redis，过期时间与 Token 一致
-                if (dataScopeDeptIds != null && !dataScopeDeptIds.isEmpty()) {
-                    String key = "user:data_scope:depts:" + user.getId();
-                    com.ai.cloud.common.cache.RedisUtil.set(
-                            key, dataScopeDeptIds, 7200, java.util.concurrent.TimeUnit.SECONDS);
-                }
-            }
-
-            // 4. 生成 Access Token (包含 dataScope)
-            boolean isAdmin = user.getRoleIds() != null && user.getRoleIds().contains("1");
-            String accessToken =
-                    jwtUtil.generateTokenWithFullClaims(
-                            user.getUsername(),
-                            user.getId(),
-                            user.getDepartmentId(),
-                            isAdmin,
-                            dataScope);
-
-            // 3. 生成 Refresh Token (UUID)
-            String refreshToken = java.util.UUID.randomUUID().toString().replace("-", "");
-
-            // 4. 存储 Refresh Token 元数据 (使用 TokenService)
-            String deviceFingerprint = generateDeviceFingerprint(request);
-            tokenService.storeRefreshToken(refreshToken, user.getId(), deviceFingerprint);
-
-            RedisUtil.delete(failKey);
-
-            AuthResponseDto response =
-                    AuthResponseDto.builder()
-                            .accessToken(accessToken)
-                            .refreshToken(refreshToken)
-                            .tokenType("Bearer")
-                            .expiresIn(jwtUtil.getTokenRemainingTime(accessToken) / 1000)
-                            .build();
-
-            response.setUserId(user.getId());
-            response.setUsername(user.getUsername());
-
-            String userInfoKey = CacheConstants.USER_INFO_KEY + user.getId();
-            RedisUtil.set(userInfoKey, user, Duration.ofMinutes(30));
-
-            return EnhancedResult.success(response);
-
-        } catch (Exception e) {
-            String failKey = CacheConstants.LOGIN_FAIL_KEY + loginDto.getUsername();
-            RedisUtil.increment(failKey);
-            RedisUtil.expire(failKey, Duration.ofHours(1));
-            throw e;
-        } finally {
-            DistributedLock.unlock(lockKey, requestId);
-        }
+        String deviceFingerprint = generateDeviceFingerprint(request);
+        AuthResponseDto response = authService.login(loginDto, deviceFingerprint);
+        return EnhancedResult.success(response);
     }
 
     /**
@@ -171,27 +88,9 @@ public class AuthController {
     public EnhancedResult<String> logout(HttpServletRequest request) {
 
         String authHeader = request.getHeader("Authorization");
-
         if (authHeader != null) {
-            // 兼容带 Bearer 前缀和不带前缀的情况
             String token = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
-
-            // 1. 将 Access Token 加入黑名单
-            boolean addedToBlacklist = jwtBlacklistService.addToBlacklist(token);
-
-            // 2. 清理数据权限缓存
-            try {
-                Long userId = jwtUtil.getUserIdFromToken(token);
-                if (userId != null) {
-                    com.ai.cloud.common.cache.RedisUtil.delete("user:data_scope:depts:" + userId);
-                }
-            } catch (Exception e) {
-                log.warn("清理数据权限缓存失败: {}", e.getMessage());
-            }
-
-            // 3. 尝试清理 Refresh Token (如果前端传了 Refresh Token 在 Header 或 Body 中)
-            // 这里简单处理：登出通常由前端调用，前端应清理本地存储。
-            // 如果需要服务端主动吊销，可从请求参数获取 refreshToken 并删除 Redis
+            authService.logout(token);
         }
 
         return EnhancedResult.success("登出成功");

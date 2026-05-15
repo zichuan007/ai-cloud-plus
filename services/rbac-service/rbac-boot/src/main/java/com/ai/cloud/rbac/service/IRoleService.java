@@ -56,4 +56,48 @@ public interface IRoleService extends IService<Role> {
      * @date 2026-04-19 00:00
      */
     List<Long> getUserDataScopeDeptIds(Long userId, Integer dataScope);
+
+    /**
+     * 分配角色权限（事务保护，删旧关联 + 批量插入）
+     *
+     * @param roleId 角色ID
+     * @param menuIds 菜单ID列表
+     * @author libin
+     * @date 2026-05-14 00:00
+     */
+    void assignPermissions(Long roleId, List<Long> menuIds);
+
+    /**
+     * 判断用户是否拥有管理员角色
+     *
+     * @param userId 用户 ID
+     * @return 是否管理员
+     * @author libin
+     * @date 2026-05-14 00:00
+     */
+    boolean isUserAdmin(Long userId);
+
+    /**
+     * 删除角色及其关联数据（事务保护）
+     *
+     * @param id 角色 ID
+     * @return 是否删除成功
+     */
+    boolean deleteRoleWithCascade(Long id);
+
+    /**
+     * 批量删除角色及其关联数据（事务保护）
+     *
+     * @param ids 角色 ID 列表
+     * @return 是否删除成功
+     */
+    boolean batchDeleteRolesWithCascade(List<Long> ids);
+
+    /**
+     * 分配角色用户（事务保护，先去重再批量插入）
+     *
+     * @param roleId 角色 ID
+     * @param userIds 用户 ID 列表
+     */
+    void assignUsers(Long roleId, List<Long> userIds);
 }

@@ -67,4 +67,9 @@ public class WorkflowConstants {
 
     /** 已读 */
     public static final int FLAG_READ = 1;
+
+    // ==================== 通知渠道 ====================
+
+    /** 系统内部通知渠道 */
+    public static final String CHANNEL_SYSTEM = "SYSTEM";
 }

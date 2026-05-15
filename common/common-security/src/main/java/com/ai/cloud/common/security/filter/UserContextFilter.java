@@ -1,12 +1,19 @@
 package com.ai.cloud.common.security.filter;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
+import javax.annotation.PostConstruct;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -14,6 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.ai.cloud.common.cache.RedisUtil;
 import com.ai.cloud.common.core.entity.UserInfo;
 import com.ai.cloud.common.security.util.UserContextHolder;
 import com.ai.cloud.common.util.GatewaySignatureUtil;
@@ -42,6 +50,7 @@ public class UserContextFilter extends OncePerRequestFilter {
     private static final String HEADER_DEPT_ID = "X-Dept-Id";
     private static final String HEADER_IS_ADMIN = "X-Is-Admin";
     private static final String HEADER_DATA_SCOPE = "X-Data-Scope";
+    private static final String HEADER_ROLES = "X-Roles";
     private static final String HEADER_TRACE_ID = "X-Trace-Id";
     private static final String HEADER_SIGNATURE = "X-Gateway-Signature";
     private static final String HEADER_TIMESTAMP = "X-Gateway-Timestamp";
@@ -57,15 +66,12 @@ public class UserContextFilter extends OncePerRequestFilter {
     @Value("${gateway.security.signature-max-age-ms:5000}")
     private long signatureMaxAgeMs;
 
-    /** 启动时校验签名密钥已配置 */
-    @javax.annotation.PostConstruct
+    @PostConstruct
     public void validateSignSecret() {
-        if (gatewaySignSecret == null
-                || "gateway-sign-secret-change-me".equals(gatewaySignSecret)) {
-            log.error(
-                    "⚠️ 安全警告：网关签名密钥未配置或使用默认值！请在 application.yml 或 Nacos 中配置"
-                            + " gateway.security.sign-secret");
-            // 为了兼容本地开发调试，此处仅打印日志不阻断启动，但在生产环境必须修改
+        if (gatewaySignSecret == null || gatewaySignSecret.isEmpty()) {
+            throw new IllegalStateException(
+                    "安全拦截：gateway.security.sign-secret 未配置！"
+                            + "请通过环境变量 GATEWAY_SIGN_SECRET 或 Nacos 配置");
         }
     }
 
@@ -81,11 +87,10 @@ public class UserContextFilter extends OncePerRequestFilter {
             String deptIdStr = request.getHeader(HEADER_DEPT_ID);
             String traceId = request.getHeader(HEADER_TRACE_ID);
 
-            // 兜底 TraceId
             if (!StringUtils.hasText(traceId)) {
-                traceId = java.util.UUID.randomUUID().toString().replace("-", "");
+                traceId = UUID.randomUUID().toString().replace("-", "");
             }
-            org.slf4j.MDC.put(MDC_TRACE_ID, traceId);
+            MDC.put(MDC_TRACE_ID, traceId);
 
             // 2. 如果 Header 中有用户信息，进行验证并填充上下文
             if (StringUtils.hasText(userIdStr) && StringUtils.hasText(username)) {
@@ -109,12 +114,23 @@ public class UserContextFilter extends OncePerRequestFilter {
                     }
                 }
 
-                // 2.3 从 Redis 获取数据权限关联的部门 ID 列表 (dataScope=3 或 5 时)
-                java.util.List<Long> dataScopeDeptIds = null;
+                List<Long> dataScopeDeptIds = null;
                 if (dataScope != null && (dataScope == 3 || dataScope == 5)) {
                     String key = "user:data_scope:depts:" + userId;
-                    dataScopeDeptIds =
-                            com.ai.cloud.common.cache.RedisUtil.get(key, java.util.List.class);
+                    dataScopeDeptIds = RedisUtil.get(key, List.class);
+                }
+
+                String roleCodes = request.getHeader(HEADER_ROLES);
+
+                Set<String> permissions = null;
+                if (isAdmin) {
+                    permissions = Collections.singleton("*");
+                } else {
+                    String permKey = "user:permissions:" + userId;
+                    List<String> permList = RedisUtil.get(permKey, List.class);
+                    if (permList != null) {
+                        permissions = new HashSet<>(permList);
+                    }
                 }
 
                 UserInfo userInfo =
@@ -125,6 +141,8 @@ public class UserContextFilter extends OncePerRequestFilter {
                                 .isAdmin(isAdmin)
                                 .dataScope(dataScope)
                                 .dataScopeDeptIds(dataScopeDeptIds)
+                                .roleCodes(roleCodes)
+                                .permissions(permissions)
                                 .build();
 
                 UserContextHolder.setUserInfo(userInfo);
@@ -138,18 +156,22 @@ public class UserContextFilter extends OncePerRequestFilter {
 
         } catch (NumberFormatException e) {
             log.warn("Header 用户信息格式错误: {}", e.getMessage());
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"code\":401,\"message\":\"用户信息格式错误\"}");
+            if (!response.isCommitted()) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"code\":401,\"message\":\"用户信息格式错误\"}");
+            }
         } catch (Exception e) {
             log.error("用户上下文过滤器处理异常: {}", e.getMessage(), e);
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"code\":401,\"message\":\"认证信息处理失败\"}");
+            if (!response.isCommitted()) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write("{\"code\":401,\"message\":\"认证信息处理失败\"}");
+            }
         } finally {
             // 清理 ThreadLocal
             UserContextHolder.clear();
-            org.slf4j.MDC.remove(MDC_TRACE_ID);
+            MDC.remove(MDC_TRACE_ID);
         }
     }
 

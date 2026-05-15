@@ -18,6 +18,11 @@ public final class SecurityConstants {
     /** 用户初始默认密码 */
     public static final String DEFAULT_PASSWORD = "Aa123456!";
 
+    // ==================== 角色标识 ====================
+
+    /** 管理员角色编码 */
+    public static final String ADMIN_ROLE_CODE = "ADMIN";
+
     // ==================== 登录安全 ====================
 
     /** 最大登录失败次数，超过后锁定账号 */

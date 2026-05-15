@@ -2,11 +2,11 @@ package com.ai.cloud.common.security.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -24,12 +24,17 @@ import com.ai.cloud.common.security.handler.AccessDeniedHandlerImpl;
 import com.ai.cloud.common.security.handler.AuthenticationEntryPointHandler;
 
 /**
- * 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略
- * 白名单路径通过 security.permit-all-patterns 配置注入，各服务自行声明
+ * 通用安全配置类 可在各个微服务中导入此配置以实现统一的安全策略 白名单路径通过 security.permit-all-patterns 配置注入，各服务自行声明
+ *
+ * <p>仅在 Servlet 环境下生效，网关（WebFlux）不加载此配置
+ *
+ * @author libin
+ * @version V1.0
+ * @since 2026-04-12
  */
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity(prePostEnabled = true)
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class SecurityConfig {
 
     private final AuthenticationEntryPointHandler authenticationEntryPointHandler;

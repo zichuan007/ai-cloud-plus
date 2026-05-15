@@ -5,8 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.flowable.engine.HistoryService;
-import org.flowable.engine.history.HistoricActivityInstance;
 import org.flowable.engine.repository.ProcessDefinition;
 import org.flowable.task.api.Task;
 import org.springframework.context.ApplicationEventPublisher;
@@ -32,6 +30,7 @@ import com.ai.cloud.workflow.event.ProcessStartedEvent;
 import com.ai.cloud.workflow.event.TaskApprovedEvent;
 import com.ai.cloud.workflow.event.TaskRejectedEvent;
 import com.ai.cloud.workflow.gateway.ProcessEngineGateway;
+import com.ai.cloud.workflow.gateway.dto.HistoricTaskDetail;
 import com.ai.cloud.workflow.service.WorkflowProcessService;
 
 import lombok.RequiredArgsConstructor;
@@ -52,7 +51,6 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     private final ProcessEngineGateway gateway;
     private final WfProcessInstanceMapper processInstanceMapper;
     private final WfNodeConfigMapper nodeConfigMapper;
-    private final HistoryService historyService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -165,6 +163,16 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
         // 4. 执行驳回跳转
         if (targetNodeId != null) {
             log.info("执行策略化驳回: taskId={}, targetNode={}", request.getTaskId(), targetNodeId);
+            // 设置驳回相关流程变量，确保下一节点能读取驳回信息
+            Map<String, Object> rejectVars = new HashMap<>();
+            rejectVars.put(
+                    WorkflowConstants.VAR_RESULT,
+                    ApprovalActionEnum.REJECT.getCode().toLowerCase());
+            rejectVars.put(WorkflowConstants.VAR_APPROVAL_COMMENT, request.getComment());
+            rejectVars.put(
+                    WorkflowConstants.VAR_APPROVAL_ACTION, ApprovalActionEnum.REJECT.getCode());
+            gateway.setProcessVariables(task.getProcessInstanceId(), rejectVars);
+
             gateway.createChangeActivityStateBuilder(task.getProcessInstanceId())
                     .moveActivityIdTo(task.getTaskDefinitionKey(), targetNodeId)
                     .changeState();
@@ -194,21 +202,14 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
                         request.getTenantId()));
     }
 
-    /** 查找上一节点 (基于历史活动实例) */
+    /** 查找上一节点 (基于历史任务) */
     private String findPreviousNode(String processInstanceId, String currentNodeId) {
-        List<HistoricActivityInstance> activities =
-                historyService
-                        .createHistoricActivityInstanceQuery()
-                        .processInstanceId(processInstanceId)
-                        .activityType("userTask")
-                        .finished()
-                        .orderByHistoricActivityInstanceEndTime()
-                        .desc()
-                        .list();
+        List<HistoricTaskDetail> historicTasks =
+                gateway.getHistoricTasksByProcessInstanceId(processInstanceId);
 
-        for (HistoricActivityInstance act : activities) {
-            if (!act.getActivityId().equals(currentNodeId)) {
-                return act.getActivityId();
+        for (HistoricTaskDetail task : historicTasks) {
+            if (task.getEndTime() != null && !task.getTaskDefinitionKey().equals(currentNodeId)) {
+                return task.getTaskDefinitionKey();
             }
         }
         return null;
@@ -217,7 +218,7 @@ public class WorkflowProcessServiceImpl implements WorkflowProcessService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void rollbackProcess(String processDefinitionKey, RollbackProcessRequest request) {
-        log.info("流程回退: processInstanceId={}", request.getProcessInstanceId());
+        throw new UnsupportedOperationException("流程回退功能待实现");
     }
 
     @Override
